@@ -98,7 +98,7 @@ che,A,no,,omp,no,todo,,
 chemv,B,no,shared,omp,yes,todo,,
 chi2,A,yes,,omp,yes,verified,1.04,uniform_int inputs; timing line follows -cuda (regex in overrides.json); threads = <threads> argument
 clenergy,A,no,,omp,yes,todo,,
-clink,A,no,,omp,yes,todo,,
+clink,A,yes,,omp,yes,verified,1.02,weights loaded into tuples once per work item (@inline loader); data from dvc in clink-cuda
 clock,B,no,shared,cuda,no,todo,,
 cm,B,no,shared,omp,no,todo,,
 cmembench,A,no,,cuda,no,todo,,
