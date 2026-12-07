@@ -507,7 +507,7 @@ ssm,D,no,hw lib shared,cuda,no,todo,,
 ssm2,C,no,hw shared,cuda,no,todo,,
 sss,C,no,hw shared,cuda,no,todo,,
 sssp,B,no,atomic shared,cuda,no,todo,,
-stddev,B,no,atomic shared,omp,yes,todo,,
+stddev,B,yes,atomic shared,omp,yes,verified,1.00,shared-memory stage replaced by 16 row groups + JACC.@atomic
 stencil-tc,D,no,hw lib shared,cuda,no,todo,,
 stencil1d,B,no,shared,omp,no,todo,,
 stencil3d,B,no,shared,omp,no,todo,,
