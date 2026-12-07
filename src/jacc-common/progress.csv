@@ -78,7 +78,7 @@ boxfilter,B,no,shared,omp,yes,todo,,
 braycurtis,A,no,,cuda,no,todo,,
 bscan,C,no,hw shared,cuda,no,todo,,
 bsearch,B,no,shared,omp,yes,todo,,
-bspline-vgh,A,yes,,omp,yes,verified,1.81,"no args (Makefile run has none); 12000 walkers, each a launch + sync of ~10 us: launch-bound"
+bspline-vgh,A,yes,,omp,yes,verified,1.81,"no args (Makefile run has none); 12000 walkers, each a launch + sync of ~10 us: launch-bound; JACC parallel_for is not specialized on f/args (dynamic dispatch per launch); a one-line JACC fix measured 1.07-1.11x"
 bsw,C,no,hw shared,cuda,no,todo,,
 btree,C,no,atomic hw,cuda,no,todo,,
 burger,A,yes,,omp,yes,verified,0.98,"FP64 stencil, kernel and reference share code; threads=256"
@@ -372,7 +372,7 @@ nw,B,no,shared,omp,no,todo,,
 openmp,A,no,,omp,no,todo,,
 opticalFlow,C,no,hw shared,omp,no,todo,,
 overlap,C,no,hw,cuda,yes,todo,,
-overlay,A,yes,,omp,yes,verified,2.2,"245,760 launches of one small kernel: JACC launch overhead (CUDA 0.6 ms total). Not tuned"
+overlay,A,yes,,omp,yes,verified,2.2,"245,760 launches of one small kernel: JACC launch overhead (CUDA 0.6 ms total). Not tuned; JACC parallel_for is not specialized on f/args (dynamic dispatch per launch); a one-line JACC fix measured 1.07-1.11x"
 oziMMU,D,no,hw lib shared,cuda,no,todo,,
 p2p,A,no,,cuda,no,todo,,
 p4,B,no,atomic,omp,yes,todo,,
@@ -393,7 +393,7 @@ pitch,A,no,,cuda,no,todo,,
 pnpoly,A,no,,omp,no,todo,,
 pns,B,no,shared,omp,yes,todo,,
 pointerchase,A,no,,cuda,no,todo,,
-pointwise,A,yes,,omp,yes,verified,1.31,ported from -cuda; 800 small launches with a sync each (launch-bound); gates as a helper (ntuple do-block was 8x slower)
+pointwise,A,yes,,omp,yes,verified,1.31,ported from -cuda; 800 small launches with a sync each (launch-bound); gates as a helper (ntuple do-block was 8x slower); JACC parallel_for is not specialized on f/args (dynamic dispatch per launch); a one-line JACC fix measured 1.07-1.11x
 pool,A,no,,omp,no,todo,,
 popcount,A,no,,omp,no,todo,,
 prefetch,A,no,,cuda,no,todo,,
