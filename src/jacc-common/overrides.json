@@ -74,5 +74,47 @@
     "args": [
       "100"
     ]
+  },
+  "jacobi": {
+    "args": [],
+    "regex": "(?:Average execution time per iteration: )([0-9.+-e]+)(?: \\(s\\))",
+    "_why": "subset regex is the whole-program wall clock (host init and check included)"
+  },
+  "all-pairs-distance": {
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(us\\))",
+    "_why": "subset regex matches only the -omp output text"
+  },
+  "ising": {
+    "args": [
+      "-x",
+      "5120",
+      "-y",
+      "5120",
+      "-w",
+      "10",
+      "-n",
+      "1000"
+    ]
+  },
+  "su3": {
+    "args": [
+      "-i",
+      "1000",
+      "-l",
+      "32",
+      "-t",
+      "128",
+      "-v",
+      "3",
+      "-w",
+      "1"
+    ]
+  },
+  "laplace": {
+    "args": []
+  },
+  "dp": {
+    "regex": "(?:Average kernel execution time )([0-9.+-e]+)(?: \\(ms\\))",
+    "_why": "subset regex says (s), the program prints (ms); CUDA binary built by hand with nvc++ -stdpar (no CMake target)"
   }
 }

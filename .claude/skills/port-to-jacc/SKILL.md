@@ -39,7 +39,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    regex to `src/jacc-common/overrides.json`; `--regex` tries one out).
    If the arguments in `subset.json` are wrong or missing, use the CUDA
    Makefile's `run` arguments with `--args ...` (`--args` alone means no
-   arguments) and report them for `overrides.json` too.
+   arguments; it must come last, values may start with `-`) and report
+   them for `overrides.json` too. A binary that crashes loses its buffered
+   stdout: run it under `stdbuf -o0` to see how far it got.
    On the shared GPU, out-of-memory errors (a crash, or `cuda=FAIL`) are
    usually other agents: wait a minute and retry before changing anything.
    If the subset arguments do not fit in GPU memory even alone (the CUDA
@@ -158,6 +160,20 @@ If you were given a batch and told other agents work at the same time:
   unconditionally, e.g. chemv, tqs, entropy): port them as they are, check
   the port another way in a scratch script (e.g. one repetition, a correct
   reference), and say so in the note.
+- **The -omp version can be wrong** where -cuda is right (s3d indexes with
+  the wrong loop variable, dxtc2 miscounts blocks): compare its indexing
+  with -cuda and follow -cuda.
+- **Tier from keywords is often wrong**: read the CMake build too (ising's
+  `#ifdef CURAND` and su3's `-DMILC_COMPLEX` turn the library off).
+- **Generated code**: a large set of kernels may be generated from the C
+  sources by a script; commit the script in `src/<name>-jacc/` next to the
+  generated file. Julia rejects `f (x)`, strip the space.
+- bf16 (`nv_bfloat16`): store as `UInt16`, widen with
+  `reinterpret(Float32, UInt32(x) << 16)`, narrow with round to nearest even.
+- Outputs written next to tracked input data (dxtc2's `.dds`) must be
+  restored with `git checkout` after runs. Data downloaded from a URL goes
+  under `build/` and is reported; do not write into other models' dirs.
+- `drand48`/`srand48`: call libc with `ccall`.
 - **Bugs in the original that change results.** Replicate defined behaviour
   (e.g. hotspot3D picks the output buffer by the parity of the iteration
   count). For undefined behaviour (e.g. reading past a buffer), pick a
@@ -180,6 +196,8 @@ If you were given a batch and told other agents work at the same time:
     full call. Release device arrays inside it with `finalize(a)`.
   - If the original times a region inside each iteration with host work in
     between, sum `elapsed_ns` over the iterations.
+  - If the regex is a whole-program wall clock, JIT-warm up before the clock
+    starts and say so in the note.
   - If the original's timed loop includes the first (cold) launch, still
     warm up untimed (JIT compilation would dominate) and say so in the note.
 - **Launch form:** `JACC.parallel_for(range = n, f = kernel, args = (...), sync = false)`;
@@ -276,6 +294,10 @@ three experiments, then record the ratio and the suspected cause.
   identity with `===` against it; track ping-pong swaps with a flag.
 - With few work items, `threads=` must also give the original block count
   (not only its size), or the items pack onto a few SMs (asta 2.3x).
+- Recursive `Val` helpers can stay real calls even with `@inline` (f16sp
+  3x); write fixed reduction trees out level by level with `@nexprs`.
+- An item that does the work of several CUDA threads should interleave their
+  loads in one loop, not run them one after another (f16sp 1.3x).
 - Cooperative tree/level algorithms (PCR, CR): fuse k levels per launch in
   registers, recomputing the neighbour cone with a `Val`-recursive helper;
   cost grows as 3^k, k = 2 was best (tridiagonal).
@@ -295,6 +317,19 @@ three experiments, then record the ratio and the suspected cause.
   relaxed, so port them as `JACC.@atomic :monotonic ...` (seq_cst cost 2.5x
   in asmooth). Atomics need a whole array element (interleave struct fields
   into a flat array).
+- nvcc merges same-address `atomicAdd`s within a warp into one; Julia does
+  not, so 32 consecutive items adding to one address serialise. Arrange the
+  work so consecutive items add to different addresses (all-pairs-distance:
+  5x -> 0.83x), or reduce in registers first and add once.
+- Stream compaction (count, reserve, write): give each item a 32-element
+  tile bit mask and place it with `count_ones` of the earlier bits; per-item
+  chunks with scattered writes were 7x slower (filter).
+- A serial replay of a block's min/argmin tree (strict `<`, pairs
+  (i, i+d), d halving) breaks ties by bit-reversed index, not lowest index;
+  visit items in bit-reversed order to match (dxtc2).
+- If a check is a tolerance against a serial CPU sum and sits near its
+  limit (ccsd-trpdrv), make the GPU reduction at least as accurate as the
+  original's (several atomic bins rather than one accumulator).
 - Float atomic max: read first and skip when not larger (as CUDA codes do),
   then `@atomic max`; for values >= 0, Int32 atomic max on the bit pattern is
   native and fastest.

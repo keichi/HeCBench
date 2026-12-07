@@ -89,10 +89,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("names", nargs="+")
     ap.add_argument("--preset", default="cuda-sm80")
-    ap.add_argument("--args", nargs="*", help="override run arguments")
+    ap.add_argument("--args", nargs="*", help="override run arguments (must come last; values may start with -)")
     ap.add_argument("--regex", help="override the timing regex (else src/jacc-common/overrides.json, then subset.json)")
     ap.add_argument("--timeout", type=int, default=1800)
-    a = ap.parse_args()
+    argv = sys.argv[1:]
+    run_args = None
+    if "--args" in argv:  # everything after --args is passed through verbatim
+        k = argv.index("--args")
+        argv, run_args = argv[:k], argv[k + 1:]
+    a = ap.parse_args(argv)
+    a.args = run_args
     results = [check(n, a.preset, a.args, a.regex, a.timeout) for n in a.names]
     sys.exit(0 if all(results) else 1)
 
