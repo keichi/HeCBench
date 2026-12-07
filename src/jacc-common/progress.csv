@@ -553,7 +553,7 @@ vadd,A,no,,cuda,no,todo,,
 vanGenuchten,A,yes,,omp,yes,verified,0.98,FP64 pow
 vdi,D,no,atomic hw lib shared,cuda,no,todo,,
 vmc,B,no,shared,omp,no,todo,,
-vol2col,A,no,,omp,yes,todo,,
+vol2col,A,yes,,omp,yes,verified,0.99,exact memcmp-style check; unwritten reference entries zero (malloc in the original)
 vote,A,no,,cuda,no,todo,,
 voxelization,B,no,atomic,cuda,no,todo,,
 warpexchange,D,no,hw lib shared,cuda,no,todo,,
