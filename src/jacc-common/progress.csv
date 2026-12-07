@@ -88,7 +88,7 @@ cbsfil,A,yes,,omp,yes,verified,0.86,NormalFloat inputs; original 16-thread block
 cc,C,no,atomic hw shared,cuda,no,todo,,
 ccl,D,no,hw lib,cuda,no,todo,,
 ccs,B,no,shared,omp,no,todo,,
-ccsd-trpdrv,D,no,atomic lib shared,omp,yes,todo,,
+ccsd-trpdrv,B,yes,atomic lib shared,omp,yes,verified,1.15,"was D; CUDA uses cub::BlockReduce + atomicAdd: per-item sums of 8, :monotonic atomics into 64 bins summed on the host. The original check is tight (serial CPU reference 7e-7 off exact vs tolerance 1e-6); bins keep the GPU result 7e-8 from exact. Reference shares tengy_terms with the kernel"
 ced,B,no,shared,cuda,no,todo,,
 cfd,A,no,,omp,no,todo,,
 chacha20,A,no,,omp,no,todo,,
