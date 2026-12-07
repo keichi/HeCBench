@@ -149,7 +149,7 @@ dslash,A,no,,omp,no,todo,,
 dwconv,A,yes,,omp,yes,verified,1.14,12 configs summed; kernel size as Val; muladd
 dwconv1d,B,no,shared,cuda,no,todo,,
 dwt2d,A,no,,sycl,no,todo,,
-dxtc2,C,no,hw shared,omp,yes,todo,,
+dxtc2,A,yes,hw shared,omp,yes,verified,0.96,was C; one item per 4x4 block does the 64-thread block work serially; ties visited in bit-reversed order to match the shared min tree; .dds byte-identical to CUDA; writes next to src/dxtc2-sycl/data (restore with git checkout)
 easyWave,A,no,,omp,no,todo,,
 ecdh,A,yes,,omp,yes,verified,1.01,C int/unsigned wrap kept; timing regex sums the slow and fast times
 egs,C,no,atomic hw shared,cuda,no,todo,,
