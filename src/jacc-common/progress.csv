@@ -48,7 +48,7 @@ bfs,A,no,,omp,no,todo,,
 bgmv,D,no,hw lib shared,omp,no,todo,,
 bh,B,no,atomic shared,cuda,yes,todo,,
 bicgstab,D,no,lib,cuda,no,todo,,
-bilateral,A,no,,omp,yes,todo,,
+bilateral,A,yes,,omp,yes,verified,1.04,radius as a compile-time Val (3/6/9); timing regex sums the three times
 bincount,B,no,atomic shared,omp,no,todo,,
 binomial,B,no,shared,omp,yes,todo,,
 bitcracker,C,no,hw,cuda,no,todo,,
