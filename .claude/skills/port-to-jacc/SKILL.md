@@ -79,7 +79,13 @@ If you were given a batch and told other agents work at the same time:
   right to left.
 - **Same semantics.** C integer `/` and `%` truncate toward zero (Julia `÷`,
   `%`/`rem`, not `mod`); unsigned and 32-bit arithmetic wraps, so use the same
-  width (`UInt32`, `Int32`). 0-based index math becomes `idx + 1` at the
+  width (`UInt32`, `Int32`).
+  - C's `sqrt`, `pow`, `log` return NaN for out-of-domain inputs; Julia's
+    throw `DomainError`. Where inputs can be out of domain, use small helpers
+    that return NaN, shared by the kernel and the reference.
+  - Float to narrow integer (implicit `unsigned char` conversions):
+    `trunc(UInt8, x)` throws in kernels; use `unsafe_trunc(Int32, x) % UInt8`.
+  - Float32 literals are `1.0f-6`; `1e-6f0` parses as `1e-6 * f0`. 0-based index math becomes `idx + 1` at the
   array access; keep it close to the original so it can be compared line by
   line.
 - **Same output.** Keep the timing line text and units identical so the regex
@@ -104,6 +110,8 @@ If you were given a batch and told other agents work at the same time:
   program opens by a fixed name live in `src/<name>-omp/` or `-cuda/`: open
   them with `joinpath(@__DIR__, "..", "<name>-omp", file)`. Missing data comes
   from `dvc pull <path>.dvc`.
+- **Grid-stride loops** in the CUDA kernel become one work item per element
+  (the port can then beat an oversized CUDA grid; that is fine).
 - **Timing.** Run each kernel once before timing (JIT warm-up), launch with
   `sync = false` inside the timed loop and time with `elapsed_ns(() -> ...)`,
   which synchronizes before and after.
@@ -112,6 +120,8 @@ If you were given a batch and told other agents work at the same time:
   - If the original already has an untimed warm-up iteration, use that one.
   - If the timed region includes allocation and transfers ("device time" of a
     whole call), warm up with a small call, then time the full call.
+  - If the original times a region inside each iteration with host work in
+    between, sum `elapsed_ns` over the iterations.
 - **Launch form:** `JACC.parallel_for(range = n, f = kernel, args = (...), sync = false)`;
   the kernel is `kernel(i, args...)` with a 1-based `i`.
 
@@ -127,7 +137,9 @@ three experiments, then record the ratio and the suspected cause.
 - nvcc contracts `a * b + c` into FMA by default; Julia does not. In kernels
   write `muladd(a, b, c)` where the original has such expressions (it matters
   for FP64-bound kernels: goulash went from 1.55x to 1.0x). Keep the CPU
-  reference as written in the original.
+  reference as written in the original. **Exception:** if the check demands
+  exact equality, do not use `muladd`; share the arithmetic between the
+  kernel and the reference so both round the same way.
 - **Always pass `shmem_size = 0`** (unless the kernel uses `JACC.shared`).
   JACC 1.5.1 launches every CUDA kernel with the maximum dynamic shared
   memory per block (48 KB here) otherwise, which caps the blocks per SM and
