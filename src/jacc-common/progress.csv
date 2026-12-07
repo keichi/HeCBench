@@ -177,7 +177,7 @@ floydwarshall,A,yes,,omp,yes,verified,1.05,block-size argument validated and use
 floydwarshall2,C,no,hw shared,cuda,no,todo,,
 fluidSim,A,no,,omp,no,todo,,
 fma,B,no,shared,cuda,no,todo,,
-fpc,B,no,atomic shared,omp,yes,todo,,
+fpc,B,yes,atomic shared,omp,yes,verified,0.78,per-block shared atomic: each item sums 32 strided values then one :monotonic global atomic; x86 shift mask replicated for the UB shift
 fpdc,B,no,shared,omp,no,todo,,
 fresnel,A,no,,omp,no,todo,,
 frna,B,no,shared,omp,no,todo,,
