@@ -156,7 +156,7 @@ egs,C,no,atomic hw shared,cuda,no,todo,,
 eigenvalue,A,no,,omp,yes,todo,,
 eikonal,B,no,shared,cuda,no,todo,,
 entropy,B,no,shared,omp,yes,todo,,
-epistasis,A,no,,omp,yes,todo,,
+epistasis,A,yes,,omp,yes,verified,1.14,9-term score loop unrolled with @nexprs (1.53 before); ~4 GB GPU memory; glibc logf/expf in the reference
 ert,A,no,,cuda,yes,todo,,
 expdist,B,no,atomic shared,omp,yes,todo,,
 extend2,A,yes,,omp,yes,verified,0.65,no verdict; timed region includes alloc/copies as in CUDA; kernel needs @inline; struct array for eh_t
