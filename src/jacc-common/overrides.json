@@ -40,5 +40,39 @@
   },
   "cmp": {
     "higher_is_better": true
+  },
+  "atomicReduction": {
+    "higher_is_better": true
+  },
+  "asta": {
+    "args": []
+  },
+  "sheath": {
+    "args": []
+  },
+  "adv": {
+    "args": [
+      "7",
+      "15",
+      "8000",
+      "100"
+    ],
+    "_why": "subset args 16 16 16 make the CUDA binary FAIL too (Makefile run args)"
+  },
+  "knn": {
+    "regex": "(?:100 iterations \\()([0-9.+-e]+)(?: s per iteration\\))"
+  },
+  "binomial": {
+    "args": []
+  },
+  "gpp": {
+    "args": [
+      "benchmark"
+    ]
+  },
+  "mr": {
+    "args": [
+      "100"
+    ]
   }
 }

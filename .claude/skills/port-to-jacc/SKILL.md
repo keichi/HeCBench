@@ -69,6 +69,10 @@ If you were given a batch and told other agents work at the same time:
 - Touch only `src/<name>-jacc/` for your benchmarks. Do not edit
   `progress.csv`, `jacc-common/`, the skill, or anything else, and do not commit.
   If a shared helper is missing, write it locally in your `main.jl` and say so.
+- Before reporting, make sure none of your background commands is still
+  running. Never leave a `tail -f` running, and never wait with
+  `pgrep -f '<pattern>'`: it matches its own command line and loops forever.
+  Wait on the PID or on a line in the log instead.
 - The GPU is shared, so your timings are noisy: use them only to spot gross
   slowdowns (> 2x). The final ratio is measured later, one at a time.
 - Finish with one line per benchmark:
@@ -123,7 +127,11 @@ If you were given a batch and told other agents work at the same time:
   argument, port each. If one cannot be expressed, exit 1 with a message on
   stderr naming it, and record it in the note.
 - **CPU reference.** Port it serially in the original's loop and summation
-  order; `Threads.@threads` only over independent outer iterations.
+  order; `Threads.@threads` only over independent outer iterations. The
+  reference may call the same Julia helpers as the kernel (needed anyway
+  for exact checks), but then a bug in a shared helper goes undetected:
+  name the shared helpers in the note ("reference shares f, g with the
+  kernel").
 - **Checks behind `#ifdef VERIFY`** (enabled by default in the Makefile) are
   ported as always on. If the Makefile leaves it off (`VERIFY = no`, e.g.
   ace), port it behind the environment variable `VERIFY=yes`, check that it
@@ -146,6 +154,10 @@ If you were given a batch and told other agents work at the same time:
   in the same directory; data may sit in a sibling model's directory (e.g.
   `-sycl`). Porters may do this outside their own directory (data only;
   never commit it).
+- **Checks that cannot fail** (NaN compares, a verdict printed
+  unconditionally, e.g. chemv, tqs, entropy): port them as they are, check
+  the port another way in a scratch script (e.g. one repetition, a correct
+  reference), and say so in the note.
 - **Bugs in the original that change results.** Replicate defined behaviour
   (e.g. hotspot3D picks the output buffer by the parity of the iteration
   count). For undefined behaviour (e.g. reading past a buffer), pick a
@@ -159,6 +171,9 @@ If you were given a batch and told other agents work at the same time:
   - If the kernel updates data in place and the result depends on the number
     of launches, warm up on a scratch copy.
   - If the original already has an untimed warm-up iteration, use that one.
+  - `JACC.zeros` adds a memset that `cudaMalloc` does not: inside a timed
+    region with allocation, use `similar`/uninitialised arrays where the
+    original does not zero them.
   - If the timed region includes allocation and transfers ("device time" of a
     whole call), warm up with a small call (pass sizes as arguments, not
     constants, so the small call compiles the same kernels), then time the
@@ -221,6 +236,13 @@ three experiments, then record the ratio and the suspected cause.
   slower. The exception is a short fixed-trip loop over constants, which nvcc
   unrolls and constant-folds (inversek2j: 28x until written out); use a
   `Val`/`ntuple` or write it out.
+- A load-latency-bound inner loop with a constant trip count can gain from a
+  4x `@nexprs` unroll (meanshift 1.8x); measure kernel time before keeping it.
+- With several independent dependency chains per work item, put the stores
+  after all the chains (no branches in between) so the compiler can
+  interleave them (binomial 1.6x).
+- `copyto!(dev, off, reinterpret(...), off, n)` falls back to scalar
+  indexing; `collect` the reinterpreted host array first.
 - Small helpers that return large tuples must be `@inline` too, or the
   tuples go to local memory (clink).
 - To inspect generated code, in a scratch script (not in `main.jl`) add
@@ -237,6 +259,26 @@ three experiments, then record the ratio and the suspected cause.
   kernel arguments (C structs of pointers).
 - Arrays of a small isbits struct give one wide load per element; separate
   interleaved arrays gave two narrow loads and were 2x slower (extend2).
+- Do not reassign variables captured by a timed closure (`a, b = b, a`
+  inside `elapsed_ns() do`): they become boxed and every launch dispatches
+  dynamically (~100 us, laplace3d). Swap locals declared inside the closure.
+- `@fastmath` is lexical: it does not reach into a helper shared with the
+  reference. Pass the fast function (`Base.FastMath.exp_fast`) as an
+  argument to the shared helper instead.
+- Originals whose threads march along z through a shared tile (laplace3d,
+  fdtd3d): one work item per (x, y, chunk of 8-16 planes), z neighbours in
+  registers, in-plane neighbours from global memory. This matched or beat
+  CUDA.
+- `ntuple(Val(N)) do ... end` closures capturing arrays can compile to real
+  calls with arguments in local memory (dct8x8 3.2x); prefer `@nexprs` /
+  `@ntuple`, and look for `call` in the PTX.
+- `reinterpret(T, a)` makes a new wrapper each call: never test buffer
+  identity with `===` against it; track ping-pong swaps with a flag.
+- With few work items, `threads=` must also give the original block count
+  (not only its size), or the items pack onto a few SMs (asta 2.3x).
+- Cooperative tree/level algorithms (PCR, CR): fuse k levels per launch in
+  registers, recomputing the neighbour cone with a `Val`-recursive helper;
+  cost grows as 3^k, k = 2 was best (tridiagonal).
 - `@nexprs` subscripts must be arithmetic (`v_{j+1}`, not `v_{max(j-1,1)}`);
   pad with extra scalars (`v_0`, `v_{W+1}`) instead.
 
@@ -249,8 +291,9 @@ three experiments, then record the ratio and the suspected cause.
   `@atomicreplace`/`@atomicswap` are not reachable through JACC.
 - Native: `+ - & | xor` and integer `max`/`min` (Float32/Float16 add too).
   Everything else (Float32 max/min, custom ops, exchange) is a CAS loop.
-  Default ordering is seq_cst (`fence.sc.gpu`); `JACC.@atomic :monotonic ...`
-  is accepted. Atomics need a whole array element (interleave struct fields
+  Default ordering is seq_cst (`fence.sc.gpu`); CUDA's `atomicAdd` etc. are
+  relaxed, so port them as `JACC.@atomic :monotonic ...` (seq_cst cost 2.5x
+  in asmooth). Atomics need a whole array element (interleave struct fields
   into a flat array).
 - Float atomic max: read first and skip when not larger (as CUDA codes do),
   then `@atomic max`; for values >= 0, Int32 atomic max on the bit pattern is
