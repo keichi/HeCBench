@@ -78,7 +78,7 @@ boxfilter,B,no,shared,omp,yes,todo,,
 braycurtis,A,no,,cuda,no,todo,,
 bscan,C,no,hw shared,cuda,no,todo,,
 bsearch,B,no,shared,omp,yes,todo,,
-bspline-vgh,A,no,,omp,yes,todo,,
+bspline-vgh,A,yes,,omp,yes,verified,1.81,"no args (Makefile run has none); 12000 walkers, each a launch + sync of ~10 us: launch-bound"
 bsw,C,no,hw shared,cuda,no,todo,,
 btree,C,no,atomic hw,cuda,no,todo,,
 burger,A,yes,,omp,yes,verified,0.98,"FP64 stencil, kernel and reference share code; threads=256"
