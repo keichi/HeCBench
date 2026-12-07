@@ -118,7 +118,7 @@ convolution1D,B,no,shared,omp,no,todo,,
 convolution3D,D,no,lib,omp,yes,todo,,
 convolutionDeformable,C,no,atomic hw,cuda,no,todo,,
 convolutionSeparable,B,yes,shared,omp,yes,verified,2.72,"tiling not expressible portably; JACC.shared is not inlined (local memory, ~7x slower). A CUDA-only tiling workaround reached 1.61x"
-cooling,A,no,,omp,yes,todo,,
+cooling,A,yes,,omp,yes,verified,1.03,C sqrt/pow/log NaN semantics via local helpers (Julia throws DomainError); threads=256
 coordinates,D,no,lib,cuda,no,todo,,
 crc64,A,no,,omp,no,todo,,
 cross,A,no,,omp,yes,todo,,
