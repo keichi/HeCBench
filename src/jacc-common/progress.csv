@@ -95,7 +95,7 @@ chacha20,A,no,,omp,no,todo,,
 channelShuffle,B,no,shared,omp,yes,todo,,
 channelSum,D,no,lib shared,omp,yes,todo,,
 che,A,no,,omp,no,todo,,
-chemv,B,no,shared,omp,yes,todo,,
+chemv,A,yes,shared,omp,yes,verified,1.14,"no shared memory/atomics (syncthreads only separate steps); PPCG kernels literal. The original PASS cannot fail (GPU updates 1000x, CPU once: Inf/NaN compares false), ported as is; matches the CPU result with REPEAT=1 in a scratch run"
 chi2,A,yes,,omp,yes,verified,1.04,uniform_int inputs; timing line follows -cuda (regex in overrides.json); threads = <threads> argument
 clenergy,A,yes,,omp,yes,verified,1.04,"no check, no args; energy grid identical to CUDA; @fastmath rsqrt, muladd"
 clink,A,yes,,omp,yes,verified,1.02,weights loaded into tuples once per work item (@inline loader); data from dvc in clink-cuda
