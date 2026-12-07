@@ -345,7 +345,7 @@ moe-sum,A,no,,omp,no,todo,,
 morphology,B,no,shared,omp,no,todo,,
 mpc,C,no,hw shared,cuda,no,todo,,
 mr,B,no,atomic,omp,yes,todo,,
-mrc,A,no,,omp,yes,todo,,
+mrc,A,yes,,omp,yes,verified,1.00,ported from -cuda (omp lacks MRCGradient3); float4/int4 loads via reinterpret to VecElement tuples
 mrg32k3a,D,no,lib,cuda,no,todo,,
 mriQ,A,no,,omp,no,todo,,
 msm,C,no,atomic hw shared,cuda,no,todo,,
