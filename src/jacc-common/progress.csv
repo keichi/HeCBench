@@ -393,7 +393,7 @@ pitch,A,no,,cuda,no,todo,,
 pnpoly,A,no,,omp,no,todo,,
 pns,B,no,shared,omp,yes,todo,,
 pointerchase,A,no,,cuda,no,todo,,
-pointwise,A,no,,omp,yes,todo,,
+pointwise,A,yes,,omp,yes,verified,1.31,ported from -cuda; 800 small launches with a sync each (launch-bound); gates as a helper (ntuple do-block was 8x slower)
 pool,A,no,,omp,no,todo,,
 popcount,A,no,,omp,no,todo,,
 prefetch,A,no,,cuda,no,todo,,
