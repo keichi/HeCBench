@@ -128,7 +128,7 @@ d2q9-bgk,B,no,shared,omp,no,todo,,
 d3q19-bgk,A,no,,cuda,no,todo,,
 damage,D,no,lib shared,omp,yes,todo,,
 daphne,B,no,atomic shared,cuda,no,todo,,
-dct8x8,B,no,shared,omp,yes,todo,,
+dct8x8,B,yes,shared,omp,yes,verified,1.00,"one item per 8x8 block in registers with 16-byte vector loads; nsys kernel time equal to CUDA. Reference shares DCT8, IDCT8 with the kernel"
 ddbp,A,no,,omp,no,todo,,
 debayer,C,no,hw shared,omp,no,todo,,
 degrid,C,no,hw,omp,yes,todo,,
