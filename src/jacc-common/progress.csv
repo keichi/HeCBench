@@ -371,7 +371,7 @@ ntt,B,no,shared,omp,no,todo,,
 nw,B,no,shared,omp,no,todo,,
 openmp,A,no,,omp,no,todo,,
 opticalFlow,C,no,hw shared,omp,no,todo,,
-overlap,C,no,hw,cuda,yes,todo,,
+overlap,B,yes,hw,cuda,yes,not-expressible,-,"JACC has no asynchronous copy on a stream and no pinned host memory: kernels run on 1 or 4 JACC streams but copies are synchronous copyto!, so nothing overlaps; does not measure what the original measures, no ratio"
 overlay,A,yes,,omp,yes,verified,2.2,"245,760 launches of one small kernel: JACC launch overhead (CUDA 0.6 ms total). Not tuned; JACC parallel_for is not specialized on f/args (dynamic dispatch per launch); a one-line JACC fix measured 1.07-1.11x"
 oziMMU,D,no,hw lib shared,cuda,no,todo,,
 p2p,A,no,,cuda,no,todo,,
