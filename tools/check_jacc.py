@@ -26,7 +26,10 @@ SLOW = 2.0
 
 
 def run(cmd, cwd, timeout):
-    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    try:
+        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return "timeout", ""
     return p.returncode, p.stdout + p.stderr
 
 
@@ -55,13 +58,13 @@ def check(name, preset, args_override, timeout):
     rc_j, out_j = run(["julia", "-t", "auto", f"--project={ENV}", "main.jl", *args], jdir, timeout)
     cuda_bin = ROOT / "build" / preset / "bin" / "cuda" / name
     rc_c, out_c = (run([str(cuda_bin), *args], SRC / f"{name}-cuda", timeout)
-                   if cuda_bin.exists() else (None, ""))
+                   if cuda_bin.exists() else ("missing", ""))
 
     tj, tc = extract(regex, out_j), extract(regex, out_c)
     v = verdict(out_j)
     ratio = f"{tj / tc:.2f}" if tj and tc else "-"
     slow = " (slow)" if tj and tc and tj / tc > SLOW else ""
-    print(f"{name}: jacc={v} rc={rc_j} time={tj} | cuda={verdict(out_c)} time={tc} | ratio={ratio}{slow}")
+    print(f"{name}: jacc={v} rc={rc_j} time={tj} | cuda={verdict(out_c)} rc={rc_c} time={tc} | ratio={ratio}{slow}")
     ok = rc_j == 0 and v != "FAIL" and (regex is None or tj is not None)
     if not ok:
         print("---- jacc output (tail) ----")

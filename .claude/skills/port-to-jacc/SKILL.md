@@ -33,6 +33,22 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    (`verified`, `slow`, `blocked`, `skipped`), `ratio_vs_cuda`, a short `note`
    on anything JACC could not express, and set `tier_checked=yes` after
    correcting `tier` if the heuristic was wrong.
+5. **Commit** one benchmark per commit: `src/<name>-jacc` plus its
+   `progress.csv` row, message `Port <name> to JACC.jl` and a body with the
+   ratio and anything notable.
+
+## When one of several parallel porters
+
+If you were given a batch and told other agents work at the same time:
+
+- Touch only `src/<name>-jacc/` for your benchmarks. Do not edit
+  `progress.csv`, `jacc-common/`, the skill, or anything else, and do not commit.
+  If a shared helper is missing, write it locally in your `main.jl` and say so.
+- The GPU is shared, so your timings are noisy: use them only to spot gross
+  slowdowns (> 2x). The final ratio is measured later, one at a time.
+- Finish with one line per benchmark:
+  `<name> | status | tier (corrected) | ratio | note`, then a list of
+  anything in this skill that was wrong, missing or unclear.
 
 ## Rules
 
@@ -44,8 +60,26 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
   `uniform_real_distribution<float>`. Keep the original's generation order
   (e.g. row-major loops). Use `zeros` where the original reads uninitialized
   memory.
+  Beware C's unspecified argument order: gcc evaluates `f(rand(), rand())`
+  right to left.
+- **Same semantics.** C integer `/` and `%` truncate toward zero (Julia `÷`,
+  `%`/`rem`, not `mod`); unsigned and 32-bit arithmetic wraps, so use the same
+  width (`UInt32`, `Int32`). 0-based index math becomes `idx + 1` at the
+  array access; keep it close to the original so it can be compared line by
+  line.
 - **Same output.** Keep the timing line text and units identical so the regex
-  in `subset.json` matches. Keep printf formats.
+  in `subset.json` matches. Keep printf formats (`@printf`); `std::cout` of a
+  float prints like `%g`.
+- **All implementations.** If the CUDA binary selects among kernels by an
+  argument, port each. If one cannot be expressed, exit 1 with a message on
+  stderr naming it, and record it in the note.
+- **CPU reference.** Port it serially in the original's loop and summation
+  order; `Threads.@threads` only over independent outer iterations.
+- **Data files.** Arguments with relative paths (`../data/...`,
+  `../<name>-cuda/...`) resolve the same from `src/<name>-jacc/`. Files the
+  program opens by a fixed name live in `src/<name>-omp/` or `-cuda/`: open
+  them with `joinpath(@__DIR__, "..", "<name>-omp", file)`. Missing data comes
+  from `dvc pull <path>.dvc`.
 - **Timing.** Run each kernel once before timing (JIT warm-up), launch with
   `sync = false` inside the timed loop and time with `elapsed_ns(() -> ...)`,
   which synchronizes before and after.
@@ -53,6 +87,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
   the kernel is `kernel(i, args...)` with a 1-based `i`.
 
 ## Performance notes (RTX 3060, JACC 1.5.1)
+
+Time-box tuning: when a port is > 2x, try the notes below and at most about
+three experiments, then record the ratio and the suspected cause.
 
 - Use a 1D `range` and compute indices with `Int32` (`divrem((i - 1) % Int32, W)`).
   `Int` (64-bit) division and JACC's N-D ranges (`range = (W, H)`) cost ~1.4-2x
