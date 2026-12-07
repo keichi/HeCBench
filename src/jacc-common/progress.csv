@@ -146,7 +146,7 @@ dp4a,D,no,lib shared,cuda,no,todo,,
 dpid,C,no,hw,cuda,no,todo,,
 dropout,D,no,lib shared,cuda,no,todo,,
 dslash,A,no,,omp,no,todo,,
-dwconv,A,no,,omp,yes,todo,,
+dwconv,A,yes,,omp,yes,verified,1.14,12 configs summed; kernel size as Val; muladd
 dwconv1d,B,no,shared,cuda,no,todo,,
 dwt2d,A,no,,sycl,no,todo,,
 dxtc2,C,no,hw shared,omp,yes,todo,,
