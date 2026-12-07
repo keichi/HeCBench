@@ -46,7 +46,7 @@ base64e,C,no,hw,cuda,no,todo,,
 bezier-surface,A,yes,,omp,yes,verified,0.88,getopt ported; reads ../bezier-surface-cuda/input/control.txt; time in whole ms
 bfs,A,no,,omp,no,todo,,
 bgmv,D,no,hw lib shared,omp,no,todo,,
-bh,B,no,atomic shared,cuda,yes,todo,,
+bh,B,yes,atomic shared,cuda,yes,verified,2.00,"no verdict; block cooperation restructured: bounding box via Int32 atomic min/max on order-preserving keys, tree build with the CAS lock protocol, summarization/sort with ticket-ordered spin-waits, warp vote evaluated per item over its warp; DEBUG=yes output identical to a CUDA -DDEBUG build. Force kernel 210 vs 93 us"
 bicgstab,D,no,lib,cuda,no,todo,,
 bilateral,A,yes,,omp,yes,verified,1.04,radius as a compile-time Val (3/6/9); timing regex sums the three times
 bincount,B,no,atomic shared,omp,no,todo,,
