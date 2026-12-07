@@ -84,7 +84,7 @@ btree,C,no,atomic hw,cuda,no,todo,,
 burger,A,no,,omp,yes,todo,,
 bwt,A,yes,,omp,yes,verified,0.34,Device time includes allocation and copies as in the original; CUDA time likely includes context creation
 car,A,no,,omp,no,todo,,
-cbsfil,A,no,,omp,yes,todo,,
+cbsfil,A,yes,,omp,yes,verified,0.86,NormalFloat inputs; original 16-thread blocks with shmem_size=0 (4.8x without)
 cc,C,no,atomic hw shared,cuda,no,todo,,
 ccl,D,no,hw lib,cuda,no,todo,,
 ccs,B,no,shared,omp,no,todo,,
