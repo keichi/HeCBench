@@ -215,7 +215,7 @@ gsplat4d,B,no,atomic shared,omp,no,todo,,
 haccmk,A,yes,,omp,yes,verified,1.38,"784 work items, latency-bound; nvcc unrolls the j loop 4x (manual unroll gave 5%, not kept)"
 hadamard,C,no,hw shared,cuda,no,todo,,
 halo-finder,C,no,atomic hw,cuda,no,todo,,
-hausdorff,B,no,atomic,omp,yes,todo,,
+hausdorff,B,yes,atomic,omp,yes,verified,1.14,"float atomic max: read first, then JACC.@atomic :monotonic max (CAS loop); reference max via maximum() (the qsort comparator only orders correctly under glibc mergesort)"
 haversine,A,no,,omp,no,todo,,
 hbc,B,no,atomic shared,cuda,no,todo,,
 heartwall,B,no,shared,omp,no,todo,,
