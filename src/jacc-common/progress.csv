@@ -479,7 +479,7 @@ snake,A,no,,omp,no,todo,,
 snicit,C,no,atomic hw shared,cuda,no,todo,,
 sobel,A,no,,omp,no,todo,,
 sobol,B,no,shared,omp,no,todo,,
-softmax,C,no,hw,omp,yes,todo,,
+softmax,C,yes,hw,omp,yes,verified,1.10,impl 1 (warp) as 3 launches: 1.44x of CUDA impl 1
 softmax-fused,C,no,hw,cuda,no,todo,,
 softmax-online,D,no,hw lib shared,omp,no,todo,,
 sort,D,no,lib shared,omp,no,todo,,
