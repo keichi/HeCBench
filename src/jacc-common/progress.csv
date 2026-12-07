@@ -52,7 +52,7 @@ bilateral,A,yes,,omp,yes,verified,1.04,radius as a compile-time Val (3/6/9); tim
 bincount,B,no,atomic shared,omp,no,todo,,
 binomial,B,yes,shared,omp,yes,verified,0.98,"no args (Makefile); no per-step shared exchange: bands of 64 steps per launch, 128 nodes per item in registers; @fastmath exp for __expf"
 bitcracker,C,no,hw,cuda,no,todo,,
-bitonic-sort,B,no,shared,omp,yes,todo,,
+bitonic-sort,B,yes,shared,omp,yes,verified,0.61,shared-memory stage fusion becomes register fusion of up to 4 stages: 91 launches instead of 178
 bitpacking,B,no,shared,cuda,yes,todo,,
 bitpermute,B,no,shared,cuda,no,todo,,
 black-scholes,A,yes,,omp,yes,verified,0.56,"no verdict; subset regex matches neither binary, overrides.json has the CUDA text; nsys kernel time equal to CUDA"
