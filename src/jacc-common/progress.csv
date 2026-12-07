@@ -247,7 +247,7 @@ is,B,no,atomic shared,cuda,no,todo,,
 ising,D,no,lib,omp,yes,todo,,
 iso2dfd,A,yes,,omp,yes,verified,1.00,writes the original output files; output text follows -cuda
 jaccard,C,no,atomic hw shared,cuda,no,todo,,
-jacobi,C,no,atomic hw shared,omp,yes,todo,,
+jacobi,B,yes,atomic hw shared,omp,yes,verified,1.25,"was C; CUDA reduces the error with shared tile + warp shuffles; here each item marches 16 rows, adds to one of 1024 slots, host sums; regex is the per-iteration time (overrides.json)"
 jacobian,C,no,hw shared,cuda,no,todo,,
 jenkins-hash,A,yes,,omp,yes,verified,0.96,"original reads 64 bytes from a 31-byte literal; zero padding here, so keys > 30 bytes hash differently from CUDA; gold hash matches"
 kalman,A,no,,omp,no,todo,,
