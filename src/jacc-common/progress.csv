@@ -115,7 +115,7 @@ condor,C,no,hw,omp,no,todo,,
 contract,A,no,,omp,no,todo,,
 conversion,A,no,,omp,no,todo,,
 convolution1D,B,no,shared,omp,no,todo,,
-convolution3D,D,no,lib,omp,yes,todo,,
+convolution3D,A,yes,lib,omp,yes,verified,1.28,"was D; kernels s1-s3 ported, cuDNN s4 is behind CUDNN_CONV (off); launch-bound at these sizes; regex counts warm-up and main calls"
 convolutionDeformable,C,no,atomic hw,cuda,no,todo,,
 convolutionSeparable,B,yes,shared,omp,yes,verified,2.72,"tiling not expressible portably; JACC.shared is not inlined (local memory, ~7x slower). A CUDA-only tiling workaround reached 1.61x"
 cooling,A,yes,,omp,yes,verified,1.03,C sqrt/pow/log NaN semantics via local helpers (Julia throws DomainError); threads=256
