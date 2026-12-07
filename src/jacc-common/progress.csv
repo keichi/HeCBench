@@ -23,7 +23,7 @@ assert,A,yes,,omp,yes,verified,-,"asserts enabled as in the Makefile build; the 
 asta,B,yes,atomic shared,omp,yes,verified,0.99,no args (Makefile); PTTWAC per lane with per-lane counters/flags (b x more atomics); threads=b to keep the block count
 asyncAllocation,C,no,hw,cuda,no,todo,,
 atan2,A,no,,omp,no,todo,,
-atomicAggregate,C,no,atomic hw,cuda,yes,todo,,
+atomicAggregate,C,yes,atomic hw,cuda,yes,verified,0.76,"warp-aggregated atomics: the __match_any_sync mask, leader and popc are computed per item in closed form for the address function threadIdx.x % s (one :monotonic add per warp and address, as in CUDA); the general form (each item evaluating 32 addresses) passed but cost 1.36 ms per launch"
 atomicCAS,B,yes,atomic,cuda,yes,verified,1.00,64-bit min/max as load + CAS loops via JACC.@atomic CompareSwap; add as one custom Atomix op (CAS retry inside Atomix; nested loops were 2.3x)
 atomicCost,B,yes,atomic,omp,yes,verified,0.80,:monotonic atomics (seq_cst 2x slower); warm-up on scratch since results depend on launch count
 atomicIntrinsics,B,no,atomic,omp,no,todo,,
