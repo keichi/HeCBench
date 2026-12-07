@@ -36,3 +36,17 @@ end
     @test g() == 384717275
     @test uniform_float(MinStdRand0(123), -2.0f0, 2.0f0) == -1.99614942f0
 end
+
+@testset "NormalFloat (std::normal_distribution<float>)" begin
+    g = MT19937(123)
+    d = NormalFloat()
+    @test d(g) == 1.08580697f0
+    @test d(g) == 1.00174832f0
+end
+
+@testset "uniform_int (std::uniform_int_distribution<int>)" begin
+    g = MT19937(19937)
+    @test [uniform_int(g, 0, 2) for _ in 1:3] == [1, 0, 2]
+    h = MinStdRand0(7)
+    @test [uniform_int(h, 0, 2) for _ in 1:3] == [0, 2, 0]
+end

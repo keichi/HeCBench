@@ -5,6 +5,7 @@ Usage: tools/check_jacc.py NAME [NAME ...] [--preset cuda-sm80] [--args ARG ...]
 
 For each NAME it runs src/NAME-jacc/main.jl and build/<preset>/bin/cuda/NAME
 with the run arguments from src/scripts/benchmarks/subset.json (or --args),
+and the timing regex from --regex, src/jacc-common/regex.json or subset.json,
 and reports:
   - verdict: PASS/FAIL printed by the port (its own verification)
   - the time extracted with the benchmark's regex from subset.json, for both
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 SUBSET = SRC / "scripts" / "benchmarks" / "subset.json"
 ENV = SRC / "jacc-common"
+REGEX_OVERRIDES = ENV / "regex.json"  # where subset.json's regex does not match
 SLOW = 2.0
 
 
@@ -46,9 +48,10 @@ def extract(regex, out):
     return sum(float(x) for x in m) if m else None
 
 
-def check(name, preset, args_override, timeout):
+def check(name, preset, args_override, regex_override, timeout):
     meta = json.loads(SUBSET.read_text()).get(name)
-    regex = meta[0] if meta else None
+    overrides = json.loads(REGEX_OVERRIDES.read_text()) if REGEX_OVERRIDES.exists() else {}
+    regex = regex_override or overrides.get(name) or (meta[0] if meta else None)
     args = args_override if args_override is not None else (meta[1] if meta else None)
     if args is None:
         print(f"{name}: no run arguments in subset.json; pass --args")
@@ -77,9 +80,10 @@ def main():
     ap.add_argument("names", nargs="+")
     ap.add_argument("--preset", default="cuda-sm80")
     ap.add_argument("--args", nargs="*", help="override run arguments")
+    ap.add_argument("--regex", help="override the timing regex (else src/jacc-common/regex.json, then subset.json)")
     ap.add_argument("--timeout", type=int, default=1800)
     a = ap.parse_args()
-    results = [check(n, a.preset, a.args, a.timeout) for n in a.names]
+    results = [check(n, a.preset, a.args, a.regex, a.timeout) for n in a.names]
     sys.exit(0 if all(results) else 1)
 
 

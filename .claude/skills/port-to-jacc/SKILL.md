@@ -15,7 +15,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
 1. **Read the original.** Port from `src/<name>-omp` if it exists, otherwise
    `src/<name>-cuda`. Read the CUDA version too: the port must accept the same
    command-line arguments as the CUDA binary (the checker runs both with the
-   same arguments), and match its timing/output lines.
+   same arguments), and match its timing/output lines. **Where -omp and -cuda
+   differ** (constants, set of kernels or checks, output text), follow
+   -cuda, the version it is compared against, and say so in the note.
 2. **Write `src/<name>-jacc/main.jl`** with this header:
    ```julia
    import JACC
@@ -32,6 +34,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    benchmarks run for minutes with no output: give the command a long timeout
    or run it in the background. `cuda=-` is expected when the CUDA binary
    prints no PASS/FAIL (e.g. a check behind a Makefile-only `-DVERIFY`).
+   If `time=None` because the regex in `subset.json` does not match the CUDA
+   output, keep the CUDA output text and report it (the lead adds the right
+   regex to `src/jacc-common/regex.json`; `--regex` tries one out).
 4. **Record** the result in `src/jacc-common/progress.csv`: `status`
    (`verified`, `slow`, `blocked`, `skipped`), `ratio_vs_cuda`, a short `note`
    on anything JACC could not express, and set `tier_checked=yes` after
@@ -60,9 +65,11 @@ If you were given a batch and told other agents work at the same time:
   and report why instead of changing it.
 - **Same inputs.** Use `CRand(seed)`/`crand(g)` for `srand`/`rand()`,
   `MT19937(seed)` for `std::mt19937`, `MinStdRand0(seed)` for
-  `std::default_random_engine`, and `uniform_float(g, a, b)` with either
-  engine for `uniform_real_distribution<float>`. For other distributions
-  (`normal_distribution`, `uniform_int_distribution`, ...) add a clone to
+  `std::default_random_engine`, `uniform_float(g, a, b)` with either
+  engine for `uniform_real_distribution<float>`, and `d = NormalFloat()`,
+  `d(g)` or `d(g, mean, stddev)` for `normal_distribution<float>`, and
+  `uniform_int(g, a, b)` for `uniform_int_distribution<int>`. For other
+  distributions add a clone to
   `HeCBenchJACC` only if it is short; otherwise use Julia's RNG when the
   port's own check is self-contained (CPU reference in the port), and say so
   in the note. Keep the original's generation order
@@ -85,6 +92,10 @@ If you were given a batch and told other agents work at the same time:
   order; `Threads.@threads` only over independent outer iterations.
 - **Checks behind `#ifdef VERIFY`** (enabled by default in the Makefile) are
   ported as always on.
+- **No stronger verdict than the original.** If the original prints no
+  PASS/FAIL (only asserts, or a "max error" line), the port prints none
+  either: abort with `exit(1)` where the original asserts. The checker then
+  shows `jacc=-`, which is accepted.
 - **Launch-shape arguments** (block size, work-group size) that JACC cannot
   honour: keep the original's validation of them, otherwise ignore them, and
   say so in the note.
@@ -117,13 +128,24 @@ three experiments, then record the ratio and the suspected cause.
   write `muladd(a, b, c)` where the original has such expressions (it matters
   for FP64-bound kernels: goulash went from 1.55x to 1.0x). Keep the CPU
   reference as written in the original.
+- **Always pass `shmem_size = 0`** (unless the kernel uses `JACC.shared`).
+  JACC 1.5.1 launches every CUDA kernel with the maximum dynamic shared
+  memory per block (48 KB here) otherwise, which caps the blocks per SM and
+  shrinks L1. cbsfil (16-thread blocks): 4.8x -> 0.85x; matrix-rotate: 1.75x
+  -> 1.02x; perplexity: 2.4x -> 1.36x.
 - Few, long-running work items (e.g. `n/2` items each looping over a row):
   JACC's default block is the maximum threads per block, which can leave most
-  SMs idle. Pass the original's block size: `JACC.parallel_for(...; threads = 256)`
-  (matrix-rotate: 3.4x -> 1.75x).
+  SMs idle. Pass the original's block size:
+  `JACC.parallel_for(...; threads = 256, shmem_size = 0)`.
 - Kernels that reuse data through cache in 2D tiles (GEMM-like loops): map
   the 1D index so that each run of 256 consecutive work items covers the
   original block's 2D tile; row-by-row items were 1.7x slower in minkowski.
+- nvcc keeps values read through `__restrict__` pointers in registers across
+  loop iterations; Julia cannot rule out aliasing. Load into locals once and
+  store at the end (adam: 1.61x -> 1.02x).
+- nvcc's read-only cache loads (`ld.global.nc`) for `const __restrict__`
+  inputs cannot be expressed; expect up to ~1.2x on uncoalesced loops.
+- Do not unroll loops by hand to match nvcc's PTX: it made perplexity slower.
 - CUDA vector loads (`float4`, `int4`): `reinterpret(NTuple{4, VecElement{Float32}}, view(a, 1:4 * (n ÷ 4)))`
   gives vectorized loads with JACC/CUDA.jl; keep the original's tail loop.
 - Closures inside kernels (`ntuple(...) do`, comprehensions) that capture a

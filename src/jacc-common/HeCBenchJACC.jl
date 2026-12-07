@@ -4,7 +4,7 @@ module HeCBenchJACC
 
 import JACC
 
-export CRand, srand!, crand, MT19937, MinStdRand0, uniform_float, elapsed_ns
+export CRand, srand!, crand, MT19937, MinStdRand0, uniform_float, uniform_int, NormalFloat, elapsed_ns
 
 const RAND_MAX = Int32(2147483647)
 
@@ -100,6 +100,68 @@ function uniform_float(g::MinStdRand0, a::Float32, b::Float32)
     u = Float32(g() - UInt32(1)) / 2.147483646f9  # generate_canonical<float, 24>: one draw
     u >= 1.0f0 && (u = prevfloat(1.0f0))
     return (b - a) * u + a
+end
+
+# std::uniform_int_distribution<int>(a, b), libstdc++ (GCC >= 11).
+# 32-bit engines (mt19937): Lemire's nearly divisionless method.
+function uniform_int(g::MT19937, a::Integer, b::Integer)
+    range = UInt32(b - a + 1)
+    product = UInt64(g()) * range
+    low = product % UInt32
+    if low < range
+        threshold = (-range) % range
+        while low < threshold
+            product = UInt64(g()) * range
+            low = product % UInt32
+        end
+    end
+    return Int32(a + Int64(product >> 32))
+end
+# Engines with a smaller range (minstd_rand0: 1 .. 2^31-2): downscaling by rejection.
+function uniform_int(g::MinStdRand0, a::Integer, b::Integer)
+    urngrange = UInt64(2147483646 - 1)
+    urange = UInt64(b - a)
+    @assert urange <= urngrange "range wider than the engine (upscaling not implemented)"
+    if urange == urngrange
+        return Int32(a + Int64(g() - 1))
+    end
+    uerange = urange + 1
+    scaling = urngrange ÷ uerange
+    past = uerange * scaling
+    ret = UInt64(g() - 1)
+    while ret >= past
+        ret = UInt64(g() - 1)
+    end
+    return Int32(a + Int64(ret ÷ scaling))
+end
+
+# std::normal_distribution<float> (libstdc++: Marsaglia polar method, second
+# value of each pair cached). Call as d(g) or d(g, mean, stddev) with an engine
+# that has a uniform_float method. Host only: glibc logf keeps it bit-exact.
+mutable struct NormalFloat
+    saved::Float32
+    available::Bool
+end
+NormalFloat() = NormalFloat(0.0f0, false)
+
+function (d::NormalFloat)(g, mean::Float32 = 0.0f0, stddev::Float32 = 1.0f0)
+    if d.available
+        d.available = false
+        ret = d.saved
+    else
+        local x::Float32, y::Float32, r2::Float32
+        while true
+            x = Float32(2.0 * uniform_float(g, 0.0f0, 1.0f0) - 1.0)
+            y = Float32(2.0 * uniform_float(g, 0.0f0, 1.0f0) - 1.0)
+            r2 = x * x + y * y
+            (r2 > 1.0f0 || r2 == 0.0f0) || break
+        end
+        mult = sqrt(-2.0f0 * ccall(:logf, Float32, (Float32,), r2) / r2)
+        d.saved = x * mult
+        d.available = true
+        ret = y * mult
+    end
+    return ret * stddev + mean
 end
 
 # Wall time of `f()` in nanoseconds, measured after the device is idle.

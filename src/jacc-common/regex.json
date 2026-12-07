@@ -1,0 +1,5 @@
+{
+  "_comment": "Timing regexes for tools/check_jacc.py where the one in src/scripts/benchmarks/subset.json does not match the CUDA output.",
+  "chi2": "(?:Average chi_kernel execution time = )([0-9.+-e]+)(?: \\(s\\))",
+  "gelu": "(?:Average execution time of vectorized kernel )([0-9.+-e]+)(?: \\(ms\\))"
+}
