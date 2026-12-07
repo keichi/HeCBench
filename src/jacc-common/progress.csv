@@ -328,7 +328,7 @@ miniFE,D,no,lib shared,omp,no,todo,,
 miniWeather,B,no,atomic,omp,no,todo,,
 minibude,B,no,shared,omp,no,todo,,
 minimap2,B,no,shared,omp,no,todo,,
-minimod,B,no,shared,cuda,yes,todo,,
+minimod,A,yes,shared,cuda,yes,verified,0.86,"was B; no verdict; checksum identical to CUDA (FMA order from SASS, glibc expf/logf on the host); shared tile only fed a star stencil; args from the Makefile (overrides.json)"
 minisweep,B,yes,atomic,omp,yes,verified,0.76,"one item per (octant, ie), threads=32; host vi/vo swap bug replicated (check meaningful only for niterations=1)"
 minkowski,A,yes,,omp,yes,verified,1.20,VERIFY check (Makefile-only in the original) always on; CMake CUDA build prints no PASS. 2D tile mapping of work items
 minmax,D,no,lib,omp,no,todo,,
