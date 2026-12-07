@@ -43,7 +43,7 @@ babelstream,B,no,shared,omp,no,todo,,
 background-subtract,A,yes,,omp,yes,verified,1.02,"exact check: kernel and reference share code, no muladd; x86-like double->uchar conversion; merged and 3-kernel paths both checked"
 backprop,B,no,shared,omp,yes,todo,,
 base64e,C,no,hw,cuda,no,todo,,
-bezier-surface,A,no,,omp,yes,todo,,
+bezier-surface,A,yes,,omp,yes,verified,0.88,getopt ported; reads ../bezier-surface-cuda/input/control.txt; time in whole ms
 bfs,A,no,,omp,no,todo,,
 bgmv,D,no,hw lib shared,omp,no,todo,,
 bh,B,no,atomic shared,cuda,yes,todo,,
