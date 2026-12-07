@@ -233,7 +233,7 @@ hotspot,B,no,shared,cuda,no,todo,,
 hotspot3D,A,yes,,omp,yes,verified,1.03,no verdict (RMS line); output buffer chosen by iteration parity as in the original; 64x4 tiles; muladd
 hpl,D,no,lib,cuda,no,todo,,
 hungarian,B,no,atomic shared,cuda,no,todo,,
-hwt1d,B,no,shared,omp,yes,todo,,
+hwt1d,B,yes,shared,omp,yes,verified,1.01,"portable: one launch per level, global ping-pong scratch; host<->device copies dominate. Device part alone 2.07x (CUDA-only shared tiling would be ~1.06x)"
 hybridsort,B,no,atomic shared,omp,yes,todo,,
 hypterm,A,no,,omp,no,todo,,
 idivide,B,no,atomic,omp,no,todo,,
