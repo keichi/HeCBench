@@ -300,7 +300,7 @@ mace,D,no,atomic lib shared,omp,yes,todo,,
 mallocFree,A,no,,omp,no,todo,,
 mandelbrot,A,yes,,omp,yes,verified,1.18,row-major work items; prints Failure and exit(1) where the original aborts via an uncaught exception
 marchingCubes,C,no,atomic hw shared,cuda,no,todo,,
-mask,A,no,,omp,yes,todo,,
+mask,A,yes,,omp,yes,verified,1.06,sdiv_int/srem_int for C division (checked Int32 div cost 1.35x); dead B<0 branches not ported
 match,B,no,shared,omp,no,todo,,
 matern,B,no,shared,omp,no,todo,,
 matrix-rotate,A,yes,,omp,yes,verified,1.02,"n/2 long work items: threads=256 + shmem_size=0 (default shmem 1.75x, default block 3.4x). Warm-up on a scratch copy"
