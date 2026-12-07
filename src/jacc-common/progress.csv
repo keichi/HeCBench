@@ -285,7 +285,7 @@ log2,A,no,,omp,no,todo,,
 logan,C,no,hw shared,cuda,no,todo,,
 logic-resim,A,no,,cuda,no,todo,,
 logic-rewrite,D,no,atomic hw lib shared,cuda,no,todo,,
-logprob,C,no,hw shared,omp,yes,todo,,
+logprob,B,yes,hw shared,omp,yes,verified,0.92,was C; block reduce becomes strided partial max/sum in scratch plus fold launches (5 vs 2 launches); @fastmath as -use_fast_math
 lombscargle,A,yes,,omp,yes,verified,0.87,CUDA grid-stride over an oversized grid becomes one work item per frequency
 loopback,B,no,shared,omp,no,todo,,
 lr,B,yes,shared,omp,yes,verified,1.03,block tree reduction: one item per block sums its 63 elements in order (tolerance check); rsquaredOMP bugs replicated; appends to ../lr-sycl/assets/_results.txt like the original
