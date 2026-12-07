@@ -220,7 +220,7 @@ haversine,A,no,,omp,no,todo,,
 hbc,B,no,atomic shared,cuda,no,todo,,
 heartwall,B,no,shared,omp,no,todo,,
 heat,A,no,,omp,yes,todo,,
-heat2d,A,no,,omp,yes,todo,,
+heat2d,A,yes,,omp,yes,verified,1.09,Int32 index math + 1D range; N-D range was 1.4x slower
 hellinger,A,no,,omp,no,todo,,
 henry,A,no,,omp,no,todo,,
 heun,D,no,lib,cuda,no,todo,,
