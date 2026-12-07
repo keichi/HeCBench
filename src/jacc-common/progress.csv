@@ -319,7 +319,7 @@ memcpy,A,no,,omp,no,todo,,
 memtest,B,no,atomic,omp,no,todo,,
 merge,B,yes,shared,omp,yes,verified,1.30,"plain merge path: each item binary-searches its diagonal in global memory, merges 4 elements; the original checks only the first half sorted (full output verified in a scratch run)"
 mergeVS,A,no,,omp,no,todo,,
-merkle,A,no,,cuda,yes,todo,,
+merkle,A,yes,,cuda,yes,verified,1.14,"was C; no verdict (asserts kept); intermediates bit-identical to a CUDA -DDEBUG build; ulong4 as NTuple, __umul64hi via UInt128; local uniform_int<uint64_t> clone; no args (overrides.json)"
 metropolis,C,no,atomic hw shared,omp,no,todo,,
 mf-sgd,C,no,hw,cuda,no,todo,,
 michalewicz,B,no,atomic,omp,no,todo,,
