@@ -267,7 +267,7 @@ langevin,A,no,,omp,no,todo,,
 langford,B,no,atomic shared,omp,no,todo,,
 laplace,D,no,lib,omp,yes,todo,,
 laplace3d,B,yes,shared,omp,yes,verified,0.52,"shared 3-plane tile replaced by z-marching in registers, 8 planes per item, in-plane neighbours from global memory"
-lavaMD,B,no,shared,omp,yes,todo,,
+lavaMD,B,yes,shared,omp,yes,verified,-,"no verdict; CUDA time includes context creation, so the ratio is not meaningful; neighbour particles from global memory; OUTPUT=yes writes result.txt"
 layernorm,C,no,hw,omp,no,todo,,
 layout,A,yes,,omp,yes,verified,1.00,AoS and SoA kernels; wrapping UInt32 sums; time printed with %g like cout
 lci,A,no,,omp,no,todo,,
