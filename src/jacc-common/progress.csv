@@ -117,7 +117,7 @@ conversion,A,no,,omp,no,todo,,
 convolution1D,B,no,shared,omp,no,todo,,
 convolution3D,D,no,lib,omp,yes,todo,,
 convolutionDeformable,C,no,atomic hw,cuda,no,todo,,
-convolutionSeparable,B,no,shared,omp,yes,todo,,
+convolutionSeparable,B,yes,shared,omp,yes,verified,2.75,tiling not expressible; JACC.shared made it 7x slower
 cooling,A,no,,omp,yes,todo,,
 coordinates,D,no,lib,cuda,no,todo,,
 crc64,A,no,,omp,no,todo,,
