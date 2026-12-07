@@ -226,7 +226,7 @@ henry,A,no,,omp,no,todo,,
 heun,D,no,lib,cuda,no,todo,,
 hexciton,B,no,shared,omp,no,todo,,
 hisparse,C,no,atomic hw shared,omp,no,todo,,
-histogram,B,no,atomic shared,omp,yes,todo,,
+histogram,B,yes,atomic shared,omp,yes,verified,1.61,shared-atomics variant runs the global-atomics kernel (CUDA smem kernels 3-8x faster; not expressible portably). Reference shares decode with the kernel
 hmm,A,yes,,omp,yes,verified,1.63,"no args (Makefile run has none); prints Success/Fail like the original; uncoalesced row scans over 16 blocks, not tuned"
 hogbom,B,no,shared,omp,no,todo,,
 hotspot,B,no,shared,cuda,no,todo,,
