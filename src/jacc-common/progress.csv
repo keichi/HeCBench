@@ -296,7 +296,7 @@ ludb,D,no,lib,cuda,no,todo,,
 lulesh,A,no,,omp,no,todo,,
 lut-gemm,D,no,atomic lib shared,cuda,no,todo,,
 lzss,D,no,lib shared,cuda,no,todo,,
-mace,D,no,atomic lib shared,omp,yes,todo,,
+mace,D,yes,atomic lib shared,omp,yes,verified,1.51,"cublasSgemm replaced by a JACC GEMM (8x8 register blocks, no shared memory), about 50% of cuBLAS: GEMMs 19 vs 10.4 ms, other kernels within a few percent; nlist block cooperation as serial top-20 insertion per atom (hashes identical to CUDA). Reference shares search_atom!, insert_candidate!, better with the kernel (the fixture topology check stays independent). Data via dvc"
 mallocFree,A,no,,omp,no,todo,,
 mandelbrot,A,yes,,omp,yes,verified,1.18,row-major work items; prints Failure and exit(1) where the original aborts via an uncaught exception
 marchingCubes,C,no,atomic hw shared,cuda,no,todo,,
