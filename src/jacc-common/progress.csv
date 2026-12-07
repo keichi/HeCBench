@@ -109,7 +109,7 @@ colorwheel,A,no,,omp,no,todo,,
 columnarSolver,B,no,shared,omp,no,todo,,
 complex,A,no,,omp,yes,todo,,
 compute-score,B,no,shared,omp,yes,todo,,
-concat,A,no,,omp,yes,todo,,
+concat,A,yes,,omp,yes,verified,1.07,bitwise compare in place of memcmp
 concurrentKernels,C,no,hw shared,cuda,yes,todo,,
 condor,C,no,hw,omp,no,todo,,
 contract,A,no,,omp,no,todo,,
