@@ -103,7 +103,7 @@ clock,B,no,shared,cuda,no,todo,,
 cm,B,no,shared,omp,no,todo,,
 cmembench,A,no,,cuda,no,todo,,
 cmp,A,no,,omp,yes,todo,,
-cobahh,A,no,,omp,yes,todo,,
+cobahh,A,yes,,omp,yes,verified,0.96,"no verdict (RSME line only), like the original; element 0 never initialised in the original, zeros here"
 collision,C,no,hw,cuda,no,todo,,
 colorwheel,A,no,,omp,no,todo,,
 columnarSolver,B,no,shared,omp,no,todo,,
