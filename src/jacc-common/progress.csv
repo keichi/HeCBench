@@ -519,7 +519,7 @@ streamPriority,C,no,hw,cuda,no,todo,,
 streamUM,D,no,hw lib,cuda,no,todo,,
 streamcluster,B,no,shared,omp,no,todo,,
 stsg,A,no,,cuda,no,todo,,
-su3,D,no,lib,omp,yes,todo,,
+su3,A,yes,lib,omp,yes,verified,0.73,"was D; follows -cuda: single precision with MILC_COMPLEX (no thrust); no verdict like -cuda, the assert becomes exit(1); CUDA launches 128 threads per site but 36 work"
 sundials,D,no,atomic hw lib shared,omp,no,todo,,
 surfel,B,no,shared,omp,no,todo,,
 svd3x3,A,no,,omp,no,todo,,
