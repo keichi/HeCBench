@@ -202,7 +202,7 @@ gis,B,no,atomic,omp,no,todo,,
 glu,A,yes,,omp,yes,verified,1.02,std::default_random_engine inputs (MinStdRand0); needs ~8 GB device memory
 gmm,B,no,shared,omp,no,todo,,
 goulash,A,yes,,omp,yes,verified,1.00,"muladd in the kernel mirrors nvcc FMA contraction (1.55x without). Inputs are all zeros in the original, so the check is weak"
-gpp,B,no,atomic,omp,yes,todo,,
+gpp,B,yes,atomic,omp,yes,verified,1.03,args benchmark (Makefile); 6 :monotonic Float64 atomics per item; muladd; ~20 s per kernel
 graphB+,C,no,atomic hw,cuda,no,todo,,
 graphExecution,C,no,hw shared,cuda,no,todo,,
 grep,B,no,shared,omp,no,todo,,
