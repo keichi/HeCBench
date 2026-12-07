@@ -245,7 +245,7 @@ intrinsics-simd,A,no,,cuda,no,todo,,
 inversek2j,A,yes,,omp,yes,verified,1.9,3-joint loop written out (28x before). Remaining gap not investigated
 is,B,no,atomic shared,cuda,no,todo,,
 ising,D,no,lib,omp,yes,todo,,
-iso2dfd,A,no,,omp,yes,todo,,
+iso2dfd,A,yes,,omp,yes,verified,1.00,writes the original output files; output text follows -cuda
 jaccard,C,no,atomic hw shared,cuda,no,todo,,
 jacobi,C,no,atomic hw shared,omp,yes,todo,,
 jacobian,C,no,hw shared,cuda,no,todo,,
