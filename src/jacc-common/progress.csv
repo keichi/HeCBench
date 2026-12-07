@@ -441,7 +441,7 @@ rsc,B,yes,atomic shared,omp,yes,verified,1.05,"block outlier count: launch over 
 rsmt,C,no,atomic hw shared,cuda,no,todo,,
 rtm8,A,no,,omp,no,todo,,
 rushlarsen,A,no,,omp,no,todo,,
-s3d,D,no,lib,omp,yes,todo,,
+s3d,A,yes,lib,omp,yes,verified,1.04,was C; 27 kernels generated from s3d-omp by gen_kernels.py; follows -cuda where -omp indexes with the wrong loop variable (computes one point) and for precision/sizes; WDOT identical to CUDA in SP and DP; Total time includes allocation and copies
 s8n,A,no,,omp,no,todo,,
 sa,D,no,lib,cuda,no,todo,,
 sad,B,no,atomic shared,omp,no,todo,,
