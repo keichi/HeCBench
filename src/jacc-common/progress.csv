@@ -153,7 +153,7 @@ dxtc2,C,no,hw shared,omp,yes,todo,,
 easyWave,A,no,,omp,no,todo,,
 ecdh,A,yes,,omp,yes,verified,1.01,C int/unsigned wrap kept; timing regex sums the slow and fast times
 egs,C,no,atomic hw shared,cuda,no,todo,,
-eigenvalue,A,no,,omp,yes,todo,,
+eigenvalue,A,yes,,omp,yes,verified,1.03,sync-memcpy bound; host buffer reuse across runs kept
 eikonal,B,no,shared,cuda,no,todo,,
 entropy,B,no,shared,omp,yes,todo,,
 epistasis,A,yes,,omp,yes,verified,1.14,9-term score loop unrolled with @nexprs (1.53 before); ~4 GB GPU memory; glibc logf/expf in the reference
