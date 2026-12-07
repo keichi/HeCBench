@@ -29,3 +29,10 @@ end
     @test g() == 3421126067
     @test uniform_float(MT19937(42), 0.0f0, 1.0f0) == 0.37454012f0
 end
+
+@testset "MinStdRand0 (std::default_random_engine)" begin
+    g = MinStdRand0(123)
+    @test g() == 2067261
+    @test g() == 384717275
+    @test uniform_float(MinStdRand0(123), -2.0f0, 2.0f0) == -1.99614942f0
+end

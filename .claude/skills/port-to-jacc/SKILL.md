@@ -28,7 +28,10 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    stdlibs; do not add packages to `src/jacc-common/Project.toml` without asking.
 3. **Check:** `tools/check_jacc.py <name>` (uses the args in
    `src/scripts/benchmarks/subset.json`; pass `--args ...` otherwise). It must
-   print `jacc=PASS`. Investigate if `ratio` > 2.0 (marked `slow`).
+   print `jacc=PASS`. Investigate if `ratio` > 2.0 (marked `slow`). Large
+   benchmarks run for minutes with no output: give the command a long timeout
+   or run it in the background. `cuda=-` is expected when the CUDA binary
+   prints no PASS/FAIL (e.g. a check behind a Makefile-only `-DVERIFY`).
 4. **Record** the result in `src/jacc-common/progress.csv`: `status`
    (`verified`, `slow`, `blocked`, `skipped`), `ratio_vs_cuda`, a short `note`
    on anything JACC could not express, and set `tier_checked=yes` after
@@ -55,9 +58,14 @@ If you were given a batch and told other agents work at the same time:
 - **Never weaken verification.** Port the original's check (CPU reference,
   tolerance, PASS/FAIL line) as is. If a tolerance or check must change, stop
   and report why instead of changing it.
-- **Same inputs.** Use `CRand(seed)`/`crand(g)` for `srand`/`rand()` and
-  `MT19937(seed)`/`uniform_float(g, a, b)` for `std::mt19937` +
-  `uniform_real_distribution<float>`. Keep the original's generation order
+- **Same inputs.** Use `CRand(seed)`/`crand(g)` for `srand`/`rand()`,
+  `MT19937(seed)` for `std::mt19937`, `MinStdRand0(seed)` for
+  `std::default_random_engine`, and `uniform_float(g, a, b)` with either
+  engine for `uniform_real_distribution<float>`. For other distributions
+  (`normal_distribution`, `uniform_int_distribution`, ...) add a clone to
+  `HeCBenchJACC` only if it is short; otherwise use Julia's RNG when the
+  port's own check is self-contained (CPU reference in the port), and say so
+  in the note. Keep the original's generation order
   (e.g. row-major loops). Use `zeros` where the original reads uninitialized
   memory.
   Beware C's unspecified argument order: gcc evaluates `f(rand(), rand())`
@@ -75,6 +83,11 @@ If you were given a batch and told other agents work at the same time:
   stderr naming it, and record it in the note.
 - **CPU reference.** Port it serially in the original's loop and summation
   order; `Threads.@threads` only over independent outer iterations.
+- **Checks behind `#ifdef VERIFY`** (enabled by default in the Makefile) are
+  ported as always on.
+- **Launch-shape arguments** (block size, work-group size) that JACC cannot
+  honour: keep the original's validation of them, otherwise ignore them, and
+  say so in the note.
 - **Data files.** Arguments with relative paths (`../data/...`,
   `../<name>-cuda/...`) resolve the same from `src/<name>-jacc/`. Files the
   program opens by a fixed name live in `src/<name>-omp/` or `-cuda/`: open
@@ -83,6 +96,11 @@ If you were given a batch and told other agents work at the same time:
 - **Timing.** Run each kernel once before timing (JIT warm-up), launch with
   `sync = false` inside the timed loop and time with `elapsed_ns(() -> ...)`,
   which synchronizes before and after.
+  - If the kernel updates data in place and the result depends on the number
+    of launches, warm up on a scratch copy.
+  - If the original already has an untimed warm-up iteration, use that one.
+  - If the timed region includes allocation and transfers ("device time" of a
+    whole call), warm up with a small call, then time the full call.
 - **Launch form:** `JACC.parallel_for(range = n, f = kernel, args = (...), sync = false)`;
   the kernel is `kernel(i, args...)` with a 1-based `i`.
 
@@ -95,6 +113,24 @@ three experiments, then record the ratio and the suspected cause.
   `Int` (64-bit) division and JACC's N-D ranges (`range = (W, H)`) cost ~1.4-2x
   on index-heavy kernels.
 - Float32 code: write `1.0f0`, not `1.0`, and keep constants Float32.
+- nvcc contracts `a * b + c` into FMA by default; Julia does not. In kernels
+  write `muladd(a, b, c)` where the original has such expressions (it matters
+  for FP64-bound kernels: goulash went from 1.55x to 1.0x). Keep the CPU
+  reference as written in the original.
+- Few, long-running work items (e.g. `n/2` items each looping over a row):
+  JACC's default block is the maximum threads per block, which can leave most
+  SMs idle. Pass the original's block size: `JACC.parallel_for(...; threads = 256)`
+  (matrix-rotate: 3.4x -> 1.75x).
+- Kernels that reuse data through cache in 2D tiles (GEMM-like loops): map
+  the 1D index so that each run of 256 consecutive work items covers the
+  original block's 2D tile; row-by-row items were 1.7x slower in minkowski.
+- CUDA vector loads (`float4`, `int4`): `reinterpret(NTuple{4, VecElement{Float32}}, view(a, 1:4 * (n ÷ 4)))`
+  gives vectorized loads with JACC/CUDA.jl; keep the original's tail loop.
+- Closures inside kernels (`ntuple(...) do`, comprehensions) that capture a
+  variable which is reassigned elsewhere in the kernel become `Core.Box` and
+  fail to compile; use a differently named local or a helper function.
+- The GPU switches clock states (about 2x on this machine). Before calling a
+  port slow, rerun the checker: it runs the CUDA binary right after the port.
 - Where the CUDA code uses fast intrinsics (`rsqrtf`, `__expf`, `--use_fast_math`),
   use `@fastmath` on that expression only.
 - Avoid `JACC.shared`: by default JACC reserves the maximum shared memory per

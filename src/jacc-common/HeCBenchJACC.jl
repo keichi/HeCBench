@@ -4,7 +4,7 @@ module HeCBenchJACC
 
 import JACC
 
-export CRand, srand!, crand, MT19937, uniform_float, elapsed_ns
+export CRand, srand!, crand, MT19937, MinStdRand0, uniform_float, elapsed_ns
 
 const RAND_MAX = Int32(2147483647)
 
@@ -84,6 +84,20 @@ end
 # libstdc++ std::uniform_real_distribution<float>(a, b) driven by std::mt19937.
 function uniform_float(g::MT19937, a::Float32, b::Float32)
     u = Float32(g()) / 4.2949673f9  # generate_canonical<float, 24>
+    u >= 1.0f0 && (u = prevfloat(1.0f0))
+    return (b - a) * u + a
+end
+
+# std::minstd_rand0, which is std::default_random_engine in libstdc++.
+mutable struct MinStdRand0
+    x::UInt32
+end
+MinStdRand0(seed::Integer = 1) = MinStdRand0(seed % 2147483647 == 0 ? UInt32(1) : UInt32(seed % 2147483647))
+(g::MinStdRand0)() = (g.x = UInt32((UInt64(g.x) * 16807) % 2147483647); g.x)
+
+# std::uniform_real_distribution<float>(a, b) driven by std::minstd_rand0
+function uniform_float(g::MinStdRand0, a::Float32, b::Float32)
+    u = Float32(g() - UInt32(1)) / 2.147483646f9  # generate_canonical<float, 24>: one draw
     u >= 1.0f0 && (u = prevfloat(1.0f0))
     return (b - a) * u + a
 end
