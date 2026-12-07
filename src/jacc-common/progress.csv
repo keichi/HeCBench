@@ -534,7 +534,7 @@ tgvnn,D,no,hw lib,cuda,no,todo,,
 thomas,A,no,,omp,no,todo,,
 threadcpy,A,no,,omp,no,todo,,
 threadfence,B,no,atomic shared,omp,no,todo,,
-tissue,A,no,,omp,yes,todo,,
+tissue,A,yes,,omp,yes,verified,1.07,follows -cuda (tolerance 1e-2; -omp 1e-1); keeps the original unsynchronised accumulation
 tonemapping,A,no,,omp,no,todo,,
 topk,D,no,atomic hw lib shared,cuda,no,todo,,
 tpacf,C,no,hw shared,cuda,no,todo,,
