@@ -77,7 +77,7 @@ bonds,A,yes,,omp,yes,verified,0.91,no verdict; device sum identical to CUDA; lit
 boxfilter,B,no,shared,omp,yes,todo,,
 braycurtis,A,no,,cuda,no,todo,,
 bscan,C,no,hw shared,cuda,no,todo,,
-bsearch,B,no,shared,omp,yes,todo,,
+bsearch,A,yes,shared,omp,yes,verified,0.95,"only shared use is a broadcast value (bs4 = bs3); verify() is behind -DDEBUG (off in the Makefile): runs with VERIFY=yes, passed"
 bspline-vgh,A,yes,,omp,yes,verified,1.81,"no args (Makefile run has none); 12000 walkers, each a launch + sync of ~10 us: launch-bound; JACC parallel_for is not specialized on f/args (dynamic dispatch per launch); a one-line JACC fix measured 1.07-1.11x"
 bsw,C,no,hw shared,cuda,no,todo,,
 btree,C,no,atomic hw,cuda,no,todo,,
