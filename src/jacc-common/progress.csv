@@ -168,7 +168,7 @@ f8cast,A,no,,cuda,no,todo,,
 face,A,no,,omp,no,todo,,
 fdtd3d,B,no,shared,omp,yes,todo,,
 feynman-kac,B,no,atomic,omp,no,todo,,
-fft,B,no,shared,omp,yes,todo,,
+fft,B,yes,shared,omp,yes,verified,1.03,"64-thread FFT with shared transposes becomes 3 launches per 512-point FFT with global ping-pong; muladd as nvcc. Reference shares fft8, twiddle8 with the kernel"
 fhd,A,no,,omp,no,todo,,
 filter,C,no,atomic hw shared,omp,yes,todo,,
 flame,A,no,,cuda,no,todo,,
