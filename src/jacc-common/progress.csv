@@ -259,7 +259,7 @@ kernelLaunch,A,no,,omp,no,todo,,
 kiss,A,no,,cuda,no,todo,,
 kmc,D,no,lib,cuda,no,todo,,
 kmeans,A,no,,omp,no,todo,,
-knn,B,no,shared,omp,yes,todo,,
+knn,B,yes,shared,omp,yes,verified,0.53,distance tile from global memory; timed region includes alloc/copies; regex fixed in overrides.json (subset says by iteration)
 kurtosis,D,no,lib,cuda,no,todo,,
 laghos-force,B,no,shared,cuda,no,todo,,
 lanczos,B,no,shared,omp,no,todo,,
