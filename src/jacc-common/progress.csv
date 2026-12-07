@@ -107,7 +107,7 @@ cobahh,A,yes,,omp,yes,verified,0.96,"no verdict (RSME line only), like the origi
 collision,C,no,hw,cuda,no,todo,,
 colorwheel,A,no,,omp,no,todo,,
 columnarSolver,B,no,shared,omp,no,todo,,
-complex,A,no,,omp,yes,todo,,
+complex,A,yes,,omp,yes,verified,0.94,regex sums the reference timings; all four kernels share the helpers
 compute-score,B,no,shared,omp,yes,todo,,
 concat,A,yes,,omp,yes,verified,1.07,bitwise compare in place of memcmp
 concurrentKernels,C,no,hw shared,cuda,yes,todo,,
