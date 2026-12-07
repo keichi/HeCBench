@@ -242,7 +242,7 @@ interleave,A,no,,omp,no,todo,,
 interval,C,no,hw,omp,no,todo,,
 intrinsics-cast,A,no,,cuda,no,todo,,
 intrinsics-simd,A,no,,cuda,no,todo,,
-inversek2j,A,no,,omp,yes,todo,,
+inversek2j,A,yes,,omp,yes,verified,1.9,3-joint loop written out (28x before). Remaining gap not investigated
 is,B,no,atomic shared,cuda,no,todo,,
 ising,D,no,lib,omp,yes,todo,,
 iso2dfd,A,no,,omp,yes,todo,,
