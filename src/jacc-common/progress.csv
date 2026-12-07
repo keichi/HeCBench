@@ -141,7 +141,7 @@ dispatch,A,no,,omp,no,todo,,
 distort,A,no,,omp,no,todo,,
 divergence,B,no,shared,omp,no,todo,,
 doh,A,no,,omp,no,todo,,
-dp,D,no,atomic lib shared,omp,yes,todo,,
+dp,B,yes,atomic lib shared,omp,yes,verified,1.19,"was D; CUDA binary built by hand with nvc++ -stdpar (no CMake target; nvcc build crashes); cublasDotEx replaced by the same reduction, std::transform_reduce by JACC.parallel_reduce; exact check"
 dp4a,D,no,lib shared,cuda,no,todo,,
 dpid,C,no,hw,cuda,no,todo,,
 dropout,D,no,lib shared,cuda,no,todo,,
