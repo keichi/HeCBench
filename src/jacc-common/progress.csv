@@ -472,7 +472,7 @@ si,D,no,lib,cuda,no,todo,,
 silu,A,no,,omp,no,todo,,
 simpleMultiDevice,C,no,hw,cuda,no,todo,,
 simpleSpmv,C,no,hw,omp,no,todo,,
-simplemoc,A,no,,omp,yes,todo,,
+simplemoc,A,yes,,omp,yes,verified,0.94,no check (VERIFY only enables debug output in the original); racy shared scratch kept; glibc rand_r helper
 slit,D,no,lib,cuda,no,todo,,
 slu,B,no,atomic shared,omp,no,todo,,
 snake,A,no,,omp,no,todo,,
