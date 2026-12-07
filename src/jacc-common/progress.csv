@@ -279,7 +279,7 @@ lfib4,C,no,hw shared,cuda,no,todo,,
 libor,A,yes,,omp,yes,verified,1.00,per-thread local arrays become global scratch interleaved by path (~1.3 GB); @fastmath for __fdividef/__expf
 lid-driven-cavity,B,no,shared,omp,yes,todo,,
 lif,A,yes,,omp,yes,verified,1.00,"state updated in place, warm-up on scratch copies; C fmaxf/fminf NaN behaviour"
-linearprobing,B,no,atomic,omp,yes,todo,,
+linearprobing,B,yes,atomic,omp,yes,verified,1.01,atomicCAS via JACC.@atomic a[i] CompareSwap(cmp) new (old => new); atomicExch with unused result as atomic store; key/value interleaved in one UInt32 array
 local-ht,C,no,atomic hw,cuda,no,todo,,
 log2,A,no,,omp,no,todo,,
 logan,C,no,hw shared,cuda,no,todo,,
