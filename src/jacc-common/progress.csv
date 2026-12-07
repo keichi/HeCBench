@@ -219,7 +219,7 @@ hausdorff,B,no,atomic,omp,yes,todo,,
 haversine,A,no,,omp,no,todo,,
 hbc,B,no,atomic shared,cuda,no,todo,,
 heartwall,B,no,shared,omp,no,todo,,
-heat,A,no,,omp,yes,todo,,
+heat,A,yes,,omp,yes,verified,1.02,"no verdict (L2 norm only); muladd as nvcc; ""GPU device:"" prints the JACC backend name"
 heat2d,A,yes,,omp,yes,verified,1.06,Int32 index math + 1D range; N-D range was 1.4x slower
 hellinger,A,no,,omp,no,todo,,
 henry,A,no,,omp,no,todo,,
