@@ -308,7 +308,7 @@ matrixT,C,no,hw shared,cuda,no,todo,,
 maxFlops,A,no,,omp,no,todo,,
 maxpool3d,A,yes,,omp,yes,verified,1.00,bitwise check like memcmp
 mcmd,B,no,atomic,omp,no,todo,,
-mcpr,B,no,shared,omp,yes,todo,,
+mcpr,A,yes,shared,omp,yes,verified,0.33,"shared memory was per-thread scratch: 21 counts in registers, w[21] computed on the fly (CUDA keeps it in local memory). fscanf bug replicated (only the first alpha); local normal_distribution<double> clone"
 md,A,yes,,omp,yes,verified,1.01,"FP64 as in the CMake build; no verdict, like the original (aborts on NaN); same totalPairs as CUDA"
 md5hash,A,no,,omp,no,todo,,
 mdh,B,no,shared,omp,no,todo,,
