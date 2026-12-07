@@ -306,7 +306,7 @@ matern,B,no,shared,omp,no,todo,,
 matrix-rotate,A,yes,,omp,yes,verified,1.75,n/2 long work items: threads=256 needed (default block 3.4x); rest of the gap unexplained. Warm-up on a scratch copy
 matrixT,C,no,hw shared,cuda,no,todo,,
 maxFlops,A,no,,omp,no,todo,,
-maxpool3d,A,no,,omp,yes,todo,,
+maxpool3d,A,yes,,omp,yes,verified,1.00,bitwise check like memcmp
 mcmd,B,no,atomic,omp,no,todo,,
 mcpr,B,no,shared,omp,yes,todo,,
 md,A,no,,omp,yes,todo,,
