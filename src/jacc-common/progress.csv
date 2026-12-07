@@ -227,7 +227,7 @@ heun,D,no,lib,cuda,no,todo,,
 hexciton,B,no,shared,omp,no,todo,,
 hisparse,C,no,atomic hw shared,omp,no,todo,,
 histogram,B,no,atomic shared,omp,yes,todo,,
-hmm,A,no,,omp,yes,todo,,
+hmm,A,yes,,omp,yes,verified,1.63,"no args (Makefile run has none); prints Success/Fail like the original; uncoalesced row scans over 16 blocks, not tuned"
 hogbom,B,no,shared,omp,no,todo,,
 hotspot,B,no,shared,cuda,no,todo,,
 hotspot3D,A,yes,,omp,yes,verified,1.03,no verdict (RMS line); output buffer chosen by iteration parity as in the original; 64x4 tiles; muladd
