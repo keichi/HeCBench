@@ -249,7 +249,7 @@ iso2dfd,A,no,,omp,yes,todo,,
 jaccard,C,no,atomic hw shared,cuda,no,todo,,
 jacobi,C,no,atomic hw shared,omp,yes,todo,,
 jacobian,C,no,hw shared,cuda,no,todo,,
-jenkins-hash,A,no,,omp,yes,todo,,
+jenkins-hash,A,yes,,omp,yes,verified,0.96,"original reads 64 bytes from a 31-byte literal; zero padding here, so keys > 30 bytes hash differently from CUDA; gold hash matches"
 kalman,A,no,,omp,no,todo,,
 kclique,B,no,atomic shared,cuda,no,todo,,
 kda,C,no,hw shared,omp,yes,todo,,
