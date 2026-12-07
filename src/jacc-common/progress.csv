@@ -344,7 +344,7 @@ moe-combine,B,no,atomic,cuda,no,todo,,
 moe-sum,A,no,,omp,no,todo,,
 morphology,B,no,shared,omp,no,todo,,
 mpc,C,no,hw shared,cuda,no,todo,,
-mr,B,no,atomic,omp,yes,todo,,
+mr,B,yes,atomic,omp,yes,verified,0.53,one :monotonic atomic add per item instead of three; urem_int for C 64-bit modulo; args 100 (Makefile)
 mrc,A,yes,,omp,yes,verified,1.00,ported from -cuda (omp lacks MRCGradient3); float4/int4 loads via reinterpret to VecElement tuples
 mrg32k3a,D,no,lib,cuda,no,todo,,
 mriQ,A,no,,omp,no,todo,,
