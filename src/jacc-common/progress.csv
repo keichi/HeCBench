@@ -540,7 +540,7 @@ topk,D,no,atomic hw lib shared,cuda,no,todo,,
 tpacf,C,no,hw shared,cuda,no,todo,,
 tqs,B,no,atomic shared,omp,yes,todo,,
 triad,D,no,hw lib,omp,no,todo,,
-tridiagonal,B,no,shared,omp,yes,todo,,
+tridiagonal,B,yes,shared,omp,yes,verified,1.77,"no verdict; PCR/CR without shared memory: 2 levels fused per launch in registers (neighbour cone recomputed). Kernels PCR 1.3 vs 0.56 ms, CR 2.3 vs 0.42 ms; PCR err differs from CUDA (printed diagnostic only)"
 trimul,D,no,hw lib shared,cuda,no,todo,,
 tsa,B,no,shared,omp,no,todo,,
 tsne,D,no,atomic lib,cuda,no,todo,,
