@@ -182,7 +182,7 @@ fpdc,B,no,shared,omp,no,todo,,
 fresnel,A,no,,omp,no,todo,,
 frna,B,no,shared,omp,no,todo,,
 fsm,B,no,atomic shared,cuda,yes,todo,,
-fwt,B,no,shared,omp,yes,todo,,
+fwt,B,yes,shared,omp,yes,verified,0.98,"shared radix-4 steps run from global memory, fused in pairs (radix-16 in registers): 7 passes like CUDA"
 ga,A,no,,omp,no,todo,,
 gabor,A,yes,,omp,yes,verified,1.01,"FP64 1D kernel, Int32 divrem indexing"
 gamma-correction,A,yes,,omp,yes,verified,1.01,"block-size argument validated, not used"
