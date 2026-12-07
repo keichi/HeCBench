@@ -157,7 +157,7 @@ eigenvalue,A,yes,,omp,yes,verified,1.03,sync-memcpy bound; host buffer reuse acr
 eikonal,B,no,shared,cuda,no,todo,,
 entropy,A,yes,shared,omp,yes,verified,0.61,"tier A: the shared array is private per-thread scratch; 16 bins packed in a UInt128 in registers. The original check is vacuous (reference 0*log2(0)=NaN never mismatches), ported as is"
 epistasis,A,yes,,omp,yes,verified,1.14,9-term score loop unrolled with @nexprs (1.53 before); ~4 GB GPU memory; glibc logf/expf in the reference
-ert,A,no,,cuda,yes,todo,,
+ert,A,yes,,cuda,yes,verified,0.99,"no verdict, checksums match CUDA; grid-stride loop kept; half2 as NTuple{2,VecElement{Float16}}; REP macros as a 1023-FMA loop (not unrolled; half2/float kernels 2x faster, double 1.1x slower in nsys)"
 expdist,B,yes,atomic shared,omp,yes,verified,0.95,no verdict; shared tiles become global reads; per-block sums via :monotonic atomics; device sum order differs
 extend2,A,yes,,omp,yes,verified,0.65,no verdict; timed region includes alloc/copies as in CUDA; kernel needs @inline; struct array for eh_t
 extrema,A,no,,omp,no,todo,,
