@@ -560,7 +560,7 @@ warpexchange,D,no,hw lib shared,cuda,no,todo,,
 warpsort,C,no,hw,cuda,no,todo,,
 wedford,C,no,hw shared,omp,no,todo,,
 wenofv,A,no,,omp,no,todo,,
-winograd,A,no,,omp,yes,todo,,
+winograd,A,yes,,omp,yes,verified,1.01,"no args; CUDA build has no -fopenmp, so the host share is serial too"
 wlcpow,B,no,shared,omp,no,todo,,
 wmma,C,no,hw,cuda,no,todo,,
 word2vec,B,no,shared,cuda,no,todo,,
