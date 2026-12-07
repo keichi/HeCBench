@@ -538,7 +538,7 @@ tissue,A,yes,,omp,yes,verified,1.07,follows -cuda (tolerance 1e-2; -omp 1e-1); k
 tonemapping,A,no,,omp,no,todo,,
 topk,D,no,atomic hw lib shared,cuda,no,todo,,
 tpacf,C,no,hw shared,cuda,no,todo,,
-tqs,B,no,atomic shared,omp,yes,todo,,
+tqs,B,yes,atomic shared,omp,yes,verified,1.01,"block task queue becomes (task, lane) units with :monotonic atomics; the original prints Test Passed unconditionally (ported as is)"
 triad,D,no,hw lib,omp,no,todo,,
 tridiagonal,B,yes,shared,omp,yes,verified,1.77,"no verdict; PCR/CR without shared memory: 2 levels fused per launch in registers (neighbour cone recomputed). Kernels PCR 1.3 vs 0.56 ms, CR 2.3 vs 0.42 ms; PCR err differs from CUDA (printed diagnostic only)"
 trimul,D,no,hw lib shared,cuda,no,todo,,
