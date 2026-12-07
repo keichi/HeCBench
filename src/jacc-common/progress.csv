@@ -1,6 +1,6 @@
 name,tier,tier_checked,features,port_from,in_subset,status,ratio_vs_cuda,note
 abacus,B,no,atomic shared,omp,no,todo,,
-accuracy,D,no,atomic lib shared,omp,yes,todo,,
+accuracy,B,yes,atomic lib shared,omp,yes,verified,1.07,"was C/D; CUDA uses cub::BlockReduce: rows split over 64 items with atomic integer counts, then a compare launch; kernel2 (4x unrolled) ported too, regex times kernel 1 only"
 ace,A,yes,,omp,yes,verified,1.00,"reference behind -DVERIFY, off in the Makefile: run with VERIFY=yes (checked PASS); warm-up on an 8^3 grid; ~3.5 GB"
 adam,A,yes,,omp,yes,verified,1.08,per-element state kept in registers across steps (1.61x without); eps=1e-8 as in -cuda (-omp: 1e-10)
 adamw,D,no,lib shared,omp,no,todo,,
