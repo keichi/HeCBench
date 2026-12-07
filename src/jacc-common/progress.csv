@@ -36,7 +36,7 @@ attentionMergeState,A,no,,omp,no,todo,,
 attentionMultiHead,D,no,lib shared,omp,no,todo,,
 attentionMultiHeadKVCache,C,no,hw shared,cuda,no,todo,,
 awbarrier,C,no,hw shared,cuda,no,todo,,
-axhelm,B,no,shared,omp,yes,todo,,
+axhelm,B,yes,shared,omp,yes,verified,0.70,no verdict (maxError only); shared layer sweep split into 2 launches via global scratch; kernels 1.84 vs 0.73 ms (nsys) though the timed total is lower; LinearAlgebra for the eigen solve
 axpby,B,no,shared,omp,no,todo,,
 b+tree,B,no,shared,omp,no,todo,,
 babelstream,B,no,shared,omp,no,todo,,
