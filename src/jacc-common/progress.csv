@@ -170,7 +170,7 @@ fdtd3d,B,yes,shared,omp,yes,verified,0.75,"shared xy tile becomes global in-plan
 feynman-kac,B,no,atomic,omp,no,todo,,
 fft,B,yes,shared,omp,yes,verified,1.03,"64-thread FFT with shared transposes becomes 3 launches per 512-point FFT with global ping-pong; muladd as nvcc. Reference shares fft8, twiddle8 with the kernel"
 fhd,A,no,,omp,no,todo,,
-filter,C,no,atomic hw shared,omp,yes,todo,,
+filter,B,yes,atomic hw shared,omp,yes,verified,2.02,"was C; CUDA counts slots per block (shared) or per warp (coalesced_threads): 3 launches here (tile bit masks, one atomic per group, popcount placement), input read twice. Not expressible in one pass portably"
 flame,A,no,,cuda,no,todo,,
 flip,A,yes,,omp,yes,verified,0.99,"verified at 3 512 100 (overrides.json): subset args need 16 GB for FP64 on a 12 GB GPU, where the CUDA binary prints FAIL"
 floydwarshall,A,yes,,omp,yes,verified,1.05,block-size argument validated and used for rounding only
