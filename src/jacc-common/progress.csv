@@ -82,7 +82,7 @@ bspline-vgh,A,no,,omp,yes,todo,,
 bsw,C,no,hw shared,cuda,no,todo,,
 btree,C,no,atomic hw,cuda,no,todo,,
 burger,A,no,,omp,yes,todo,,
-bwt,A,no,,omp,yes,todo,,
+bwt,A,yes,,omp,yes,verified,0.40,Device time includes allocation and copies as in the original; CUDA time likely includes context creation
 car,A,no,,omp,no,todo,,
 cbsfil,A,no,,omp,yes,todo,,
 cc,C,no,atomic hw shared,cuda,no,todo,,
