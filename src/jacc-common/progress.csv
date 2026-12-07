@@ -121,7 +121,7 @@ convolutionSeparable,B,yes,shared,omp,yes,verified,2.72,"tiling not expressible 
 cooling,A,yes,,omp,yes,verified,1.03,C sqrt/pow/log NaN semantics via local helpers (Julia throws DomainError); threads=256
 coordinates,D,no,lib,cuda,no,todo,,
 crc64,A,no,,omp,no,todo,,
-cross,A,no,,omp,yes,todo,,
+cross,A,yes,,omp,yes,verified,1.00,"local uniform_real<double> clone (two minstd draws); CUDA times its cold first launch, the port warms up"
 crossEntropy,A,no,,cuda,yes,todo,,
 crs,B,no,shared,omp,yes,todo,,
 d2q9-bgk,B,no,shared,omp,no,todo,,
