@@ -244,7 +244,7 @@ intrinsics-cast,A,no,,cuda,no,todo,,
 intrinsics-simd,A,no,,cuda,no,todo,,
 inversek2j,A,yes,,omp,yes,verified,1.9,3-joint loop written out (28x before). Remaining gap not investigated
 is,B,no,atomic shared,cuda,no,todo,,
-ising,D,no,lib,omp,yes,todo,,
+ising,A,yes,lib,omp,yes,verified,0.92,"was D; the CMake build does not define CURAND, so no library; getopt quirk kept; args in overrides.json. Reference shares update_site! with the kernel"
 iso2dfd,A,yes,,omp,yes,verified,1.00,writes the original output files; output text follows -cuda
 jaccard,C,no,atomic hw shared,cuda,no,todo,,
 jacobi,B,yes,atomic hw shared,omp,yes,verified,1.25,"was C; CUDA reduces the error with shared tile + warp shuffles; here each item marches 16 rows, adds to one of 1024 slots, host sums; regex is the per-iteration time (overrides.json)"
