@@ -181,7 +181,7 @@ fpc,B,yes,atomic shared,omp,yes,verified,0.78,per-block shared atomic: each item
 fpdc,B,no,shared,omp,no,todo,,
 fresnel,A,no,,omp,no,todo,,
 frna,B,no,shared,omp,no,todo,,
-fsm,B,no,atomic shared,cuda,yes,todo,,
+fsm,B,yes,atomic shared,cuda,yes,verified,0.60,"__syncthreads phases become one launch per phase per generation; per-thread 32 KB state in interleaved global scratch, blocks in batches of 128; block atomicMax as per-block serial reductions (same tie rule)"
 fwt,B,yes,shared,omp,yes,verified,0.98,"shared radix-4 steps run from global memory, fused in pairs (radix-16 in registers): 7 passes like CUDA"
 ga,A,no,,omp,no,todo,,
 gabor,A,yes,,omp,yes,verified,1.01,"FP64 1D kernel, Int32 divrem indexing"
