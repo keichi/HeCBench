@@ -269,7 +269,7 @@ laplace,D,no,lib,omp,yes,todo,,
 laplace3d,B,no,shared,omp,yes,todo,,
 lavaMD,B,no,shared,omp,yes,todo,,
 layernorm,C,no,hw,omp,no,todo,,
-layout,A,no,,omp,yes,todo,,
+layout,A,yes,,omp,yes,verified,1.00,AoS and SoA kernels; wrapping UInt32 sums; time printed with %g like cout
 lci,A,no,,omp,no,todo,,
 lda,C,no,atomic hw shared,omp,no,todo,,
 ldpc,B,no,shared,omp,no,todo,,
