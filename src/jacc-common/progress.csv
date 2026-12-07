@@ -377,7 +377,7 @@ oziMMU,D,no,hw lib shared,cuda,no,todo,,
 p2p,A,no,,cuda,no,todo,,
 p4,B,no,atomic,omp,yes,todo,,
 pad,B,no,atomic shared,cuda,yes,todo,,
-page-rank,A,no,,omp,yes,todo,,
+page-rank,A,yes,,omp,yes,verified,1.10,"getopt ported (positional args ignored, so subset args give the defaults); pages matrix zero-filled"
 particle-diffusion,A,no,,omp,yes,todo,,
 particlefilter,B,no,shared,omp,yes,todo,,
 particles,B,no,shared,omp,no,todo,,
