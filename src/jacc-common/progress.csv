@@ -386,7 +386,7 @@ pcc,D,no,lib,cuda,no,todo,,
 perlin,C,no,hw,cuda,no,todo,,
 permutate,B,no,atomic,omp,no,todo,,
 permute,A,no,,omp,yes,todo,,
-perplexity,A,no,,omp,yes,todo,,
+perplexity,A,yes,,omp,yes,verified,1.35,@fastmath for __expf/__fdividef/__logf; threads=256. Remaining gap likely nvcc read-only (ld.global.nc) loads
 phmm,B,no,shared,omp,no,todo,,
 pingpong,D,no,hw lib,cuda,no,todo,,
 pitch,A,no,,cuda,no,todo,,
