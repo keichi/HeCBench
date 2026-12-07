@@ -288,7 +288,7 @@ logic-rewrite,D,no,atomic hw lib shared,cuda,no,todo,,
 logprob,C,no,hw shared,omp,yes,todo,,
 lombscargle,A,yes,,omp,yes,verified,0.87,CUDA grid-stride over an oversized grid becomes one work item per frequency
 loopback,B,no,shared,omp,no,todo,,
-lr,B,no,shared,omp,yes,todo,,
+lr,B,yes,shared,omp,yes,verified,1.03,block tree reduction: one item per block sums its 63 elements in order (tolerance check); rsquaredOMP bugs replicated; appends to ../lr-sycl/assets/_results.txt like the original
 lrn,A,no,,omp,no,todo,,
 lsqt,B,no,shared,omp,no,todo,,
 lud,B,no,shared,omp,no,todo,,
