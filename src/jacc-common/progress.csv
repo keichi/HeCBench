@@ -40,7 +40,7 @@ axhelm,B,no,shared,omp,yes,todo,,
 axpby,B,no,shared,omp,no,todo,,
 b+tree,B,no,shared,omp,no,todo,,
 babelstream,B,no,shared,omp,no,todo,,
-background-subtract,A,no,,omp,yes,todo,,
+background-subtract,A,yes,,omp,yes,verified,1.02,"exact check: kernel and reference share code, no muladd; x86-like double->uchar conversion; merged and 3-kernel paths both checked"
 backprop,B,no,shared,omp,yes,todo,,
 base64e,C,no,hw,cuda,no,todo,,
 bezier-surface,A,no,,omp,yes,todo,,
