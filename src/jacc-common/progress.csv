@@ -74,7 +74,7 @@ bm3d,C,no,atomic hw shared,cuda,no,todo,,
 bmf,C,no,atomic hw shared,cuda,no,todo,,
 bn,B,yes,shared,omp,yes,verified,0.73,genScore per-thread arrays become scalars (tier A part); computeKernel block tree replayed by one item per block; output file identical to CUDA
 bonds,A,yes,,omp,yes,verified,0.91,no verdict; device sum identical to CUDA; literal type parameter shares host/device code; coupon dates computed before building the legs tuple
-boxfilter,B,no,shared,omp,yes,todo,,
+boxfilter,B,yes,shared,omp,yes,verified,1.11,"row pass reads 21 pixels from global memory; extra JIT warm-up (both Average lines summed by the regex). Reference shares row_kernel, col_pass with the kernel"
 braycurtis,A,no,,cuda,no,todo,,
 bscan,C,no,hw shared,cuda,no,todo,,
 bsearch,A,yes,shared,omp,yes,verified,0.95,"only shared use is a broadcast value (bs4 = bs3); verify() is behind -DDEBUG (off in the Makefile): runs with VERIFY=yes, passed"
