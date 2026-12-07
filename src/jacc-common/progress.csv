@@ -92,7 +92,7 @@ ccsd-trpdrv,D,no,atomic lib shared,omp,yes,todo,,
 ced,B,no,shared,cuda,no,todo,,
 cfd,A,no,,omp,no,todo,,
 chacha20,A,no,,omp,no,todo,,
-channelShuffle,B,no,shared,omp,yes,todo,,
+channelShuffle,B,yes,shared,omp,yes,verified,0.81,"no verdict (prints only Failed to pass on error); direct global gather; N=64,C=512 stops with the allocation-failed message as CUDA does"
 channelSum,D,no,lib shared,omp,yes,todo,,
 che,A,no,,omp,no,todo,,
 chemv,A,yes,shared,omp,yes,verified,1.14,"no shared memory/atomics (syncthreads only separate steps); PPCG kernels literal. The original PASS cannot fail (GPU updates 1000x, CPU once: Inf/NaN compares false), ported as is; matches the CPU result with REPEAT=1 in a scratch run"
