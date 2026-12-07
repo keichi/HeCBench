@@ -252,7 +252,7 @@ jacobian,C,no,hw shared,cuda,no,todo,,
 jenkins-hash,A,yes,,omp,yes,verified,0.96,"original reads 64 bytes from a 31-byte literal; zero padding here, so keys > 30 bytes hash differently from CUDA; gold hash matches"
 kalman,A,no,,omp,no,todo,,
 kclique,B,no,atomic shared,cuda,no,todo,,
-kda,C,no,hw shared,omp,yes,todo,,
+kda,A,yes,hw shared,omp,yes,verified,0.72,"was C; follows -omp: one item per state column, 128 state registers via @nexprs, no warp shuffles; bf16 as in -cuda (UInt16, round to nearest even); @fastmath exp for __expf"
 keccaktreehash,A,no,,omp,no,todo,,
 keogh,B,no,shared,omp,no,todo,,
 kernelLaunch,A,no,,omp,no,todo,,
