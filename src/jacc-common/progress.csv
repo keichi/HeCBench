@@ -17,7 +17,7 @@ allreduce,C,no,hw,cuda,no,todo,,
 amgmk,A,no,,omp,no,todo,,
 ans,D,no,lib shared,omp,no,todo,,
 aobench,A,yes,,omp,yes,verified,1.16,no check; @fastmath on device functions as -use_fast_math; ao.ppm byte-identical to CUDA
-aop,B,no,atomic shared,omp,yes,todo,,
+aop,B,yes,atomic shared,omp,yes,verified,0.82,no verdict; price matches CUDA exactly; block reductions as per-item partials + atomic block sums; local normal_distribution<double> clone
 asmooth,B,no,atomic shared,omp,yes,todo,,
 assert,A,yes,,omp,yes,verified,-,"asserts enabled as in the Makefile build; the CMake binary has NDEBUG and fails (rc=1), so no ratio. Accepts only a device-side KernelException as the expected assert failure"
 asta,B,no,atomic shared,omp,yes,todo,,
