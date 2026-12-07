@@ -108,7 +108,7 @@ collision,C,no,hw,cuda,no,todo,,
 colorwheel,A,no,,omp,no,todo,,
 columnarSolver,B,no,shared,omp,no,todo,,
 complex,A,yes,,omp,yes,verified,0.94,regex sums the reference timings; all four kernels share the helpers
-compute-score,B,no,shared,omp,yes,todo,,
+compute-score,B,yes,shared,omp,yes,verified,0.36,"per-block shared partials become per-thread partials + a reduction kernel; integer sums, output identical"
 concat,A,yes,,omp,yes,verified,1.07,bitwise compare in place of memcmp
 concurrentKernels,C,no,hw shared,cuda,yes,todo,,
 condor,C,no,hw,omp,no,todo,,
