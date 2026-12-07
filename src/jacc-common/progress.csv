@@ -185,7 +185,7 @@ fsm,B,no,atomic shared,cuda,yes,todo,,
 fwt,B,no,shared,omp,yes,todo,,
 ga,A,no,,omp,no,todo,,
 gabor,A,yes,,omp,yes,verified,1.00,"FP64 1D kernel, Int32 divrem indexing"
-gamma-correction,A,no,,omp,yes,todo,,
+gamma-correction,A,yes,,omp,yes,verified,1.01,"block-size argument validated, not used"
 gaussian,A,no,,omp,yes,todo,,
 gc,C,no,atomic hw,omp,no,todo,,
 gd,D,no,atomic lib shared,omp,yes,todo,,
