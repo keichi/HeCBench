@@ -337,7 +337,7 @@ mixbench,A,no,,omp,no,todo,,
 mlaDecode,D,no,hw lib shared,cuda,no,todo,,
 mlp,D,no,hw lib,cuda,no,todo,,
 mmcsf,B,no,atomic,cuda,no,todo,,
-mnist,D,no,atomic lib,cuda,yes,todo,,
+mnist,B,yes,atomic lib,cuda,yes,verified,1.95,"was D (no cuBLAS used); no verdict; launch-bound: about 1.47M launches, JACC kernel time 2.5 s vs CUDA 3.5 s, the gap is JACC per-launch overhead. Args include the data path (overrides.json); data.zip via dvc extracted into src/mnist-cuda/data"
 moe,D,no,lib shared,omp,no,todo,,
 moe-align,D,no,atomic lib shared,cuda,no,todo,,
 moe-combine,B,no,atomic,cuda,no,todo,,
