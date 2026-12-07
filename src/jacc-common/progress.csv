@@ -30,7 +30,7 @@ atomicIntrinsics,B,no,atomic,omp,no,todo,,
 atomicPerf,B,yes,atomic shared,omp,yes,verified,1.03,"global kernels direct with :monotonic; the ""shared memory"" kernels emulated with per-block global scratch (not comparable, not timed by the regex)"
 atomicReduction,B,yes,atomic,omp,yes,verified,1.00,grid-stride loops kept (thread count is what it measures); one :monotonic atomic per item; ratio on GB/s inverted (higher_is_better)
 atomicSystemWide,B,no,atomic,cuda,no,todo,,
-attention,D,no,atomic hw lib shared,omp,yes,todo,,
+attention,B,yes,atomic hw lib shared,omp,yes,verified,1.19,"was D; implementation 0 (subset run) 3 kernels with relaxed atomics; implementations 1-3 (cub / cooperative groups in CUDA) use 8 items per column with atomic partials, 1.35-1.56x"
 attention-paged,C,no,hw shared,cuda,no,todo,,
 attentionMergeState,A,no,,omp,no,todo,,
 attentionMultiHead,D,no,lib shared,omp,no,todo,,
