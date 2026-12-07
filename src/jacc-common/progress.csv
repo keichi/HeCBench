@@ -234,7 +234,7 @@ hotspot3D,A,yes,,omp,yes,verified,1.03,no verdict (RMS line); output buffer chos
 hpl,D,no,lib,cuda,no,todo,,
 hungarian,B,no,atomic shared,cuda,no,todo,,
 hwt1d,B,yes,shared,omp,yes,verified,1.01,"portable: one launch per level, global ping-pong scratch; host<->device copies dominate. Device part alone 2.07x (CUDA-only shared tiling would be ~1.06x)"
-hybridsort,B,no,atomic shared,omp,yes,todo,,
+hybridsort,B,yes,atomic shared,omp,yes,verified,0.70,shared histogram/bucket counters become global :monotonic atomics; prints PASSED./FAILED. like the original; skips writing the 450 MB hybridinput.txt
 hypterm,A,no,,omp,no,todo,,
 idivide,B,no,atomic,omp,no,todo,,
 index-shuffle,C,no,atomic hw shared,omp,no,todo,,
