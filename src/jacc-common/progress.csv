@@ -550,7 +550,7 @@ unfold,A,no,,omp,no,todo,,
 upsample,A,no,,omp,no,todo,,
 urng,B,no,shared,omp,no,todo,,
 vadd,A,no,,cuda,no,todo,,
-vanGenuchten,A,no,,omp,yes,todo,,
+vanGenuchten,A,yes,,omp,yes,verified,0.98,FP64 pow
 vdi,D,no,atomic hw lib shared,cuda,no,todo,,
 vmc,B,no,shared,omp,no,todo,,
 vol2col,A,no,,omp,yes,todo,,
