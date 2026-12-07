@@ -36,14 +36,31 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    prints no PASS/FAIL (e.g. a check behind a Makefile-only `-DVERIFY`).
    If `time=None` because the regex in `subset.json` does not match the CUDA
    output, keep the CUDA output text and report it (the lead adds the right
-   regex to `src/jacc-common/regex.json`; `--regex` tries one out).
+   regex to `src/jacc-common/overrides.json`; `--regex` tries one out).
+   If the arguments in `subset.json` are wrong or missing, use the CUDA
+   Makefile's `run` arguments with `--args ...` (`--args` alone means no
+   arguments) and report them for `overrides.json` too.
+   On the shared GPU, out-of-memory errors (a crash, or `cuda=FAIL`) are
+   usually other agents: wait a minute and retry before changing anything.
+   If the subset arguments do not fit in GPU memory even alone (the CUDA
+   binary fails too), verify at the largest arguments that fit, report them
+   for `overrides.json`, and say so in the note. Between sub-runs that
+   allocate large arrays, `GC.gc()` returns the memory to the pool.
+   The checker sums all matches of the timing regex on each side, so a
+   regex that matches several lines (block sizes, FP32 + FP64) compares
+   totals. If the regex captures a throughput (higher is better, e.g. cmp),
+   report it: `"higher_is_better": true` in `overrides.json` inverts it.
 4. **Record** the result in `src/jacc-common/progress.csv`: `status`
    (`verified`, `slow`, `blocked`, `skipped`), `ratio_vs_cuda`, a short `note`
    on anything JACC could not express, and set `tier_checked=yes` after
-   correcting `tier` if the heuristic was wrong.
+   correcting `tier` if the heuristic was wrong. Tiers are defined in
+   `JACC_PORTING_PLAN.md` section 1: A plain loops, B shared memory or
+   atomics, C warp/hardware features, D vendor libraries.
 5. **Commit** one benchmark per commit: `src/<name>-jacc` plus its
    `progress.csv` row, message `Port <name> to JACC.jl` and a body with the
-   ratio and anything notable.
+   ratio and anything notable. A change that is the same across several
+   benchmarks (e.g. one launch option added everywhere) goes in a single
+   commit naming them all, with per-benchmark ratios in the body.
 
 ## When one of several parallel porters
 
@@ -85,19 +102,35 @@ If you were given a batch and told other agents work at the same time:
     that return NaN, shared by the kernel and the reference.
   - Float to narrow integer (implicit `unsigned char` conversions):
     `trunc(UInt8, x)` throws in kernels; use `unsafe_trunc(Int32, x) % UInt8`.
-  - Float32 literals are `1.0f-6`; `1e-6f0` parses as `1e-6 * f0`. 0-based index math becomes `idx + 1` at the
+  - Float32 literals are `1.0f-6`; `1e-6f0` parses as `1e-6 * f0`. A C
+    float literal with many digits must round straight to Float32
+    (`1.28e-01f` is `1.28f-1`), not through a Float64 constant.
+  - When host and device code differ only in literal types, keep one code
+    path with the literal type as a parameter. 0-based index math becomes `idx + 1` at the
   array access; keep it close to the original so it can be compared line by
   line.
 - **Same output.** Keep the timing line text and units identical so the regex
   in `subset.json` matches. Keep printf formats (`@printf`); `std::cout` of a
-  float prints like `%g`.
+  float prints like `%g`. Keep the original's verdict words (`SUCCESS`,
+  `Success`/`Fail(ure)`; the checker reads them as PASS/FAIL). Keep the
+  original's output files (iso2dfd's snapshots) unless they are huge. A device-name line can print the JACC
+  backend name instead (JACC exposes no device name); say so in the note.
+- **Asserts.** The CMake Release build defines `NDEBUG`, so `assert()` is
+  compiled out of the CUDA binary; the Makefile build keeps it. Port the
+  asserts (`@assert`) as in the Makefile build and note any behaviour
+  difference this causes against the CMake binary.
 - **All implementations.** If the CUDA binary selects among kernels by an
   argument, port each. If one cannot be expressed, exit 1 with a message on
   stderr naming it, and record it in the note.
 - **CPU reference.** Port it serially in the original's loop and summation
   order; `Threads.@threads` only over independent outer iterations.
 - **Checks behind `#ifdef VERIFY`** (enabled by default in the Makefile) are
-  ported as always on.
+  ported as always on. If the Makefile leaves it off (`VERIFY = no`, e.g.
+  ace), port it behind the environment variable `VERIFY=yes`, check that it
+  passes once, and say so in the note.
+- **Build flags matter.** Follow the CUDA build's flags: `-use_fast_math`
+  means `@fastmath` on the whole device functions (aobench: 2-3x without);
+  no `-fopenmp` means host `#pragma omp` loops run serially (winograd).
 - **No stronger verdict than the original.** If the original prints no
   PASS/FAIL (only asserts, or a "max error" line), the port prints none
   either: abort with `exit(1)` where the original asserts. The checker then
@@ -109,7 +142,15 @@ If you were given a batch and told other agents work at the same time:
   `../<name>-cuda/...`) resolve the same from `src/<name>-jacc/`. Files the
   program opens by a fixed name live in `src/<name>-omp/` or `-cuda/`: open
   them with `joinpath(@__DIR__, "..", "<name>-omp", file)`. Missing data comes
-  from `dvc pull <path>.dvc`.
+  from `dvc pull <path>.dvc`, then extracting the tarball it fetched (`tar xf`)
+  in the same directory; data may sit in a sibling model's directory (e.g.
+  `-sycl`). Porters may do this outside their own directory (data only;
+  never commit it).
+- **Bugs in the original that change results.** Replicate defined behaviour
+  (e.g. hotspot3D picks the output buffer by the parity of the iteration
+  count). For undefined behaviour (e.g. reading past a buffer), pick a
+  defined equivalent (zero padding), keep the check self-consistent, and say
+  so in the note.
 - **Grid-stride loops** in the CUDA kernel become one work item per element
   (the port can then beat an oversized CUDA grid; that is fine).
 - **Timing.** Run each kernel once before timing (JIT warm-up), launch with
@@ -119,9 +160,13 @@ If you were given a batch and told other agents work at the same time:
     of launches, warm up on a scratch copy.
   - If the original already has an untimed warm-up iteration, use that one.
   - If the timed region includes allocation and transfers ("device time" of a
-    whole call), warm up with a small call, then time the full call.
+    whole call), warm up with a small call (pass sizes as arguments, not
+    constants, so the small call compiles the same kernels), then time the
+    full call. Release device arrays inside it with `finalize(a)`.
   - If the original times a region inside each iteration with host work in
     between, sum `elapsed_ns` over the iterations.
+  - If the original's timed loop includes the first (cold) launch, still
+    warm up untimed (JIT compilation would dominate) and say so in the note.
 - **Launch form:** `JACC.parallel_for(range = n, f = kernel, args = (...), sync = false)`;
   the kernel is `kernel(i, args...)` with a 1-based `i`.
 
@@ -157,14 +202,46 @@ three experiments, then record the ratio and the suspected cause.
   store at the end (adam: 1.61x -> 1.02x).
 - nvcc's read-only cache loads (`ld.global.nc`) for `const __restrict__`
   inputs cannot be expressed; expect up to ~1.2x on uncoalesced loops.
-- Do not unroll loops by hand to match nvcc's PTX: it made perplexity slower.
+- Int32 `÷`, `%`, `divrem` check for zero and overflow; in a hot kernel that
+  cost 1.35x (mask). Where the divisor is known nonzero, use
+  `Core.Intrinsics.sdiv_int`/`srem_int` (`udiv_int`/`urem_int` unsigned),
+  which have C semantics.
+- A loop that indexes a tuple with the loop variable (`for k in 1:9 ... t[k]`)
+  or an `ntuple(...) do` block with side effects can spill to local memory
+  (epistasis 1.5x, pointwise 8x); unroll it with `Base.Cartesian.@nexprs`.
+- Per-thread C arrays (`float L[80]`): `@nexprs` scalars when small and
+  fixed; else a global scratch array interleaved by work item (libor).
+- Many small launches with a sync each cost about 5-10 us per launch in JACC
+  versus 3-5 us in CUDA; 1.3-1.8x on such launch-bound benchmarks is expected
+  and not worth tuning (bspline-vgh, pointwise).
+- Do not unroll loops by hand just to match nvcc's PTX: it made perplexity
+  slower. The exception is a short fixed-trip loop over constants, which nvcc
+  unrolls and constant-folds (inversek2j: 28x until written out); use a
+  `Val`/`ntuple` or write it out.
+- Small helpers that return large tuples must be `@inline` too, or the
+  tuples go to local memory (clink).
+- To inspect generated code, in a scratch script (not in `main.jl`) add
+  `using CUDA` and wrap a launch in `CUDA.@device_code_ptx` (or
+  `@device_code_llvm`); `.local` in the PTX means spills to local memory.
 - CUDA vector loads (`float4`, `int4`): `reinterpret(NTuple{4, VecElement{Float32}}, view(a, 1:4 * (n ÷ 4)))`
   gives vectorized loads with JACC/CUDA.jl; keep the original's tail loop.
+- Mark kernel functions `@inline`, large ones too: a non-inlined kernel body
+  is compiled as a real call with its arguments in local memory (extend2,
+  also `JACC.shared`, which is not inlined in JACC 1.5.1).
+- Writing a tuple element at a run-time index rebuilds the whole tuple
+  (bonds: 1.48x); compute the values first and build the tuple once. Global
+  `const` tuples as lookup tables are fine. NamedTuples of arrays work as
+  kernel arguments (C structs of pointers).
+- Arrays of a small isbits struct give one wide load per element; separate
+  interleaved arrays gave two narrow loads and were 2x slower (extend2).
 - Closures inside kernels (`ntuple(...) do`, comprehensions) that capture a
   variable which is reassigned elsewhere in the kernel become `Core.Box` and
   fail to compile; use a differently named local or a helper function.
-- The GPU switches clock states (about 2x on this machine). Before calling a
-  port slow, rerun the checker: it runs the CUDA binary right after the port.
+- The GPU switches clock states (about 2x on this machine), and with several
+  porters on it the checker's ratio swings 2-3x. Before calling a port slow,
+  rerun the checker, or compare kernel times only:
+  `nsys profile --trace=cuda --force-export=true -o /tmp/x <cmd>` then
+  `nsys stats -r cuda_gpu_kern_sum /tmp/x.nsys-rep` for both binaries.
 - Where the CUDA code uses fast intrinsics (`rsqrtf`, `__expf`, `--use_fast_math`),
   use `@fastmath` on that expression only.
 - Avoid `JACC.shared`: by default JACC reserves the maximum shared memory per

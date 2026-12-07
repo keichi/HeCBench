@@ -96,7 +96,7 @@ channelShuffle,B,no,shared,omp,yes,todo,,
 channelSum,D,no,lib shared,omp,yes,todo,,
 che,A,no,,omp,no,todo,,
 chemv,B,no,shared,omp,yes,todo,,
-chi2,A,yes,,omp,yes,verified,1.04,uniform_int inputs; timing line follows -cuda (regex in regex.json); threads = <threads> argument
+chi2,A,yes,,omp,yes,verified,1.04,uniform_int inputs; timing line follows -cuda (regex in overrides.json); threads = <threads> argument
 clenergy,A,no,,omp,yes,todo,,
 clink,A,no,,omp,yes,todo,,
 clock,B,no,shared,cuda,no,todo,,
@@ -193,7 +193,7 @@ ge-spmm,B,no,shared,cuda,no,todo,,
 geam,D,no,lib,cuda,no,todo,,
 geglu,A,no,,omp,no,todo,,
 gels,D,no,lib,cuda,no,todo,,
-gelu,A,yes,,omp,yes,verified,1.02,"Float16; half2 via NTuple{2,VecElement{Float16}}; both kernels checked and timed as in -cuda (regex in regex.json)"
+gelu,A,yes,,omp,yes,verified,1.02,"Float16; half2 via NTuple{2,VecElement{Float16}}; both kernels checked and timed as in -cuda (regex in overrides.json)"
 gemv,C,no,hw shared,cuda,no,todo,,
 geodesic,A,no,,omp,yes,todo,,
 gerbil,D,no,atomic hw lib shared,cuda,no,todo,,

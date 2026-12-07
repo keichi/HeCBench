@@ -4,8 +4,8 @@
 Usage: tools/check_jacc.py NAME [NAME ...] [--preset cuda-sm80] [--args ARG ...]
 
 For each NAME it runs src/NAME-jacc/main.jl and build/<preset>/bin/cuda/NAME
-with the run arguments from src/scripts/benchmarks/subset.json (or --args),
-and the timing regex from --regex, src/jacc-common/regex.json or subset.json,
+with run arguments and timing regex from --args/--regex, else
+src/jacc-common/overrides.json, else src/scripts/benchmarks/subset.json,
 and reports:
   - verdict: PASS/FAIL printed by the port (its own verification)
   - the time extracted with the benchmark's regex from subset.json, for both
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 SUBSET = SRC / "scripts" / "benchmarks" / "subset.json"
 ENV = SRC / "jacc-common"
-REGEX_OVERRIDES = ENV / "regex.json"  # where subset.json's regex does not match
+OVERRIDES = ENV / "overrides.json"  # where subset.json's regex or args are wrong
 SLOW = 2.0
 
 
@@ -36,9 +36,9 @@ def run(cmd, cwd, timeout):
 
 
 def verdict(out):
-    if re.search(r"\bFAIL", out):
+    if re.search(r"\b(FAIL|Fail(ure|ed)?)\b", out):
         return "FAIL"
-    return "PASS" if re.search(r"\bPASS", out) else "-"
+    return "PASS" if re.search(r"\b(PASS|SUCCESS|Success)\b", out) else "-"
 
 
 def extract(regex, out):
@@ -50,9 +50,14 @@ def extract(regex, out):
 
 def check(name, preset, args_override, regex_override, timeout):
     meta = json.loads(SUBSET.read_text()).get(name)
-    overrides = json.loads(REGEX_OVERRIDES.read_text()) if REGEX_OVERRIDES.exists() else {}
-    regex = regex_override or overrides.get(name) or (meta[0] if meta else None)
-    args = args_override if args_override is not None else (meta[1] if meta else None)
+    ov = json.loads(OVERRIDES.read_text()).get(name, {}) if OVERRIDES.exists() else {}
+    regex = regex_override or ov.get("regex") or (meta[0] if meta else None)
+    if args_override is not None:
+        args = args_override
+    elif "args" in ov:
+        args = ov["args"]
+    else:
+        args = meta[1] if meta and len(meta) > 1 else None
     if args is None:
         print(f"{name}: no run arguments in subset.json; pass --args")
         return False
@@ -65,11 +70,16 @@ def check(name, preset, args_override, regex_override, timeout):
 
     tj, tc = extract(regex, out_j), extract(regex, out_c)
     v = verdict(out_j)
+    if ov.get("higher_is_better") and tj and tc:  # throughput, not time
+        tj, tc = 1 / tj, 1 / tc
     ratio = f"{tj / tc:.2f}" if tj and tc else "-"
     slow = " (slow)" if tj and tc and tj / tc > SLOW else ""
     print(f"{name}: jacc={v} rc={rc_j} time={tj} | cuda={verdict(out_c)} rc={rc_c} time={tc} | ratio={ratio}{slow}")
     ok = rc_j == 0 and v != "FAIL" and (regex is None or tj is not None)
     if not ok:
+        err = next((l for l in out_j.splitlines() if "ERROR" in l or "Error" in l), None)
+        if err:
+            print("first error: " + err)
         print("---- jacc output (tail) ----")
         print("\n".join(out_j.splitlines()[-20:]))
     return ok
@@ -80,7 +90,7 @@ def main():
     ap.add_argument("names", nargs="+")
     ap.add_argument("--preset", default="cuda-sm80")
     ap.add_argument("--args", nargs="*", help="override run arguments")
-    ap.add_argument("--regex", help="override the timing regex (else src/jacc-common/regex.json, then subset.json)")
+    ap.add_argument("--regex", help="override the timing regex (else src/jacc-common/overrides.json, then subset.json)")
     ap.add_argument("--timeout", type=int, default=1800)
     a = ap.parse_args()
     results = [check(n, a.preset, a.args, a.regex, a.timeout) for n in a.names]

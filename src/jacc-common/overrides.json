@@ -1,0 +1,44 @@
+{
+  "_comment": "Per-benchmark overrides for tools/check_jacc.py where src/scripts/benchmarks/subset.json is wrong or incomplete: 'regex' (timing regex matching the CUDA output) and/or 'args' (run arguments).",
+  "chi2": {
+    "regex": "(?:Average chi_kernel execution time = )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "gelu": {
+    "regex": "(?:Average execution time of vectorized kernel )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "geodesic": {
+    "args": [
+      "../geodesic-sycl/locations.txt",
+      "1000"
+    ]
+  },
+  "assert": {
+    "args": []
+  },
+  "flip": {
+    "args": [
+      "3",
+      "512",
+      "100"
+    ],
+    "_why": "3 1024 100 needs 16 GB for FP64 (12 GB GPU); the CUDA binary prints FAIL there"
+  },
+  "black-scholes": {
+    "regex": "(?:Processing time using GPU )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "winograd": {
+    "args": []
+  },
+  "clenergy": {
+    "args": []
+  },
+  "bspline-vgh": {
+    "args": []
+  },
+  "hmm": {
+    "args": []
+  },
+  "cmp": {
+    "higher_is_better": true
+  }
+}
