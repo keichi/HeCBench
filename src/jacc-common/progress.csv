@@ -376,7 +376,7 @@ overlay,A,yes,,omp,yes,verified,2.2,"245,760 launches of one small kernel: JACC 
 oziMMU,D,no,hw lib shared,cuda,no,todo,,
 p2p,A,no,,cuda,no,todo,,
 p4,B,yes,atomic,omp,yes,verified,0.81,atomic counter :monotonic; exp_fast in the kernel only. Reference shares decode with the kernel
-pad,B,no,atomic shared,cuda,yes,todo,,
+pad,B,yes,atomic shared,cuda,yes,verified,0.95,"collaborative CPU-GPU (Chai): the in-place inter-block spinning chain is not portable; host part serial in task order, device part an out-of-place gather. Does not reproduce the CPU-GPU collaboration"
 page-rank,A,yes,,omp,yes,verified,1.10,"getopt ported (positional args ignored, so subset args give the defaults); pages matrix zero-filled"
 particle-diffusion,A,yes,,omp,yes,verified,1.57,"kernel ~0.3 ms, launch-bound; device name lines print the JACC backend"
 particlefilter,B,yes,shared,omp,yes,verified,0.58,"no check in the original (output.txt matches CUDA at -z 2, 5); block reduction as extra launches; normalize_weights split into 3 launches to remove a cross-block race; subset args give NaN on both"
