@@ -151,7 +151,7 @@ dwconv1d,B,no,shared,cuda,no,todo,,
 dwt2d,A,no,,sycl,no,todo,,
 dxtc2,C,no,hw shared,omp,yes,todo,,
 easyWave,A,no,,omp,no,todo,,
-ecdh,A,no,,omp,yes,todo,,
+ecdh,A,yes,,omp,yes,verified,1.01,C int/unsigned wrap kept; timing regex sums the slow and fast times
 egs,C,no,atomic hw shared,cuda,no,todo,,
 eigenvalue,A,no,,omp,yes,todo,,
 eikonal,B,no,shared,cuda,no,todo,,
