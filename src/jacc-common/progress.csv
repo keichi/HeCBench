@@ -265,7 +265,7 @@ laghos-force,B,no,shared,cuda,no,todo,,
 lanczos,B,no,shared,omp,no,todo,,
 langevin,A,no,,omp,no,todo,,
 langford,B,no,atomic shared,omp,no,todo,,
-laplace,D,no,lib,omp,yes,todo,,
+laplace,B,yes,lib,omp,yes,verified,1.12,was D; CUDA uses cub::DeviceReduce::Sum: 4096 strided partials summed on the host; writes temperature.dat like the original; the CUDA binary serial reference takes minutes
 laplace3d,B,yes,shared,omp,yes,verified,0.52,"shared 3-plane tile replaced by z-marching in registers, 8 planes per item, in-plane neighbours from global memory"
 lavaMD,B,yes,shared,omp,yes,verified,-,"no verdict; CUDA time includes context creation, so the ratio is not meaningful; neighbour particles from global memory; OUTPUT=yes writes result.txt"
 layernorm,C,no,hw,omp,no,todo,,
