@@ -12,7 +12,7 @@ aes,B,no,shared,omp,no,todo,,
 affine,A,no,,omp,no,todo,,
 aidw,B,yes,shared,omp,yes,verified,1.44,"tiled kernel runs the untiled code (points read from global, same sum order); @fastmath as -use_fast_math; gap is the shared tile. Reference shares half_alpha with the kernel"
 aligned-types,A,no,,omp,no,todo,,
-all-pairs-distance,D,no,atomic lib shared,omp,yes,todo,,
+all-pairs-distance,B,yes,atomic lib shared,omp,yes,verified,0.82,"was D; CUDA k1/k2/k3 (atomics, shared tree, cub): 8 segments per pair, consecutive items on different pairs, 16-byte loads, one atomic per item (same-address atomics were 5x); exact check; regex from -cuda (overrides.json)"
 allreduce,C,no,hw,cuda,no,todo,,
 amgmk,A,no,,omp,no,todo,,
 ans,D,no,lib shared,omp,no,todo,,
