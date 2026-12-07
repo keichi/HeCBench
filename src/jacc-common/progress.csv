@@ -93,7 +93,7 @@ ced,B,no,shared,cuda,no,todo,,
 cfd,A,no,,omp,no,todo,,
 chacha20,A,no,,omp,no,todo,,
 channelShuffle,B,yes,shared,omp,yes,verified,0.81,"no verdict (prints only Failed to pass on error); direct global gather; N=64,C=512 stops with the allocation-failed message as CUDA does"
-channelSum,D,no,lib shared,omp,yes,todo,,
+channelSum,B,yes,lib shared,omp,yes,verified,0.46,"was C/D; CUDA uses cub::BlockReduce: each channel split over ~131072/C items with Int32 atomics (exact); CUDA launches only C blocks, so the port is faster; CUDA times its cold first launch"
 che,A,no,,omp,no,todo,,
 chemv,A,yes,shared,omp,yes,verified,1.14,"no shared memory/atomics (syncthreads only separate steps); PPCG kernels literal. The original PASS cannot fail (GPU updates 1000x, CPU once: Inf/NaN compares false), ported as is; matches the CPU result with REPEAT=1 in a scratch run"
 chi2,A,yes,,omp,yes,verified,1.04,uniform_int inputs; timing line follows -cuda (regex in overrides.json); threads = <threads> argument
