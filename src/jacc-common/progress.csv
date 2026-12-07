@@ -379,7 +379,7 @@ p4,B,no,atomic,omp,yes,todo,,
 pad,B,no,atomic shared,cuda,yes,todo,,
 page-rank,A,yes,,omp,yes,verified,1.10,"getopt ported (positional args ignored, so subset args give the defaults); pages matrix zero-filled"
 particle-diffusion,A,yes,,omp,yes,verified,1.57,"kernel ~0.3 ms, launch-bound; device name lines print the JACC backend"
-particlefilter,B,no,shared,omp,yes,todo,,
+particlefilter,B,yes,shared,omp,yes,verified,0.58,"no check in the original (output.txt matches CUDA at -z 2, 5); block reduction as extra launches; normalize_weights split into 3 launches to remove a cross-block race; subset args give NaN on both"
 particles,B,no,shared,omp,no,todo,,
 pathfinder,B,yes,shared,omp,yes,verified,1.66,portable: no block cooperation; each item advances its column K=8 rows per launch in registers (@nexprs). CUDA-only shared tiling would be 0.39 vs 0.80 ms at 1000x1000
 pcc,D,no,lib,cuda,no,todo,,
