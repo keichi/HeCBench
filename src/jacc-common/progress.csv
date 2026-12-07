@@ -399,7 +399,7 @@ popcount,A,no,,omp,no,todo,,
 prefetch,A,no,,cuda,no,todo,,
 present,A,no,,omp,no,todo,,
 prna,B,no,shared,omp,no,todo,,
-projectile,A,no,,omp,yes,todo,,
+projectile,A,yes,,omp,yes,verified,1.01,array of 5-Float32 structs; CRand inputs
 pso,B,no,atomic,omp,no,todo,,
 putget,B,no,atomic shared,cuda,no,todo,,
 qem,C,no,hw,cuda,no,todo,,
