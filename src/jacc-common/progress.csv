@@ -199,7 +199,7 @@ geodesic,A,no,,omp,yes,todo,,
 gerbil,D,no,atomic hw lib shared,cuda,no,todo,,
 gibbs,D,no,lib shared,cuda,no,todo,,
 gis,B,no,atomic,omp,no,todo,,
-glu,A,no,,omp,yes,todo,,
+glu,A,yes,,omp,yes,verified,1.02,std::default_random_engine inputs (MinStdRand0); needs ~8 GB device memory
 gmm,B,no,shared,omp,no,todo,,
 goulash,A,yes,,omp,yes,verified,1.01,"muladd in the kernel mirrors nvcc FMA contraction (1.55x without). Inputs are all zeros in the original, so the check is weak"
 gpp,B,no,atomic,omp,yes,todo,,
