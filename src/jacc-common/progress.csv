@@ -55,7 +55,7 @@ bitcracker,C,no,hw,cuda,no,todo,,
 bitonic-sort,B,no,shared,omp,yes,todo,,
 bitpacking,B,no,shared,cuda,yes,todo,,
 bitpermute,B,no,shared,cuda,no,todo,,
-black-scholes,A,no,,omp,yes,todo,,
+black-scholes,A,yes,,omp,yes,verified,0.56,"no verdict; subset regex matches neither binary, overrides.json has the CUDA text; nsys kernel time equal to CUDA"
 blas-dot,D,no,lib,cuda,no,todo,,
 blas-fp4gemm,D,no,hw lib,cuda,no,todo,,
 blas-fp8gemm,D,no,hw lib,cuda,no,todo,,
