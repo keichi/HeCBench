@@ -96,7 +96,7 @@ function main(args)
     b_device = JACC.array(b_host)
     c_device = JACC.zeros(Float32, Int(M) * Int(K))
     launch(p, one_over_p) = JACC.parallel_for(range = Int(M) * Int(K), f = minkowski_kernel,
-                                              args = (a_device, b_device, c_device, p, one_over_p), sync = false)
+                                              args = (a_device, b_device, c_device, p, one_over_p), sync = false, shmem_size = 0)
     launch(1.0f0, 1.0f0)  # JIT warm-up
 
     for m in 1:4

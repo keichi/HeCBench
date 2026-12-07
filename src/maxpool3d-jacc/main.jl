@@ -66,7 +66,7 @@ function main(args)
     launch() = JACC.parallel_for(range = n_out, f = maxpool3d_kernel,
                                  args = (d_image, d_result, Hstride, Vstride, pool_width, pool_height,
                                          i_img_width, i_img_height, o_img_width, o_img_height),
-                                 sync = false)
+                                 sync = false, shmem_size = 0)
     launch()  # JIT warm-up
 
     t = elapsed_ns() do

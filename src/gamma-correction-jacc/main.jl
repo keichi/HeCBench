@@ -94,7 +94,7 @@ function main(args)
     end
 
     pixel = JACC.array(image2)
-    JACC.parallel_for(range = image_size, f = gamma_correction_kernel, args = (pixel,))
+    JACC.parallel_for(range = image_size, f = gamma_correction_kernel, args = (pixel,), shmem_size = 0)
     image2 = Array(pixel)
 
     # check correctness
@@ -102,7 +102,7 @@ function main(args)
 
     t = elapsed_ns() do
         for _ in 1:repeat
-            JACC.parallel_for(range = image_size, f = gamma_correction_kernel, args = (pixel,), sync = false)
+            JACC.parallel_for(range = image_size, f = gamma_correction_kernel, args = (pixel,), sync = false, shmem_size = 0)
         end
     end
     @printf("Average kernel execution time %f (s)\n", (t * 1.0f-9) / repeat)

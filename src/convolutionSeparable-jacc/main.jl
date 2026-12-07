@@ -46,8 +46,8 @@ end
 
 function convolution!(dst, buf, src, kernel, W::Int32, H::Int32)
     n = Int(W) * Int(H)
-    JACC.parallel_for(range = n, f = conv_rows, args = (buf, src, kernel, W, H), sync = false)
-    JACC.parallel_for(range = n, f = conv_columns, args = (dst, buf, kernel, W, H), sync = false)
+    JACC.parallel_for(range = n, f = conv_rows, args = (buf, src, kernel, W, H), sync = false, shmem_size = 0)
+    JACC.parallel_for(range = n, f = conv_columns, args = (dst, buf, kernel, W, H), sync = false, shmem_size = 0)
 end
 
 # conv_gold.cpp: double accumulation, zero padding

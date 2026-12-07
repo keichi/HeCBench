@@ -34,10 +34,10 @@ end
 @inline sample_kernel(i, std, n) = (@inbounds std[i] = sqrt(std[i] / n); nothing)
 
 function stddev!(std, data, D::Int32, N::Int32, sample::Bool, G::Int32)
-    G > 1 && JACC.parallel_for(range = Int(D), f = zero_kernel, args = (std,), sync = false)
-    JACC.parallel_for(range = Int(D) * Int(G), f = sop_kernel, args = (std, data, D, N, G), sync = false)
+    G > 1 && JACC.parallel_for(range = Int(D), f = zero_kernel, args = (std,), sync = false, shmem_size = 0)
+    JACC.parallel_for(range = Int(D) * Int(G), f = sop_kernel, args = (std, data, D, N, G), sync = false, shmem_size = 0)
     sample_size = Float32(sample ? N - 1 : N)
-    JACC.parallel_for(range = Int(D), f = sample_kernel, args = (std, sample_size), sync = false)
+    JACC.parallel_for(range = Int(D), f = sample_kernel, args = (std, sample_size), sync = false, shmem_size = 0)
 end
 
 function stddev_ref(data, D, N, sample)

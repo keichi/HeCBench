@@ -82,9 +82,9 @@ end
 
 function softmax2!(numSlice, ss, src, dest, pm, ps)
     n = numSlice * Int(LANES)
-    JACC.parallel_for(range = n, f = partial_max_kernel, args = (ss, src, pm), sync = false)
-    JACC.parallel_for(range = n, f = partial_sum_kernel, args = (ss, src, pm, ps), sync = false)
-    JACC.parallel_for(range = n, f = normalize_kernel, args = (ss, src, dest, pm, ps), sync = false)
+    JACC.parallel_for(range = n, f = partial_max_kernel, args = (ss, src, pm), sync = false, shmem_size = 0)
+    JACC.parallel_for(range = n, f = partial_sum_kernel, args = (ss, src, pm, ps), sync = false, shmem_size = 0)
+    JACC.parallel_for(range = n, f = normalize_kernel, args = (ss, src, dest, pm, ps), sync = false, shmem_size = 0)
 end
 
 function softmax_cpu(numSlice, sliceSize, src)
@@ -130,7 +130,7 @@ function main(args)
         launch = () -> softmax2!(numSlice, ss, d_input, d_output, pm, ps)
     else
         launch = () -> JACC.parallel_for(range = numSlice, f = softmax_kernel,
-                                         args = (ss, d_input, d_output), sync = false)
+                                         args = (ss, d_input, d_output), sync = false, shmem_size = 0)
     end
 
     launch()  # JIT warm-up (the original has none; compilation would dominate otherwise)

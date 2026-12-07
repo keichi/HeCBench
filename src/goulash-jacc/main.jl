@@ -72,11 +72,11 @@ function main(args)
     d_Vm = JACC.array(Vm)
 
     # Iteration 0 is the warm-up (and JIT); its result is the one verified, as in the original.
-    JACC.parallel_for(range = nCells, f = gate_kernel, args = (d_m_gate, d_Vm))
+    JACC.parallel_for(range = nCells, f = gate_kernel, args = (d_m_gate, d_Vm), shmem_size = 0)
     copyto!(m_gate, Array(d_m_gate))
     t = elapsed_ns() do
         for _ in 1:iterations
-            JACC.parallel_for(range = nCells, f = gate_kernel, args = (d_m_gate, d_Vm), sync = false)
+            JACC.parallel_for(range = nCells, f = gate_kernel, args = (d_m_gate, d_Vm), sync = false, shmem_size = 0)
         end
     end
     @printf("total kernel time %lf(s) for %ld iterations\n", t * 1e-9, iterations - 1)

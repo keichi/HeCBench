@@ -85,12 +85,12 @@ function main(args)
         total = m * split_dim_size * n
         kargs = (Int32(m), Int32(split_dim_size), Int32(n), d_X, d_Y)
         if !warmed  # JIT warm-up; d_Y is overwritten by the timed launches
-            JACC.parallel_for(range = total, f = glu_kernel, args = kargs)
+            JACC.parallel_for(range = total, f = glu_kernel, args = kargs, shmem_size = 0)
             warmed = true
         end
         t = elapsed_ns() do
             for _ in 1:repeat
-                JACC.parallel_for(range = total, f = glu_kernel, args = kargs, sync = false)
+                JACC.parallel_for(range = total, f = glu_kernel, args = kargs, sync = false, shmem_size = 0)
             end
         end
         @printf("Average execution time of GLU kernel (split dimension = %d): %f (us)\n",

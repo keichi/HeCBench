@@ -82,7 +82,7 @@ bspline-vgh,A,no,,omp,yes,todo,,
 bsw,C,no,hw shared,cuda,no,todo,,
 btree,C,no,atomic hw,cuda,no,todo,,
 burger,A,no,,omp,yes,todo,,
-bwt,A,yes,,omp,yes,verified,0.40,Device time includes allocation and copies as in the original; CUDA time likely includes context creation
+bwt,A,yes,,omp,yes,verified,0.34,Device time includes allocation and copies as in the original; CUDA time likely includes context creation
 car,A,no,,omp,no,todo,,
 cbsfil,A,no,,omp,yes,todo,,
 cc,C,no,atomic hw shared,cuda,no,todo,,
@@ -117,7 +117,7 @@ conversion,A,no,,omp,no,todo,,
 convolution1D,B,no,shared,omp,no,todo,,
 convolution3D,D,no,lib,omp,yes,todo,,
 convolutionDeformable,C,no,atomic hw,cuda,no,todo,,
-convolutionSeparable,B,yes,shared,omp,yes,verified,2.75,tiling not expressible; JACC.shared made it 7x slower
+convolutionSeparable,B,yes,shared,omp,yes,verified,2.72,"tiling not expressible portably; JACC.shared is not inlined (local memory, ~7x slower). A CUDA-only tiling workaround reached 1.61x"
 cooling,A,no,,omp,yes,todo,,
 coordinates,D,no,lib,cuda,no,todo,,
 crc64,A,no,,omp,no,todo,,
@@ -184,7 +184,7 @@ frna,B,no,shared,omp,no,todo,,
 fsm,B,no,atomic shared,cuda,yes,todo,,
 fwt,B,no,shared,omp,yes,todo,,
 ga,A,no,,omp,no,todo,,
-gabor,A,yes,,omp,yes,verified,1.00,"FP64 1D kernel, Int32 divrem indexing"
+gabor,A,yes,,omp,yes,verified,1.01,"FP64 1D kernel, Int32 divrem indexing"
 gamma-correction,A,yes,,omp,yes,verified,1.01,"block-size argument validated, not used"
 gaussian,A,no,,omp,yes,todo,,
 gc,C,no,atomic hw,omp,no,todo,,
@@ -201,7 +201,7 @@ gibbs,D,no,lib shared,cuda,no,todo,,
 gis,B,no,atomic,omp,no,todo,,
 glu,A,yes,,omp,yes,verified,1.02,std::default_random_engine inputs (MinStdRand0); needs ~8 GB device memory
 gmm,B,no,shared,omp,no,todo,,
-goulash,A,yes,,omp,yes,verified,1.01,"muladd in the kernel mirrors nvcc FMA contraction (1.55x without). Inputs are all zeros in the original, so the check is weak"
+goulash,A,yes,,omp,yes,verified,1.00,"muladd in the kernel mirrors nvcc FMA contraction (1.55x without). Inputs are all zeros in the original, so the check is weak"
 gpp,B,no,atomic,omp,yes,todo,,
 graphB+,C,no,atomic hw,cuda,no,todo,,
 graphExecution,C,no,hw shared,cuda,no,todo,,
@@ -220,7 +220,7 @@ haversine,A,no,,omp,no,todo,,
 hbc,B,no,atomic shared,cuda,no,todo,,
 heartwall,B,no,shared,omp,no,todo,,
 heat,A,no,,omp,yes,todo,,
-heat2d,A,yes,,omp,yes,verified,1.09,Int32 index math + 1D range; N-D range was 1.4x slower
+heat2d,A,yes,,omp,yes,verified,1.06,Int32 index math + 1D range; N-D range was 1.4x slower
 hellinger,A,no,,omp,no,todo,,
 henry,A,no,,omp,no,todo,,
 heun,D,no,lib,cuda,no,todo,,
@@ -303,7 +303,7 @@ marchingCubes,C,no,atomic hw shared,cuda,no,todo,,
 mask,A,no,,omp,yes,todo,,
 match,B,no,shared,omp,no,todo,,
 matern,B,no,shared,omp,no,todo,,
-matrix-rotate,A,yes,,omp,yes,verified,1.75,n/2 long work items: threads=256 needed (default block 3.4x); rest of the gap unexplained. Warm-up on a scratch copy
+matrix-rotate,A,yes,,omp,yes,verified,1.02,"n/2 long work items: threads=256 + shmem_size=0 (default shmem 1.75x, default block 3.4x). Warm-up on a scratch copy"
 matrixT,C,no,hw shared,cuda,no,todo,,
 maxFlops,A,no,,omp,no,todo,,
 maxpool3d,A,yes,,omp,yes,verified,1.00,bitwise check like memcmp
@@ -479,7 +479,7 @@ snake,A,no,,omp,no,todo,,
 snicit,C,no,atomic hw shared,cuda,no,todo,,
 sobel,A,no,,omp,no,todo,,
 sobol,B,no,shared,omp,no,todo,,
-softmax,C,yes,hw,omp,yes,verified,1.10,impl 1 (warp) as 3 launches: 1.44x of CUDA impl 1
+softmax,C,yes,hw,omp,yes,verified,0.97,impl 1 (warp) as 3 launches: 1.44x of CUDA impl 1
 softmax-fused,C,no,hw,cuda,no,todo,,
 softmax-online,D,no,hw lib shared,omp,no,todo,,
 sort,D,no,lib shared,omp,no,todo,,

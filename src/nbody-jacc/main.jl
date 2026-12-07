@@ -76,9 +76,9 @@ end
 end
 
 function nbody_step!(p, e, n, dt)
-    JACC.parallel_for(range = n, f = accelerate_particles, args = (p, n), sync = false)
-    JACC.parallel_for(range = n, f = update_particles, args = (p, e, dt), sync = false)
-    JACC.parallel_for(range = 1, f = accumulate_energy, args = (e, n), sync = false)
+    JACC.parallel_for(range = n, f = accelerate_particles, args = (p, n), sync = false, shmem_size = 0)
+    JACC.parallel_for(range = n, f = update_particles, args = (p, e, dt), sync = false, shmem_size = 0)
+    JACC.parallel_for(range = 1, f = accumulate_energy, args = (e, n), sync = false, shmem_size = 0)
 end
 
 energy0(e) = Array(view(e, 1:1))[1]

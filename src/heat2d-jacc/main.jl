@@ -38,7 +38,7 @@ end
 
 dev_lapl_iter!(out, inp, delta, norm, Lx, Ly) =
     JACC.parallel_for(range = Int(Lx) * Int(Ly), f = lapl_kernel,
-                      args = (out, inp, delta, norm, Lx, Ly), sync = false)
+                      args = (out, inp, delta, norm, Lx, Ly), sync = false, shmem_size = 0)
 
 function main(args)
     if length(args) != 3

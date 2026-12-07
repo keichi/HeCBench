@@ -95,10 +95,10 @@ function main(args)
     d_K = JACC.zeros(Float64, size)
     kargs = (d_Ksat, d_psi, d_C, d_theta, d_K)
 
-    JACC.parallel_for(range = size, f = vg_kernel, args = kargs)  # JIT warm-up
+    JACC.parallel_for(range = size, f = vg_kernel, args = kargs, shmem_size = 0)  # JIT warm-up
     t = elapsed_ns() do
         for _ in 1:repeat
-            JACC.parallel_for(range = size, f = vg_kernel, args = kargs, sync = false)
+            JACC.parallel_for(range = size, f = vg_kernel, args = kargs, sync = false, shmem_size = 0)
         end
     end
     @printf("Average kernel execution time: %f (s)\n", (t * 1.0f-9) / repeat)

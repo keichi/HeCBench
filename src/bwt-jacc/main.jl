@@ -58,21 +58,21 @@ function bwt_with_suffix_array(sequence::Vector{UInt8})
     table_size += Int32(1)
 
     d_table = JACC.zeros(Int32, Int(table_size))
-    JACC.parallel_for(range = Int(table_size), f = generate_table_kernel, args = (d_table, n), sync = false)
+    JACC.parallel_for(range = Int(table_size), f = generate_table_kernel, args = (d_table, n), sync = false, shmem_size = 0)
     d_sequence = JACC.array(sequence)
     k = Int32(2)
     while k <= table_size
         j = k >> 1
         while j > 0
             JACC.parallel_for(range = Int(table_size), f = bitonic_sort_step_kernel,
-                              args = (d_table, j, k, d_sequence, n), sync = false)
+                              args = (d_table, j, k, d_sequence, n), sync = false, shmem_size = 0)
             j >>= 1
         end
         k <<= 1
     end
     d_transformed = JACC.zeros(UInt8, Int(n))
     JACC.parallel_for(range = Int(n), f = reconstruct_sequence_kernel,
-                      args = (d_table, d_sequence, d_transformed, n), sync = false)
+                      args = (d_table, d_sequence, d_transformed, n), sync = false, shmem_size = 0)
     transformed = Array(d_transformed)
     table = Array(d_table)
     return transformed, table

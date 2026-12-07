@@ -40,10 +40,10 @@ end
 function rotate_matrix_parallel!(h, n::Int32, repeat)
     d = JACC.array(h)
     warm = JACC.array(h)  # JIT warm-up on a scratch copy so the rotation count stays `repeat`
-    JACC.parallel_for(range = Int(n ÷ Int32(2)), f = rotate_kernel, args = (warm, n), threads = BLOCK)
+    JACC.parallel_for(range = Int(n ÷ Int32(2)), f = rotate_kernel, args = (warm, n), threads = BLOCK, shmem_size = 0)
     t = elapsed_ns() do
         for _ in 1:repeat
-            JACC.parallel_for(range = Int(n ÷ Int32(2)), f = rotate_kernel, args = (d, n), threads = BLOCK, sync = false)
+            JACC.parallel_for(range = Int(n ÷ Int32(2)), f = rotate_kernel, args = (d, n), threads = BLOCK, sync = false, shmem_size = 0)
         end
     end
     @printf("Average kernel execution time: %f (s)\n", (t * 1.0f-9) / repeat)

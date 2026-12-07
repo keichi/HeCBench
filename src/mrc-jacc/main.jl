@@ -112,14 +112,14 @@ function main(args)
     d_dX2 = JACC.zeros(Float32, len)
 
     args12 = (d_Y, d_X1, d_X2, d_O, m, d_dX1, d_dX2)
-    k1() = JACC.parallel_for(range = len, f = mrc_gradient_kernel, args = args12, sync = false)
-    k2() = JACC.parallel_for(range = len, f = mrc_gradient2_kernel, args = args12, sync = false)
+    k1() = JACC.parallel_for(range = len, f = mrc_gradient_kernel, args = args12, sync = false, shmem_size = 0)
+    k2() = JACC.parallel_for(range = len, f = mrc_gradient2_kernel, args = args12, sync = false, shmem_size = 0)
     n3 = max(len ÷ 4, len % 4)
     nv = 4 * (len ÷ 4)
     v4(T, a) = reinterpret(T, view(a, 1:nv))
     args3 = (N, v4(V4I, d_Y), v4(V4F, d_X1), v4(V4F, d_X2), v4(V4F, d_O), v4(V4F, d_dX1), v4(V4F, d_dX2),
              args12...)
-    k3() = n3 > 0 && JACC.parallel_for(range = n3, f = mrc_gradient3_kernel, args = args3, sync = false)
+    k3() = n3 > 0 && JACC.parallel_for(range = n3, f = mrc_gradient3_kernel, args = args3, sync = false, shmem_size = 0)
 
     # warmup
     for _ in 1:repeat

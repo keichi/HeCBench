@@ -50,10 +50,10 @@ function gabor_device(repeat, height, width, par_T, par_L, theta)
     n = height * width
     d = JACC.zeros(Float64, n)
     w32 = Int32(width)
-    JACC.parallel_for(range = n, f = gabor_kernel, args = (d, w32, p...))  # JIT warm-up
+    JACC.parallel_for(range = n, f = gabor_kernel, args = (d, w32, p...), shmem_size = 0)  # JIT warm-up
     t = elapsed_ns() do
         for _ in 1:repeat
-            JACC.parallel_for(range = n, f = gabor_kernel, args = (d, w32, p...), sync = false)
+            JACC.parallel_for(range = n, f = gabor_kernel, args = (d, w32, p...), sync = false, shmem_size = 0)
         end
     end
     @printf("Average kernel execution time: %f (us)\n", (t * 1.0f-3) / repeat)
