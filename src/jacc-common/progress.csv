@@ -378,7 +378,7 @@ p2p,A,no,,cuda,no,todo,,
 p4,B,no,atomic,omp,yes,todo,,
 pad,B,no,atomic shared,cuda,yes,todo,,
 page-rank,A,yes,,omp,yes,verified,1.10,"getopt ported (positional args ignored, so subset args give the defaults); pages matrix zero-filled"
-particle-diffusion,A,no,,omp,yes,todo,,
+particle-diffusion,A,yes,,omp,yes,verified,1.57,"kernel ~0.3 ms, launch-bound; device name lines print the JACC backend"
 particlefilter,B,no,shared,omp,yes,todo,,
 particles,B,no,shared,omp,no,todo,,
 pathfinder,B,no,shared,omp,yes,todo,,
