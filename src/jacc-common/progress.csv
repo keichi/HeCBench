@@ -19,7 +19,7 @@ ans,D,no,lib shared,omp,no,todo,,
 aobench,A,no,,omp,yes,todo,,
 aop,B,no,atomic shared,omp,yes,todo,,
 asmooth,B,no,atomic shared,omp,yes,todo,,
-assert,A,no,,omp,yes,todo,,
+assert,A,yes,,omp,yes,verified,-,"asserts enabled as in the Makefile build; the CMake binary has NDEBUG and fails (rc=1), so no ratio. Accepts only a device-side KernelException as the expected assert failure"
 asta,B,no,atomic shared,omp,yes,todo,,
 asyncAllocation,C,no,hw,cuda,no,todo,,
 atan2,A,no,,omp,no,todo,,
