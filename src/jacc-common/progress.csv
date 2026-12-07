@@ -28,7 +28,7 @@ atomicCAS,B,no,atomic,cuda,yes,todo,,
 atomicCost,B,yes,atomic,omp,yes,verified,0.80,:monotonic atomics (seq_cst 2x slower); warm-up on scratch since results depend on launch count
 atomicIntrinsics,B,no,atomic,omp,no,todo,,
 atomicPerf,B,yes,atomic shared,omp,yes,verified,1.03,"global kernels direct with :monotonic; the ""shared memory"" kernels emulated with per-block global scratch (not comparable, not timed by the regex)"
-atomicReduction,B,no,atomic,omp,yes,todo,,
+atomicReduction,B,yes,atomic,omp,yes,verified,1.00,grid-stride loops kept (thread count is what it measures); one :monotonic atomic per item; ratio on GB/s inverted (higher_is_better)
 atomicSystemWide,B,no,atomic,cuda,no,todo,,
 attention,D,no,atomic hw lib shared,omp,yes,todo,,
 attention-paged,C,no,hw shared,cuda,no,todo,,
