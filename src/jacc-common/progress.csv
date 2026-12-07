@@ -212,7 +212,7 @@ gru,A,no,,cuda,no,todo,,
 gru2,C,no,hw,omp,no,todo,,
 gsplat3d,D,no,atomic hw lib shared,cuda,no,todo,,
 gsplat4d,B,no,atomic shared,omp,no,todo,,
-haccmk,A,no,,omp,yes,todo,,
+haccmk,A,yes,,omp,yes,verified,1.38,"784 work items, latency-bound; nvcc unrolls the j loop 4x (manual unroll gave 5%, not kept)"
 hadamard,C,no,hw shared,cuda,no,todo,,
 halo-finder,C,no,atomic hw,cuda,no,todo,,
 hausdorff,B,no,atomic,omp,yes,todo,,
