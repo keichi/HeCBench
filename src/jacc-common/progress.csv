@@ -163,7 +163,7 @@ extend2,A,yes,,omp,yes,verified,0.65,no verdict; timed region includes alloc/cop
 extrema,A,no,,omp,no,todo,,
 f16atomic,B,no,atomic,omp,no,todo,,
 f16max,A,no,,cuda,no,todo,,
-f16sp,D,no,atomic lib shared,omp,yes,todo,,
+f16sp,B,yes,atomic lib shared,omp,yes,verified,1.67,"was C/D; no verdict (error rates only, identical to CUDA for kernels 1-3); 4 CUDA threads per item with interleaved loads, fixed trees via @nexprs; cublasDotEx and cub::DeviceReduce replaced by JACC reductions (different error rates)"
 f8cast,A,no,,cuda,no,todo,,
 face,A,no,,omp,no,todo,,
 fdtd3d,B,yes,shared,omp,yes,verified,0.75,"shared xy tile becomes global in-plane reads, z in registers, 16 planes per item; radius check bug replicated"
