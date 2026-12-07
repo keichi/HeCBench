@@ -27,7 +27,7 @@ atomicAggregate,C,no,atomic hw,cuda,yes,todo,,
 atomicCAS,B,no,atomic,cuda,yes,todo,,
 atomicCost,B,no,atomic,omp,yes,todo,,
 atomicIntrinsics,B,no,atomic,omp,no,todo,,
-atomicPerf,B,no,atomic shared,omp,yes,todo,,
+atomicPerf,B,yes,atomic shared,omp,yes,verified,1.03,"global kernels direct with :monotonic; the ""shared memory"" kernels emulated with per-block global scratch (not comparable, not timed by the regex)"
 atomicReduction,B,no,atomic,omp,yes,todo,,
 atomicSystemWide,B,no,atomic,cuda,no,todo,,
 attention,D,no,atomic hw lib shared,omp,yes,todo,,
