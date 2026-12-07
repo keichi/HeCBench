@@ -354,7 +354,7 @@ mtf,D,no,lib,cuda,no,todo,,
 multimaterial,A,no,,omp,no,todo,,
 multinomial,D,no,atomic lib shared,cuda,yes,todo,,
 muon,D,no,atomic lib shared,cuda,no,todo,,
-murmurhash3,A,no,,omp,yes,todo,,
+murmurhash3,A,yes,,omp,yes,verified,0.88,exact hash check; verdict text SUCCESS kept
 mxfp4,C,no,hw,cuda,no,todo,,
 myocyte,A,no,,omp,no,todo,,
 nbnxm,C,no,atomic hw shared,cuda,yes,todo,,
