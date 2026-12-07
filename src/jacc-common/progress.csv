@@ -447,7 +447,7 @@ sa,D,no,lib,cuda,no,todo,,
 sad,B,no,atomic shared,omp,no,todo,,
 sampling,B,no,atomic shared,omp,no,todo,,
 saxpy-ompt,A,no,,cuda,no,todo,,
-sc,B,no,atomic shared,cuda,yes,todo,,
+sc,B,yes,atomic shared,cuda,yes,verified,1.24,"collaborative CPU-GPU (Chai) like pad: host part serial, device part an ordered out-of-place compaction (tile masks + level scan). Does not reproduce the collaboration; time dominated by host copies"
 scan,B,no,shared,omp,no,todo,,
 scan2,B,no,shared,omp,no,todo,,
 scan3,D,no,lib,cuda,no,todo,,
