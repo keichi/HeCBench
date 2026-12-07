@@ -230,7 +230,7 @@ histogram,B,no,atomic shared,omp,yes,todo,,
 hmm,A,no,,omp,yes,todo,,
 hogbom,B,no,shared,omp,no,todo,,
 hotspot,B,no,shared,cuda,no,todo,,
-hotspot3D,A,no,,omp,yes,todo,,
+hotspot3D,A,yes,,omp,yes,verified,1.03,no verdict (RMS line); output buffer chosen by iteration parity as in the original; 64x4 tiles; muladd
 hpl,D,no,lib,cuda,no,todo,,
 hungarian,B,no,atomic shared,cuda,no,todo,,
 hwt1d,B,no,shared,omp,yes,todo,,
