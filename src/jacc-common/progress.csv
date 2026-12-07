@@ -123,7 +123,7 @@ coordinates,D,no,lib,cuda,no,todo,,
 crc64,A,no,,omp,no,todo,,
 cross,A,yes,,omp,yes,verified,1.00,"local uniform_real<double> clone (two minstd draws); CUDA times its cold first launch, the port warms up"
 crossEntropy,A,no,,cuda,yes,todo,,
-crs,B,no,shared,omp,yes,todo,,
+crs,B,yes,shared,omp,yes,verified,0.79,"no check in the original (encoded bytes identical to CUDA with -DDUMP); one kernel with m, w as arguments instead of 20 specializations"
 d2q9-bgk,B,no,shared,omp,no,todo,,
 d3q19-bgk,A,no,,cuda,no,todo,,
 damage,D,no,lib shared,omp,yes,todo,,
