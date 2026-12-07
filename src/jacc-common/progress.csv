@@ -570,6 +570,6 @@ wyllie,B,no,shared,omp,no,todo,,
 xlqc,B,no,shared,omp,no,todo,,
 xsbench,A,no,,omp,no,todo,,
 zerocopy,A,no,,cuda,yes,todo,,
-zeropoint,A,no,,omp,yes,todo,,
+zeropoint,A,yes,,omp,yes,verified,1.00,mixed float/double kept; nearbyint as round (ties to even); MinStdRand0 inputs
 zmddft,B,no,shared,omp,no,todo,,
 zoom,B,no,shared,omp,no,todo,,
