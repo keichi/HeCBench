@@ -131,7 +131,7 @@ daphne,B,no,atomic shared,cuda,no,todo,,
 dct8x8,B,yes,shared,omp,yes,verified,1.00,"one item per 8x8 block in registers with 16-byte vector loads; nsys kernel time equal to CUDA. Reference shares DCT8, IDCT8 with the kernel"
 ddbp,A,no,,omp,no,todo,,
 debayer,C,no,hw shared,omp,no,todo,,
-degrid,C,no,hw,omp,yes,todo,,
+degrid,A,yes,hw,omp,yes,verified,0.99,was C; double as in the build; warp shuffle becomes 32 lane partials in scratch plus a launch adding them in the shuffle tree order (tolerance 1e-7); qsort as a stable sort
 dense-embedding,A,yes,,omp,yes,verified,1.02,needs ~10 GB of GPU memory at 12288; one CUDA block per batch becomes block_size work items with threads=block_size
 depixel,A,no,,omp,no,todo,,
 deredundancy,B,no,shared,omp,no,todo,,
