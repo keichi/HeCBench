@@ -465,7 +465,7 @@ segment-reduce,D,no,lib,cuda,no,todo,,
 segment-reduce2,D,no,lib,cuda,no,todo,,
 segsort,C,no,atomic hw shared,cuda,no,todo,,
 shampoo,D,no,hw lib shared,cuda,no,todo,,
-sheath,B,no,atomic,omp,yes,todo,,
+sheath,B,yes,atomic,omp,yes,verified,1.06,no args (Makefile); no verdict; global :monotonic float atomics as in CUDA; writes result.dat like the original
 shmembench,B,no,shared,omp,no,todo,,
 shuffle,C,no,hw,cuda,no,todo,,
 si,D,no,lib,cuda,no,todo,,
