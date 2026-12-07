@@ -360,7 +360,7 @@ myocyte,A,no,,omp,no,todo,,
 nbnxm,C,no,atomic hw shared,cuda,yes,todo,,
 nbody,A,yes,,omp,yes,verified,0.88,@fastmath for rsqrtf
 ne,A,no,,omp,no,todo,,
-nlll,B,no,shared,omp,yes,todo,,
+nlll,B,yes,shared,omp,yes,verified,1.69,"block reduction as one launch: atomic partial sums, last item (atomic counter) finalizes; summation order differs (tolerance check); FP16 partials accumulated in Float32 (half atomics serialize); launch-bound"
 nms,B,no,shared,omp,no,todo,,
 nn,A,no,,omp,no,todo,,
 nonzero,D,no,lib,cuda,no,todo,,
