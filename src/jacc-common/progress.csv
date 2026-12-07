@@ -313,7 +313,7 @@ md,A,yes,,omp,yes,verified,1.01,"FP64 as in the CMake build; no verdict, like th
 md5hash,A,no,,omp,no,todo,,
 mdh,B,no,shared,omp,no,todo,,
 meanshift,B,yes,shared,omp,yes,verified,1.35,tiled kernel runs the global-memory kernel (same visit order); 4x @nexprs unroll; gap is the shared tile
-medianfilter,B,no,shared,omp,yes,todo,,
+medianfilter,B,yes,shared,omp,yes,verified,1.50,3x3 neighbourhood from global memory instead of the shared apron. Reference shares median3x3 with the kernel
 megablocks,D,no,lib,cuda,no,todo,,
 memcpy,A,no,,omp,no,todo,,
 memtest,B,no,atomic,omp,no,todo,,
