@@ -173,7 +173,23 @@ If you were given a batch and told other agents work at the same time:
 - Outputs written next to tracked input data (dxtc2's `.dds`) must be
   restored with `git checkout` after runs. Data downloaded from a URL goes
   under `build/` and is reported; do not write into other models' dirs.
-- `drand48`/`srand48`: call libc with `ccall`.
+- `drand48`/`srand48`: call libc with `ccall`. Julia's Float32 `exp`/`log`
+  are not glibc's `expf`/`logf` (last-bit differences): where host values
+  feed a checksum or an exact check, `ccall(:expf, Float32, (Float32,), x)`.
+- `JACC.zeros(T, n)` needs `zero(T)`: for tuple element types (half2) use
+  `reinterpret(T, JACC.zeros(UInt8, n * sizeof(T)))`. `parallel_for` with
+  `range = 0` throws: guard launches whose size can be zero.
+- **Collaborative CPU-GPU benchmarks** (Chai: pad, sc, ...) chain blocks
+  with spinning global flags, which is not portable. Run the host part
+  serially in task order and the device part out of place (gather, or an
+  ordered tile-mask scan) from the per-rep host-to-device copy; note it.
+- **Not expressible in JACC**: mapped/pinned host memory (zerocopy), events,
+  device attributes. Port what is expressible, mark the benchmark
+  `not-expressible` in the report, and say exactly what is missing.
+- **Streams**: `JACC.create_stream()`, `stream = s` in launches,
+  `JACC.synchronize(stream = s)`. There are no events (a cross-stream
+  dependency becomes a host synchronize) and no device attributes (clock
+  rate etc.): say so in the note.
 - **Bugs in the original that change results.** Replicate defined behaviour
   (e.g. hotspot3D picks the output buffer by the parity of the iteration
   count). For undefined behaviour (e.g. reading past a buffer), pick a
@@ -196,6 +212,10 @@ If you were given a batch and told other agents work at the same time:
     full call. Release device arrays inside it with `finalize(a)`.
   - If the original times a region inside each iteration with host work in
     between, sum `elapsed_ns` over the iterations.
+  - Host `@printf` inside a timed region: format once during the warm-up
+    too, or its compilation lands in the first timed call.
+  - Device to host: `copyto!(host, off, dev, off, n)` avoids the temporary
+    of `Array(dev)`.
   - If the regex is a whole-program wall clock, JIT-warm up before the clock
     starts and say so in the note.
   - If the original's timed loop includes the first (cold) launch, still
@@ -242,6 +262,8 @@ three experiments, then record the ratio and the suspected cause.
 - A loop that indexes a tuple with the loop variable (`for k in 1:9 ... t[k]`)
   or an `ntuple(...) do` block with side effects can spill to local memory
   (epistasis 1.5x, pointwise 8x); unroll it with `Base.Cartesian.@nexprs`.
+- Per-thread C arrays of KB size (fsm's `state[]`): global scratch
+  interleaved by work item, in batches of blocks if it does not fit.
 - Per-thread C arrays (`float L[80]`): `@nexprs` scalars when small and
   fixed; else a global scratch array interleaved by work item (libor).
 - Launch overhead: `JACC.parallel_for` (JACC 1.5.1) is not specialized on
@@ -294,6 +316,11 @@ three experiments, then record the ratio and the suspected cause.
   identity with `===` against it; track ping-pong swaps with a flag.
 - With few work items, `threads=` must also give the original block count
   (not only its size), or the items pack onto a few SMs (asta 2.3x).
+- An Int64 accumulator in a loop with an Int32 counter can make LLVM widen
+  the counter (64-bit `mul.hi` for `%`/`÷` by constants, 2x slower):
+  accumulate Int32 partials in chunks, or check the PTX.
+- To match nvcc's FMA contraction bit for bit, read the order from
+  `cuobjdump -sass` (it does not always contract left to right).
 - Recursive `Val` helpers can stay real calls even with `@inline` (f16sp
   3x); write fixed reduction trees out level by level with `@nexprs`.
 - An item that does the work of several CUDA threads should interleave their
@@ -331,8 +358,18 @@ three experiments, then record the ratio and the suspected cause.
   limit (ccsd-trpdrv), make the GPU reduction at least as accurate as the
   original's (several atomic bins rather than one accumulator).
 - Float atomic max: read first and skip when not larger (as CUDA codes do),
-  then `@atomic max`; for values >= 0, Int32 atomic max on the bit pattern is
-  native and fastest.
+  then `@atomic max`. Native and fastest: Int32 atomic min/max on the
+  order-preserving key `b >= 0 ? b : b ⊻ typemax(Int32)` of the bit pattern
+  `b` (any sign).
+- A CUDA CAS loop that applies a function: give that function as the op of
+  the 3-argument `@atomic` (Atomix runs the CAS-retry loop itself); a
+  CompareSwap op inside an explicit loop nests two loops (atomicCAS 2.3x).
+- Spin-waits between work items (persistent-thread kernels, "wait until the
+  producer is done"): take the work index from an atomic ticket counter in
+  dependency order, so no dispatch order can deadlock (bh).
+- Warp votes (`__all_sync`/`__any_sync`) that steer a traversal: each item
+  evaluates the vote over its warp's 32 inputs, keeping traversals converged
+  and results identical (a per-item test diverged, 4x).
 - Float16 atomic add serialises badly under contention (100x); accumulate in
   Float32 where the original's result allows it, and note it.
 - `JACC.parallel_reduce` allocates, synchronises and copies to the host
@@ -357,8 +394,10 @@ three experiments, then record the ratio and the suspected cause.
   porters on it the checker's ratio swings 2-3x. Before calling a port slow,
   rerun the checker, or compare kernel times only:
   `nsys profile --trace=cuda --force-overwrite=true -o <scratch>/x <cmd>`
-  then `nsys stats -r cuda_gpu_kern_sum <scratch>/x.nsys-rep` for both
-  binaries.
+  then `nsys stats -r cuda_gpu_kern_sum --force-export=true
+  <scratch>/x.nsys-rep` for both binaries (`--force-export` belongs to
+  `nsys stats`, `--force-overwrite` to `nsys profile`). All kernels' PTX:
+  `CUDA.@device_code dir="..." main(ARGS)` in a scratch copy.
 - Where the CUDA code uses fast intrinsics (`rsqrtf`, `__expf`, `--use_fast_math`),
   use `@fastmath` on that expression only.
 - Avoid `JACC.shared`: by default JACC reserves the maximum shared memory per

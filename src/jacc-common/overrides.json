@@ -116,5 +116,22 @@
   "dp": {
     "regex": "(?:Average kernel execution time )([0-9.+-e]+)(?: \\(ms\\))",
     "_why": "subset regex says (s), the program prints (ms); CUDA binary built by hand with nvc++ -stdpar (no CMake target)"
+  },
+  "merkle": {
+    "args": []
+  },
+  "minimod": {
+    "args": [
+      "--warm-up",
+      "--niters",
+      "1",
+      "--grid",
+      "256",
+      "--nsteps",
+      "1000"
+    ]
+  },
+  "bitpacking": {
+    "args": []
   }
 }
