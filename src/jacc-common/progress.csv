@@ -20,7 +20,7 @@ aobench,A,yes,,omp,yes,verified,1.16,no check; @fastmath on device functions as 
 aop,B,yes,atomic shared,omp,yes,verified,0.82,no verdict; price matches CUDA exactly; block reductions as per-item partials + atomic block sums; local normal_distribution<double> clone
 asmooth,B,yes,atomic shared,omp,yes,verified,1.01,shared tile was a cache of Img: global reads; Norm atomics :monotonic (seq_cst 2.6x)
 assert,A,yes,,omp,yes,verified,-,"asserts enabled as in the Makefile build; the CMake binary has NDEBUG and fails (rc=1), so no ratio. Accepts only a device-side KernelException as the expected assert failure"
-asta,B,no,atomic shared,omp,yes,todo,,
+asta,B,yes,atomic shared,omp,yes,verified,0.99,no args (Makefile); PTTWAC per lane with per-lane counters/flags (b x more atomics); threads=b to keep the block count
 asyncAllocation,C,no,hw,cuda,no,todo,,
 atan2,A,no,,omp,no,todo,,
 atomicAggregate,C,no,atomic hw,cuda,yes,todo,,
