@@ -1,0 +1,100 @@
+# Shared helpers for the Julia + JACC.jl ports (src/<name>-jacc).
+# Usage in a port: include(joinpath(@__DIR__, "..", "jacc-common", "HeCBenchJACC.jl"))
+module HeCBenchJACC
+
+import JACC
+
+export CRand, srand!, crand, MT19937, uniform_float, elapsed_ns
+
+const RAND_MAX = Int32(2147483647)
+
+# glibc-compatible srand()/rand() (TYPE_3 additive feedback generator), so a
+# port draws the same inputs as the C/C++ benchmark it mirrors.
+mutable struct CRand
+    r::Vector{Int32}  # ring buffer of the last 34 values
+    k::Int            # index of the oldest value in r
+end
+
+function srand!(g::CRand, seed::Integer)
+    s = seed % UInt32
+    r = Vector{Int32}(undef, 344)
+    r[1] = reinterpret(Int32, s == 0 ? UInt32(1) : s)
+    for i in 2:31
+        # 16807 * r mod (2^31 - 1), computed as glibc does (Schrage's method)
+        hi, lo = divrem(Int64(r[i-1]), 127773)
+        w = 16807 * lo - 2836 * hi
+        r[i] = Int32(w < 0 ? w + 2147483647 : w)
+    end
+    for i in 32:34
+        r[i] = r[i-31]
+    end
+    for i in 35:344
+        r[i] = r[i-31] + r[i-3]  # wraps like the uint32 arithmetic in glibc
+    end
+    g.r = r[311:344]
+    g.k = 1
+    return g
+end
+
+CRand(seed::Integer = 1) = srand!(CRand(Int32[], 0), seed)
+
+function crand(g::CRand)
+    r, k = g.r, g.k
+    # new value = r[i-31] + r[i-3]; with 34 slots those are offsets 3 and 31 from the oldest
+    @inbounds v = r[mod1(k + 3, 34)] + r[mod1(k + 31, 34)]
+    @inbounds r[k] = v
+    g.k = k == 34 ? 1 : k + 1
+    return Int32(reinterpret(UInt32, v) >> 1)
+end
+
+# std::mt19937 (32-bit Mersenne Twister), bit-compatible with C++.
+mutable struct MT19937
+    mt::Vector{UInt32}
+    idx::Int
+end
+
+function MT19937(seed::Integer = 5489)
+    mt = Vector{UInt32}(undef, 624)
+    mt[1] = seed % UInt32
+    for i in 2:624
+        p = mt[i-1]
+        mt[i] = UInt32(1812433253) * (p ⊻ (p >> 30)) + UInt32(i - 1)
+    end
+    return MT19937(mt, 625)
+end
+
+function (g::MT19937)()
+    mt = g.mt
+    if g.idx > 624
+        for i in 1:624
+            y = (mt[i] & 0x80000000) | (mt[mod1(i + 1, 624)] & 0x7fffffff)
+            v = mt[mod1(i + 397, 624)] ⊻ (y >> 1)
+            mt[i] = isodd(y) ? v ⊻ 0x9908b0df : v
+        end
+        g.idx = 1
+    end
+    y = mt[g.idx]
+    g.idx += 1
+    y ⊻= y >> 11
+    y ⊻= (y << 7) & 0x9d2c5680
+    y ⊻= (y << 15) & 0xefc60000
+    return y ⊻ (y >> 18)
+end
+
+# libstdc++ std::uniform_real_distribution<float>(a, b) driven by std::mt19937.
+function uniform_float(g::MT19937, a::Float32, b::Float32)
+    u = Float32(g()) / 4.2949673f9  # generate_canonical<float, 24>
+    u >= 1.0f0 && (u = prevfloat(1.0f0))
+    return (b - a) * u + a
+end
+
+# Wall time of `f()` in nanoseconds, measured after the device is idle.
+function elapsed_ns(f)
+    JACC.synchronize()
+    t = time_ns()
+    f()
+    JACC.synchronize()
+    return time_ns() - t
+end
+
+end # module

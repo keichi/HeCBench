@@ -77,6 +77,37 @@ Claude が自分で正誤を判定できるよう、`check.sh <名前>`（仮称
 - `check.sh`
 - 区分 B・C を移植するときの方針（どこまで書き換えてよいか）
 
+### パイロット結果（2026-12-07、RTX 3060、JACC 1.5.1、CUDA.jl 6.5.1、Julia 1.12）
+
+5 個とも元の検証で PASS。時間は `tools/check_jacc.py` で `subset.json` の引数を使って測った値。
+
+| ベンチマーク | CUDA 版に対する時間の比 | 移植で必要だったこと |
+|---|---|---|
+| heat2d | 1.09 | 1 次元 `range` と Int32 の添字計算（2 次元 `range` や 64 ビット整数のままだと 2.3 倍） |
+| nbody | 0.88 | `rsqrtf` に相当する箇所に `@fastmath`（付けないと 1.5 倍）。全エネルギーは CUDA 版と一致 |
+| stddev | 1.00 | 共有メモリの段を「16 個の行グループ + `JACC.@atomic`」に置き換え |
+| convolutionSeparable | 2.75 | タイル化は表現できず、1 画素ずつ直接計算。`JACC.shared` を使うとさらに約 7 倍遅い |
+| softmax | 1.10（実装 0） / 1.44（実装 1） | warp 協調版（実装 1）は 3 回のカーネル起動と作業用配列で表現 |
+
+分かったこと:
+
+- 添字計算の型が性能を大きく左右する。JACC の N 次元 `range` は内部で 64 ビットの割り算をするため、添字計算の多いカーネルでは 1 次元 `range` + Int32 を使う。
+- `JACC.shared` は既定でブロックあたり最大の共有メモリを確保する（RTX 3060 では 48 KB）。`shmem_size` を指定しても遅いままだった。原因は未調査で、JACC への報告候補。また、ドキュメントでは `shmem_size` の単位が KB とされているが、実装はバイトとして CUDA に渡している。
+- warp 操作がなくても、「作業単位ごとの部分結果 + 追加のカーネル起動」で多くの場合は近い性能が出る。
+- 共有メモリを使ったタイル化はそのまま表現する方法がなく、メモリ帯域が効くカーネルで差が出る（convolutionSeparable で 2.75 倍）。
+
+パイロットで決めたこと:
+
+- Julia 環境は全体で 1 つ（`src/jacc-common/`）。補助関数は `src/jacc-common/HeCBenchJACC.jl`。
+  - glibc の `rand()` 互換の `CRand`/`crand`
+  - `std::mt19937` 互換の `MT19937`/`uniform_float`
+  - 時間計測の `elapsed_ns`
+  - 乱数の互換性は `src/jacc-common/test.jl` で確認できる。
+- 検証スクリプトは `tools/check_jacc.py`（計画の `check.sh` に当たる）。
+- 移植版は CUDA 版と同じ引数を受け付ける（softmax のように OpenMP 版と引数が違う場合も CUDA 版に合わせる）。
+- 進捗表は `src/jacc-common/progress.csv`。区分は 2 節のキーワード判定のままで、`tier_checked` 列で精査済みかを示す。
+- 移植手順と約束事はスキル `.claude/skills/port-to-jacc/SKILL.md` にまとめ、`CLAUDE.md` から参照する。
+
 ## 5. Claude の使い方
 
 1. **パイロット:** 上の 5 個を、Claude と対話しながら移植する。

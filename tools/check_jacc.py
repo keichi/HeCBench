@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Check a Julia + JACC.jl port against the CUDA build of the same benchmark.
+
+Usage: tools/check_jacc.py NAME [NAME ...] [--preset cuda-sm80] [--args ARG ...]
+
+For each NAME it runs src/NAME-jacc/main.jl and build/<preset>/bin/cuda/NAME
+with the run arguments from src/scripts/benchmarks/subset.json (or --args),
+and reports:
+  - verdict: PASS/FAIL printed by the port (its own verification)
+  - the time extracted with the benchmark's regex from subset.json, for both
+  - ratio = jacc / cuda (above 2.0 means "needs investigation")
+Exit status is non-zero if any port fails, prints no time, or crashes.
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "src"
+SUBSET = SRC / "scripts" / "benchmarks" / "subset.json"
+ENV = SRC / "jacc-common"
+SLOW = 2.0
+
+
+def run(cmd, cwd, timeout):
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    return p.returncode, p.stdout + p.stderr
+
+
+def verdict(out):
+    if re.search(r"\bFAIL", out):
+        return "FAIL"
+    return "PASS" if re.search(r"\bPASS", out) else "-"
+
+
+def extract(regex, out):
+    if regex is None:
+        return None
+    m = re.findall(regex, out)
+    return sum(float(x) for x in m) if m else None
+
+
+def check(name, preset, args_override, timeout):
+    meta = json.loads(SUBSET.read_text()).get(name)
+    regex = meta[0] if meta else None
+    args = args_override if args_override is not None else (meta[1] if meta else None)
+    if args is None:
+        print(f"{name}: no run arguments in subset.json; pass --args")
+        return False
+
+    jdir = SRC / f"{name}-jacc"
+    rc_j, out_j = run(["julia", "-t", "auto", f"--project={ENV}", "main.jl", *args], jdir, timeout)
+    cuda_bin = ROOT / "build" / preset / "bin" / "cuda" / name
+    rc_c, out_c = (run([str(cuda_bin), *args], SRC / f"{name}-cuda", timeout)
+                   if cuda_bin.exists() else (None, ""))
+
+    tj, tc = extract(regex, out_j), extract(regex, out_c)
+    v = verdict(out_j)
+    ratio = f"{tj / tc:.2f}" if tj and tc else "-"
+    slow = " (slow)" if tj and tc and tj / tc > SLOW else ""
+    print(f"{name}: jacc={v} rc={rc_j} time={tj} | cuda={verdict(out_c)} time={tc} | ratio={ratio}{slow}")
+    ok = rc_j == 0 and v != "FAIL" and (regex is None or tj is not None)
+    if not ok:
+        print("---- jacc output (tail) ----")
+        print("\n".join(out_j.splitlines()[-20:]))
+    return ok
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("names", nargs="+")
+    ap.add_argument("--preset", default="cuda-sm80")
+    ap.add_argument("--args", nargs="*", help="override run arguments")
+    ap.add_argument("--timeout", type=int, default=1800)
+    a = ap.parse_args()
+    results = [check(n, a.preset, a.args, a.timeout) for n in a.names]
+    sys.exit(0 if all(results) else 1)
+
+
+if __name__ == "__main__":
+    main()
