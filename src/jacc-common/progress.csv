@@ -312,7 +312,7 @@ mcpr,A,yes,shared,omp,yes,verified,0.33,"shared memory was per-thread scratch: 2
 md,A,yes,,omp,yes,verified,1.01,"FP64 as in the CMake build; no verdict, like the original (aborts on NaN); same totalPairs as CUDA"
 md5hash,A,no,,omp,no,todo,,
 mdh,B,no,shared,omp,no,todo,,
-meanshift,B,no,shared,omp,yes,todo,,
+meanshift,B,yes,shared,omp,yes,verified,1.35,tiled kernel runs the global-memory kernel (same visit order); 4x @nexprs unroll; gap is the shared tile
 medianfilter,B,no,shared,omp,yes,todo,,
 megablocks,D,no,lib,cuda,no,todo,,
 memcpy,A,no,,omp,no,todo,,
