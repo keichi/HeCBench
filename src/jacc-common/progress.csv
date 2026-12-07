@@ -372,7 +372,7 @@ nw,B,no,shared,omp,no,todo,,
 openmp,A,no,,omp,no,todo,,
 opticalFlow,C,no,hw shared,omp,no,todo,,
 overlap,C,no,hw,cuda,yes,todo,,
-overlay,A,no,,omp,yes,todo,,
+overlay,A,yes,,omp,yes,verified,2.2,"245,760 launches of one small kernel: JACC launch overhead (CUDA 0.6 ms total). Not tuned"
 oziMMU,D,no,hw lib shared,cuda,no,todo,,
 p2p,A,no,,cuda,no,todo,,
 p4,B,no,atomic,omp,yes,todo,,
