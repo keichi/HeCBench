@@ -211,9 +211,12 @@ three experiments, then record the ratio and the suspected cause.
   (epistasis 1.5x, pointwise 8x); unroll it with `Base.Cartesian.@nexprs`.
 - Per-thread C arrays (`float L[80]`): `@nexprs` scalars when small and
   fixed; else a global scratch array interleaved by work item (libor).
-- Many small launches with a sync each cost about 5-10 us per launch in JACC
-  versus 3-5 us in CUDA; 1.3-1.8x on such launch-bound benchmarks is expected
-  and not worth tuning (bspline-vgh, pointwise).
+- Launch overhead: `JACC.parallel_for` (JACC 1.5.1) is not specialized on
+  `f` or the arguments, so each launch dispatches dynamically and allocates:
+  3.5-6.3 us per launch vs 1.9 us in CUDA C (CUDA.jl itself matches CUDA C).
+  Launch-bound benchmarks (overlay, bspline-vgh, pointwise) are 1.3-2.2x
+  slower for this reason; keep the original's argument layout (do not pack
+  arguments into a tuple to work around it) and cite this in the note.
 - Do not unroll loops by hand just to match nvcc's PTX: it made perplexity
   slower. The exception is a short fixed-trip loop over constants, which nvcc
   unrolls and constant-folds (inversek2j: 28x until written out); use a
@@ -234,14 +237,50 @@ three experiments, then record the ratio and the suspected cause.
   kernel arguments (C structs of pointers).
 - Arrays of a small isbits struct give one wide load per element; separate
   interleaved arrays gave two narrow loads and were 2x slower (extend2).
+- `@nexprs` subscripts must be arithmetic (`v_{j+1}`, not `v_{max(j-1,1)}`);
+  pad with extra scalars (`v_0`, `v_{W+1}`) instead.
+
+## Atomics, reductions and shared memory (tier B)
+
+- `JACC.@atomic` is Atomix's `@atomic`. `a[i] += x` returns the **new**
+  value. The 3-argument form `JACC.@atomic a[i] f x` accepts any op and
+  returns `old => new`: use it for fetch-old and for compare-and-swap (a
+  callable struct op that returns `new` when `old == cmp`, else `old`).
+  `@atomicreplace`/`@atomicswap` are not reachable through JACC.
+- Native: `+ - & | xor` and integer `max`/`min` (Float32/Float16 add too).
+  Everything else (Float32 max/min, custom ops, exchange) is a CAS loop.
+  Default ordering is seq_cst (`fence.sc.gpu`); `JACC.@atomic :monotonic ...`
+  is accepted. Atomics need a whole array element (interleave struct fields
+  into a flat array).
+- Float atomic max: read first and skip when not larger (as CUDA codes do),
+  then `@atomic max`; for values >= 0, Int32 atomic max on the bit pattern is
+  native and fastest.
+- Float16 atomic add serialises badly under contention (100x); accumulate in
+  Float32 where the original's result allows it, and note it.
+- `JACC.parallel_reduce` allocates, synchronises and copies to the host
+  (~150 us per call): never inside timed loops. A block reduction becomes
+  one launch where each item adds its partial atomically and the last item
+  (atomic counter) finalises, or partials to scratch plus a second launch.
+  The summation order changes, so this is only allowed when the check is a
+  tolerance.
+- `__shared__` arrays that are only private per-thread scratch are not
+  really tier B: keep them in registers (`@nexprs` scalars, or bit-packed
+  bins in a `UInt128`).
+- Cooperative tiling (`__shared__` + `__syncthreads` across threads):
+  `main.jl` stays portable. Restructure without block cooperation (one
+  launch per level/step with global scratch; temporal blocking in registers
+  across K steps per launch). `JACC.shared` is not inlined in JACC 1.5.1 and
+  is often slower than the portable code; record the gap in the note.
+
 - Closures inside kernels (`ntuple(...) do`, comprehensions) that capture a
   variable which is reassigned elsewhere in the kernel become `Core.Box` and
   fail to compile; use a differently named local or a helper function.
 - The GPU switches clock states (about 2x on this machine), and with several
   porters on it the checker's ratio swings 2-3x. Before calling a port slow,
   rerun the checker, or compare kernel times only:
-  `nsys profile --trace=cuda --force-export=true -o /tmp/x <cmd>` then
-  `nsys stats -r cuda_gpu_kern_sum /tmp/x.nsys-rep` for both binaries.
+  `nsys profile --trace=cuda --force-overwrite=true -o <scratch>/x <cmd>`
+  then `nsys stats -r cuda_gpu_kern_sum <scratch>/x.nsys-rep` for both
+  binaries.
 - Where the CUDA code uses fast intrinsics (`rsqrtf`, `__expf`, `--use_fast_math`),
   use `@fastmath` on that expression only.
 - Avoid `JACC.shared`: by default JACC reserves the maximum shared memory per
