@@ -126,7 +126,7 @@ crossEntropy,A,no,,cuda,yes,todo,,
 crs,B,yes,shared,omp,yes,verified,0.79,"no check in the original (encoded bytes identical to CUDA with -DDUMP); one kernel with m, w as arguments instead of 20 specializations"
 d2q9-bgk,B,no,shared,omp,no,todo,,
 d3q19-bgk,A,no,,cuda,no,todo,,
-damage,D,no,lib shared,omp,yes,todo,,
+damage,B,yes,lib shared,omp,yes,verified,0.51,"was D; CUDA reduces 256 entries per block (shared tree / cub): 16-32 items per group with atomic counts, then a damage launch; the original reads past nlist when n % 256 != 0, padded with zeros here"
 daphne,B,no,atomic shared,cuda,no,todo,,
 dct8x8,B,yes,shared,omp,yes,verified,1.00,"one item per 8x8 block in registers with 16-byte vector loads; nsys kernel time equal to CUDA. Reference shares DCT8, IDCT8 with the kernel"
 ddbp,A,no,,omp,no,todo,,
