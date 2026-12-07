@@ -330,7 +330,7 @@ minibude,B,no,shared,omp,no,todo,,
 minimap2,B,no,shared,omp,no,todo,,
 minimod,B,no,shared,cuda,yes,todo,,
 minisweep,B,no,atomic,omp,yes,todo,,
-minkowski,A,no,,omp,yes,todo,,
+minkowski,A,yes,,omp,yes,verified,1.20,VERIFY check (Makefile-only in the original) always on; CMake CUDA build prints no PASS. 2D tile mapping of work items
 minmax,D,no,lib,omp,no,todo,,
 mis,A,no,,omp,no,todo,,
 mixbench,A,no,,omp,no,todo,,
