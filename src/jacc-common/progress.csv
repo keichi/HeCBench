@@ -358,7 +358,7 @@ murmurhash3,A,no,,omp,yes,todo,,
 mxfp4,C,no,hw,cuda,no,todo,,
 myocyte,A,no,,omp,no,todo,,
 nbnxm,C,no,atomic hw shared,cuda,yes,todo,,
-nbody,A,no,,omp,yes,todo,,
+nbody,A,yes,,omp,yes,verified,0.88,@fastmath for rsqrtf
 ne,A,no,,omp,no,todo,,
 nlll,B,no,shared,omp,yes,todo,,
 nms,B,no,shared,omp,no,todo,,
