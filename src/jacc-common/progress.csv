@@ -352,7 +352,7 @@ msm,C,no,atomic hw shared,cuda,no,todo,,
 mt,A,no,,omp,no,todo,,
 mtf,D,no,lib,cuda,no,todo,,
 multimaterial,A,no,,omp,no,todo,,
-multinomial,D,no,atomic lib shared,cuda,yes,todo,,
+multinomial,B,yes,atomic lib shared,cuda,yes,verified,0.67,"cub::BlockReduce + shared scan become 2 launches (64-category chunk sums, then one item per row); +-1 category check unchanged"
 muon,D,no,atomic lib shared,cuda,no,todo,,
 murmurhash3,A,yes,,omp,yes,verified,0.88,exact hash check; verdict text SUCCESS kept
 mxfp4,C,no,hw,cuda,no,todo,,
