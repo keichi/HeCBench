@@ -298,7 +298,7 @@ lut-gemm,D,no,atomic lib shared,cuda,no,todo,,
 lzss,D,no,lib shared,cuda,no,todo,,
 mace,D,no,atomic lib shared,omp,yes,todo,,
 mallocFree,A,no,,omp,no,todo,,
-mandelbrot,A,no,,omp,yes,todo,,
+mandelbrot,A,yes,,omp,yes,verified,1.18,row-major work items; prints Failure and exit(1) where the original aborts via an uncaught exception
 marchingCubes,C,no,atomic hw shared,cuda,no,todo,,
 mask,A,no,,omp,yes,todo,,
 match,B,no,shared,omp,no,todo,,
