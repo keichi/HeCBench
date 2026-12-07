@@ -24,7 +24,7 @@ asta,B,yes,atomic shared,omp,yes,verified,0.99,no args (Makefile); PTTWAC per la
 asyncAllocation,C,no,hw,cuda,no,todo,,
 atan2,A,no,,omp,no,todo,,
 atomicAggregate,C,no,atomic hw,cuda,yes,todo,,
-atomicCAS,B,no,atomic,cuda,yes,todo,,
+atomicCAS,B,yes,atomic,cuda,yes,verified,1.00,64-bit min/max as load + CAS loops via JACC.@atomic CompareSwap; add as one custom Atomix op (CAS retry inside Atomix; nested loops were 2.3x)
 atomicCost,B,yes,atomic,omp,yes,verified,0.80,:monotonic atomics (seq_cst 2x slower); warm-up on scratch since results depend on launch count
 atomicIntrinsics,B,no,atomic,omp,no,todo,,
 atomicPerf,B,yes,atomic shared,omp,yes,verified,1.03,"global kernels direct with :monotonic; the ""shared memory"" kernels emulated with per-block global scratch (not comparable, not timed by the regex)"
