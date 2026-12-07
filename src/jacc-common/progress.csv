@@ -102,7 +102,7 @@ clink,A,yes,,omp,yes,verified,1.02,weights loaded into tuples once per work item
 clock,B,no,shared,cuda,no,todo,,
 cm,B,no,shared,omp,no,todo,,
 cmembench,A,no,,cuda,no,todo,,
-cmp,A,no,,omp,yes,todo,,
+cmp,A,yes,,omp,yes,verified,0.79,no verdict; regex captures throughput (higher_is_better in overrides.json); same error rates as CUDA; from -cuda with its SU reader
 cobahh,A,yes,,omp,yes,verified,0.96,"no verdict (RSME line only), like the original; element 0 never initialised in the original, zeros here"
 collision,C,no,hw,cuda,no,todo,,
 colorwheel,A,no,,omp,no,todo,,
