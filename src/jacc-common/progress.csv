@@ -278,7 +278,7 @@ leukocyte,B,no,shared,omp,no,todo,,
 lfib4,C,no,hw shared,cuda,no,todo,,
 libor,A,no,,omp,yes,todo,,
 lid-driven-cavity,B,no,shared,omp,yes,todo,,
-lif,A,no,,omp,yes,todo,,
+lif,A,yes,,omp,yes,verified,1.00,"state updated in place, warm-up on scratch copies; C fmaxf/fminf NaN behaviour"
 linearprobing,B,no,atomic,omp,yes,todo,,
 local-ht,C,no,atomic hw,cuda,no,todo,,
 log2,A,no,,omp,no,todo,,
