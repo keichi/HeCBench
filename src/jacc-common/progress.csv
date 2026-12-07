@@ -173,7 +173,7 @@ fhd,A,no,,omp,no,todo,,
 filter,C,no,atomic hw shared,omp,yes,todo,,
 flame,A,no,,cuda,no,todo,,
 flip,A,yes,,omp,yes,verified,0.99,"verified at 3 512 100 (overrides.json): subset args need 16 GB for FP64 on a 12 GB GPU, where the CUDA binary prints FAIL"
-floydwarshall,A,no,,omp,yes,todo,,
+floydwarshall,A,yes,,omp,yes,verified,1.05,block-size argument validated and used for rounding only
 floydwarshall2,C,no,hw shared,cuda,no,todo,,
 fluidSim,A,no,,omp,no,todo,,
 fma,B,no,shared,cuda,no,todo,,
