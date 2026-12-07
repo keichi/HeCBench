@@ -73,7 +73,7 @@ blockexchange,D,no,lib shared,cuda,no,todo,,
 bm3d,C,no,atomic hw shared,cuda,no,todo,,
 bmf,C,no,atomic hw shared,cuda,no,todo,,
 bn,B,no,shared,omp,yes,todo,,
-bonds,A,no,,omp,yes,todo,,
+bonds,A,yes,,omp,yes,verified,0.91,no verdict; device sum identical to CUDA; literal type parameter shares host/device code; coupon dates computed before building the legs tuple
 boxfilter,B,no,shared,omp,yes,todo,,
 braycurtis,A,no,,cuda,no,todo,,
 bscan,C,no,hw shared,cuda,no,todo,,
