@@ -173,7 +173,17 @@ If you were given a batch and told other agents work at the same time:
 - Outputs written next to tracked input data (dxtc2's `.dds`) must be
   restored with `git checkout` after runs. Data downloaded from a URL goes
   under `build/` and is reported; do not write into other models' dirs.
-- `drand48`/`srand48`: call libc with `ccall`. Julia's Float32 `exp`/`log`
+- `rand()` in static/global constructors runs before `main`'s `srand`
+  (seed 1). nvcc evaluates arguments right to left also in `make_float4(...)`
+  and `T(a, b, c)` constructor calls; brace-init is left to right.
+- `drand48`/`srand48`: call libc with `ccall`. C `round`/`lround` round
+  ties away from zero: `round(x, RoundNearestTiesAway)`.
+- `String(bytes)` takes over the byte vector (leaves it empty). A user
+  constructor with the default constructor's signature replaces it (calling
+  it inside recurses): use an inner constructor with `new`.
+- **GEMM** (cuBLAS/oneMKL): a JACC kernel without shared memory, 8x8 register
+  block per item, float4 loads of B and float2 loads of A along k, a warp
+  covering 8 column x 4 row blocks; expect about 50% of cuBLAS (mace). Julia's Float32 `exp`/`log`
   are not glibc's `expf`/`logf` (last-bit differences): where host values
   feed a checksum or an exact check, `ccall(:expf, Float32, (Float32,), x)`.
 - `JACC.zeros(T, n)` needs `zero(T)`: for tuple element types (half2) use
@@ -189,7 +199,10 @@ If you were given a batch and told other agents work at the same time:
 - **Streams**: `JACC.create_stream()`, `stream = s` in launches,
   `JACC.synchronize(stream = s)`. There are no events (a cross-stream
   dependency becomes a host synchronize) and no device attributes (clock
-  rate etc.): say so in the note.
+  rate etc.): say so in the note. `copyto!` ignores JACC streams (default
+  stream, synchronous): synchronize the stream that wrote a buffer before
+  copying it. `elapsed_ns`/`JACC.synchronize()` wait for the default stream
+  only: a timed region with launches on created streams synchronizes each.
 - **Bugs in the original that change results.** Replicate defined behaviour
   (e.g. hotspot3D picks the output buffer by the parity of the iteration
   count). For undefined behaviour (e.g. reading past a buffer), pick a
@@ -367,6 +380,17 @@ three experiments, then record the ratio and the suspected cause.
 - Spin-waits between work items (persistent-thread kernels, "wait until the
   producer is done"): take the work index from an atomic ticket counter in
   dependency order, so no dispatch order can deadlock (bh).
+- Warp aggregation (`__match_any_sync` + leader + `popc`): each item can
+  evaluate its warp's 32 addresses, but that is compute-bound when an address
+  costs a division; when the address is an affine/modular function of the
+  lane, leader and count have closed forms (atomicAggregate). Say which.
+- Expected values the original computes in C `int` may overflow: compute
+  them in wrapping `Int32` like the device counter.
+- Shuffle reductions turned into per-item atomics on sparse data (cutoffs):
+  skip the atomic when nothing was accumulated (nbnxm 1.95x -> 0.9x).
+- Grid-split atomic kernels turned into one item per output: few outputs
+  with long sums are slow (mnist 105 vs 17 us); sum chunks in registers and
+  add atomically, consecutive items on different addresses.
 - Warp votes (`__all_sync`/`__any_sync`) that steer a traversal: each item
   evaluates the vote over its warp's 32 inputs, keeping traversals converged
   and results identical (a per-item test diverged, 4x).

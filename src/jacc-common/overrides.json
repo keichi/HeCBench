@@ -133,5 +133,15 @@
   },
   "bitpacking": {
     "args": []
+  },
+  "overlap": {
+    "args": []
+  },
+  "mnist": {
+    "args": [
+      "../mnist-cuda/data",
+      "2"
+    ],
+    "_why": "binary needs <data path> <iterations>; subset.json gives only 2; data from data.zip (dvc)"
   }
 }
