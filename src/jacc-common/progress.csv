@@ -186,7 +186,7 @@ fwt,B,no,shared,omp,yes,todo,,
 ga,A,no,,omp,no,todo,,
 gabor,A,yes,,omp,yes,verified,1.01,"FP64 1D kernel, Int32 divrem indexing"
 gamma-correction,A,yes,,omp,yes,verified,1.01,"block-size argument validated, not used"
-gaussian,A,no,,omp,yes,todo,,
+gaussian,A,yes,,omp,yes,verified,0.97,timed region includes alloc and copies; warm-up on a 32x32 system; muladd in fan2
 gc,C,no,atomic hw,omp,no,todo,,
 gd,D,no,atomic lib shared,omp,yes,todo,,
 ge-spmm,B,no,shared,cuda,no,todo,,
