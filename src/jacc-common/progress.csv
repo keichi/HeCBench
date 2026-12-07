@@ -188,7 +188,7 @@ gabor,A,yes,,omp,yes,verified,1.01,"FP64 1D kernel, Int32 divrem indexing"
 gamma-correction,A,yes,,omp,yes,verified,1.01,"block-size argument validated, not used"
 gaussian,A,yes,,omp,yes,verified,0.97,timed region includes alloc and copies; warm-up on a 32x32 system; muladd in fan2
 gc,C,no,atomic hw,omp,no,todo,,
-gd,B,yes,atomic lib shared,omp,yes,verified,1.11,"was D; CUDA uses cub::BlockReduce for l2_norm, here float atomics (tolerance check). Data gisette_scale is not in the repo or dvc: downloaded from the URL in the README, run with --args <path> 0.0001 10 100"
+gd,B,yes,atomic lib shared,omp,yes,verified,1.11,"was D; CUDA uses cub::BlockReduce for l2_norm, here float atomics (tolerance check). Data gisette_scale is not in the repo or dvc: download it from the URL in the README into src/gd-cuda/ (subset.json args then work)"
 ge-spmm,B,no,shared,cuda,no,todo,,
 geam,D,no,lib,cuda,no,todo,,
 geglu,A,no,,omp,no,todo,,
