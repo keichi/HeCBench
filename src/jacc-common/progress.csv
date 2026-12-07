@@ -391,7 +391,7 @@ phmm,B,no,shared,omp,no,todo,,
 pingpong,D,no,hw lib,cuda,no,todo,,
 pitch,A,no,,cuda,no,todo,,
 pnpoly,A,no,,omp,no,todo,,
-pns,B,no,shared,omp,yes,todo,,
+pns,B,yes,shared,omp,yes,verified,0.58,no verdict; each __syncthreads phase is its own launch; MT state in global scratch; racy byte updates kept non-atomic as in CUDA
 pointerchase,A,no,,cuda,no,todo,,
 pointwise,A,yes,,omp,yes,verified,1.31,ported from -cuda; 800 small launches with a sync each (launch-bound); gates as a helper (ntuple do-block was 8x slower); JACC parallel_for is not specialized on f/args (dynamic dispatch per launch); a one-line JACC fix measured 1.07-1.11x
 pool,A,no,,omp,no,todo,,
