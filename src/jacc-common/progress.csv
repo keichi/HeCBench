@@ -159,7 +159,7 @@ entropy,B,no,shared,omp,yes,todo,,
 epistasis,A,no,,omp,yes,todo,,
 ert,A,no,,cuda,yes,todo,,
 expdist,B,no,atomic shared,omp,yes,todo,,
-extend2,A,no,,omp,yes,todo,,
+extend2,A,yes,,omp,yes,verified,0.65,no verdict; timed region includes alloc/copies as in CUDA; kernel needs @inline; struct array for eh_t
 extrema,A,no,,omp,no,todo,,
 f16atomic,B,no,atomic,omp,no,todo,,
 f16max,A,no,,cuda,no,todo,,
