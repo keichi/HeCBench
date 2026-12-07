@@ -1,7 +1,7 @@
 name,tier,tier_checked,features,port_from,in_subset,status,ratio_vs_cuda,note
 abacus,B,no,atomic shared,omp,no,todo,,
 accuracy,D,no,atomic lib shared,omp,yes,todo,,
-ace,A,no,,omp,yes,todo,,
+ace,A,yes,,omp,yes,verified,1.00,"reference behind -DVERIFY, off in the Makefile: run with VERIFY=yes (checked PASS); warm-up on an 8^3 grid; ~3.5 GB"
 adam,A,yes,,omp,yes,verified,1.08,per-element state kept in registers across steps (1.61x without); eps=1e-8 as in -cuda (-omp: 1e-10)
 adamw,D,no,lib shared,omp,no,todo,,
 addBiasQKV,C,no,hw,cuda,no,todo,,
