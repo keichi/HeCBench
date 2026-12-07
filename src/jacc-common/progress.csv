@@ -110,7 +110,7 @@ columnarSolver,B,no,shared,omp,no,todo,,
 complex,A,yes,,omp,yes,verified,0.94,regex sums the reference timings; all four kernels share the helpers
 compute-score,B,yes,shared,omp,yes,verified,0.36,"per-block shared partials become per-thread partials + a reduction kernel; integer sums, output identical"
 concat,A,yes,,omp,yes,verified,1.07,bitwise compare in place of memcmp
-concurrentKernels,C,no,hw shared,cuda,yes,todo,,
+concurrentKernels,A,yes,hw shared,cuda,yes,verified,0.70,"was B; one spin kernel per JACC stream (kernels overlap); JACC has no events (host sync per stream) and no device attributes (clock rate fixed at 1837000 kHz, env CLOCK_RATE_KHZ)"
 condor,C,no,hw,omp,no,todo,,
 contract,A,no,,omp,no,todo,,
 conversion,A,no,,omp,no,todo,,
