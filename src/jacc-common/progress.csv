@@ -437,7 +437,7 @@ romberg,B,no,shared,omp,no,todo,,
 rotary,D,no,lib,omp,no,todo,,
 rowwiseMoments,D,no,hw lib shared,cuda,no,todo,,
 rsbench,A,no,,omp,no,todo,,
-rsc,B,no,atomic shared,omp,yes,todo,,
+rsc,B,yes,atomic shared,omp,yes,verified,1.05,"block outlier count: launch over (model, lane) with atomic per-model counters plus an atomic append launch; prints Test Passed like the original. Reference shares is_outlier, gen_model_param with the kernel"
 rsmt,C,no,atomic hw shared,cuda,no,todo,,
 rtm8,A,no,,omp,no,todo,,
 rushlarsen,A,no,,omp,no,todo,,
