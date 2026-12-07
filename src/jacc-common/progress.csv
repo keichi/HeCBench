@@ -155,7 +155,7 @@ ecdh,A,yes,,omp,yes,verified,1.01,C int/unsigned wrap kept; timing regex sums th
 egs,C,no,atomic hw shared,cuda,no,todo,,
 eigenvalue,A,yes,,omp,yes,verified,1.03,sync-memcpy bound; host buffer reuse across runs kept
 eikonal,B,no,shared,cuda,no,todo,,
-entropy,B,no,shared,omp,yes,todo,,
+entropy,A,yes,shared,omp,yes,verified,0.61,"tier A: the shared array is private per-thread scratch; 16 bins packed in a UInt128 in registers. The original check is vacuous (reference 0*log2(0)=NaN never mismatches), ported as is"
 epistasis,A,yes,,omp,yes,verified,1.14,9-term score loop unrolled with @nexprs (1.53 before); ~4 GB GPU memory; glibc logf/expf in the reference
 ert,A,no,,cuda,yes,todo,,
 expdist,B,no,atomic shared,omp,yes,todo,,
