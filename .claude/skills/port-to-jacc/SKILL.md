@@ -28,6 +28,13 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    ```
    One file unless the original is large. Only `JACC`, `Printf` and other
    stdlibs; do not add packages to `src/jacc-common/Project.toml` without asking.
+   Launch form:
+   ```julia
+   JACC.parallel_for(range = n, f = kernel, args = (...), sync = false, shmem_size = 0)
+   ```
+   The kernel is `@inline kernel(i, args...)` with a 1-based `i`. Always
+   pass `shmem_size = 0` unless the kernel uses `JACC.shared` (see
+   Performance notes).
 3. **Check:** `tools/check_jacc.py <name>` (uses the args in
    `src/scripts/benchmarks/subset.json`; pass `--args ...` otherwise). It must
    print `jacc=PASS`. Investigate if `ratio` > 2.0 (marked `slow`). Large
@@ -53,7 +60,8 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    totals. If the regex captures a throughput (higher is better, e.g. cmp),
    report it: `"higher_is_better": true` in `overrides.json` inverts it.
 4. **Record** the result in `src/jacc-common/progress.csv`: `status`
-   (`verified`, `slow`, `blocked`, `skipped`), `ratio_vs_cuda`, a short `note`
+   (`verified` once it passes, also when slow; `not-expressible`, see Rules;
+   otherwise leave `todo` and report why), `ratio_vs_cuda`, a short `note`
    on anything JACC could not express, and set `tier_checked=yes` after
    correcting `tier` if the heuristic was wrong. Tiers are defined in
    `JACC_PORTING_PLAN.md` section 1: A plain loops, B shared memory or
@@ -89,17 +97,20 @@ If you were given a batch and told other agents work at the same time:
 - **Same inputs.** Use `CRand(seed)`/`crand(g)` for `srand`/`rand()`,
   `MT19937(seed)` for `std::mt19937`, `MinStdRand0(seed)` for
   `std::default_random_engine`, `uniform_float(g, a, b)` with either
-  engine for `uniform_real_distribution<float>`, and `d = NormalFloat()`,
+  engine for `uniform_real_distribution<float>`, `d = NormalFloat()`,
   `d(g)` or `d(g, mean, stddev)` for `normal_distribution<float>`, and
   `uniform_int(g, a, b)` for `uniform_int_distribution<int>`. For other
-  distributions add a clone to
-  `HeCBenchJACC` only if it is short; otherwise use Julia's RNG when the
-  port's own check is self-contained (CPU reference in the port), and say so
-  in the note. Keep the original's generation order
+  distributions add a clone to `HeCBenchJACC` only if it is short; otherwise
+  use Julia's RNG when the port's own check is self-contained (CPU reference
+  in the port), and say so in the note. Keep the original's generation order
   (e.g. row-major loops). Use `zeros` where the original reads uninitialized
   memory.
-  Beware C's unspecified argument order: gcc evaluates `f(rand(), rand())`
-  right to left.
+  - C's argument order is unspecified: gcc evaluates `f(rand(), rand())`
+    right to left, and nvcc does too in `make_float4(...)` and `T(a, b, c)`
+    constructor calls; brace-init is left to right.
+  - `rand()` in static/global constructors runs before `main`'s `srand`
+    (seed 1).
+  - `drand48`/`srand48`: call libc with `ccall`.
 - **Same semantics.** C integer `/` and `%` truncate toward zero (Julia `÷`,
   `%`/`rem`, not `mod`); unsigned and 32-bit arithmetic wraps, so use the same
   width (`UInt32`, `Int32`).
@@ -108,19 +119,29 @@ If you were given a batch and told other agents work at the same time:
     that return NaN, shared by the kernel and the reference.
   - Float to narrow integer (implicit `unsigned char` conversions):
     `trunc(UInt8, x)` throws in kernels; use `unsafe_trunc(Int32, x) % UInt8`.
+  - C `round`/`lround` round ties away from zero:
+    `round(x, RoundNearestTiesAway)`.
   - Float32 literals are `1.0f-6`; `1e-6f0` parses as `1e-6 * f0`. A C
     float literal with many digits must round straight to Float32
-    (`1.28e-01f` is `1.28f-1`), not through a Float64 constant.
+    (`1.28e-01f` is `1.28f-1`), not through a Float64 constant. In Float32
+    code write `1.0f0`, not `1.0`, and keep constants Float32 (a Float64
+    literal promotes the whole expression, also a slowdown).
+  - Julia's Float32 `exp`/`log` are not glibc's `expf`/`logf` (last-bit
+    differences): where host values feed a checksum or an exact check, use
+    `ccall(:expf, Float32, (Float32,), x)`.
+  - bf16 (`nv_bfloat16`): store as `UInt16`, widen with
+    `reinterpret(Float32, UInt32(x) << 16)`, narrow with round to nearest even.
   - When host and device code differ only in literal types, keep one code
-    path with the literal type as a parameter. 0-based index math becomes `idx + 1` at the
-  array access; keep it close to the original so it can be compared line by
-  line.
+    path with the literal type as a parameter.
+  - 0-based index math becomes `idx + 1` at the array access; keep it close
+    to the original so it can be compared line by line.
 - **Same output.** Keep the timing line text and units identical so the regex
   in `subset.json` matches. Keep printf formats (`@printf`); `std::cout` of a
   float prints like `%g`. Keep the original's verdict words (`SUCCESS`,
   `Success`/`Fail(ure)`; the checker reads them as PASS/FAIL). Keep the
-  original's output files (iso2dfd's snapshots) unless they are huge. A device-name line can print the JACC
-  backend name instead (JACC exposes no device name); say so in the note.
+  original's output files (iso2dfd's snapshots) unless they are huge. A
+  device-name line can print the JACC backend name instead (JACC exposes no
+  device name); say so in the note.
 - **Asserts.** The CMake Release build defines `NDEBUG`, so `assert()` is
   compiled out of the CUDA binary; the Makefile build keeps it. Port the
   asserts (`@assert`) as in the Makefile build and note any behaviour
@@ -138,13 +159,19 @@ If you were given a batch and told other agents work at the same time:
   ported as always on. If the Makefile leaves it off (`VERIFY = no`, e.g.
   ace), port it behind the environment variable `VERIFY=yes`, check that it
   passes once, and say so in the note.
-- **Build flags matter.** Follow the CUDA build's flags: `-use_fast_math`
-  means `@fastmath` on the whole device functions (aobench: 2-3x without);
-  no `-fopenmp` means host `#pragma omp` loops run serially (winograd).
+- **Build flags matter.** Follow the CUDA build's flags (the benchmark's
+  `CMakeLists.txt` `COMPILE_OPTIONS`): `-use_fast_math` means `@fastmath` on
+  the whole device functions (aobench: 2-3x without). Without it, fast
+  intrinsics (`rsqrtf`, `__expf`) get `@fastmath` on that expression only.
+  No `-fopenmp` means host `#pragma omp` loops run serially (winograd).
 - **No stronger verdict than the original.** If the original prints no
   PASS/FAIL (only asserts, or a "max error" line), the port prints none
   either: abort with `exit(1)` where the original asserts. The checker then
   shows `jacc=-`, which is accepted.
+- **Checks that cannot fail** (NaN compares, a verdict printed
+  unconditionally, e.g. chemv, tqs, entropy): port them as they are, check
+  the port another way in a scratch script (e.g. one repetition, a correct
+  reference), and say so in the note.
 - **Launch-shape arguments** (block size, work-group size) that JACC cannot
   honour: keep the original's validation of them, otherwise ignore them, and
   say so in the note.
@@ -155,61 +182,61 @@ If you were given a batch and told other agents work at the same time:
   from `dvc pull <path>.dvc`, then extracting the tarball it fetched (`tar xf`)
   in the same directory; data may sit in a sibling model's directory (e.g.
   `-sycl`). Porters may do this outside their own directory (data only;
-  never commit it).
-- **Checks that cannot fail** (NaN compares, a verdict printed
-  unconditionally, e.g. chemv, tqs, entropy): port them as they are, check
-  the port another way in a scratch script (e.g. one repetition, a correct
-  reference), and say so in the note.
+  never commit it). Data downloaded from a URL goes under `build/` and is
+  reported; do not write into other models' dirs. Outputs written next to
+  tracked input data (dxtc2's `.dds`) must be restored with `git checkout`
+  after runs.
 - **The -omp version can be wrong** where -cuda is right (s3d indexes with
   the wrong loop variable, dxtc2 miscounts blocks): compare its indexing
   with -cuda and follow -cuda.
-- **Tier from keywords is often wrong**: read the CMake build too (ising's
-  `#ifdef CURAND` and su3's `-DMILC_COMPLEX` turn the library off).
-- **Generated code**: a large set of kernels may be generated from the C
-  sources by a script; commit the script in `src/<name>-jacc/` next to the
-  generated file. Julia rejects `f (x)`, strip the space.
-- bf16 (`nv_bfloat16`): store as `UInt16`, widen with
-  `reinterpret(Float32, UInt32(x) << 16)`, narrow with round to nearest even.
-- Outputs written next to tracked input data (dxtc2's `.dds`) must be
-  restored with `git checkout` after runs. Data downloaded from a URL goes
-  under `build/` and is reported; do not write into other models' dirs.
-- `rand()` in static/global constructors runs before `main`'s `srand`
-  (seed 1). nvcc evaluates arguments right to left also in `make_float4(...)`
-  and `T(a, b, c)` constructor calls; brace-init is left to right.
-- `drand48`/`srand48`: call libc with `ccall`. C `round`/`lround` round
-  ties away from zero: `round(x, RoundNearestTiesAway)`.
-- `String(bytes)` takes over the byte vector (leaves it empty). A user
-  constructor with the default constructor's signature replaces it (calling
-  it inside recurses): use an inner constructor with `new`.
-- **GEMM** (cuBLAS/oneMKL): a JACC kernel without shared memory, 8x8 register
-  block per item, float4 loads of B and float2 loads of A along k, a warp
-  covering 8 column x 4 row blocks; expect about 50% of cuBLAS (mace). Julia's Float32 `exp`/`log`
-  are not glibc's `expf`/`logf` (last-bit differences): where host values
-  feed a checksum or an exact check, `ccall(:expf, Float32, (Float32,), x)`.
-- `JACC.zeros(T, n)` needs `zero(T)`: for tuple element types (half2) use
-  `reinterpret(T, JACC.zeros(UInt8, n * sizeof(T)))`. `parallel_for` with
-  `range = 0` throws: guard launches whose size can be zero.
-- **Collaborative CPU-GPU benchmarks** (Chai: pad, sc, ...) chain blocks
-  with spinning global flags, which is not portable. Run the host part
-  serially in task order and the device part out of place (gather, or an
-  ordered tile-mask scan) from the per-rep host-to-device copy; note it.
-- **Not expressible in JACC**: mapped/pinned host memory (zerocopy), events,
-  device attributes. Port what is expressible, mark the benchmark
-  `not-expressible` in the report, and say exactly what is missing.
-- **Streams**: `JACC.create_stream()`, `stream = s` in launches,
-  `JACC.synchronize(stream = s)`. There are no events (a cross-stream
-  dependency becomes a host synchronize) and no device attributes (clock
-  rate etc.): say so in the note. `copyto!` ignores JACC streams (default
-  stream, synchronous): synchronize the stream that wrote a buffer before
-  copying it. `elapsed_ns`/`JACC.synchronize()` wait for the default stream
-  only: a timed region with launches on created streams synchronizes each.
 - **Bugs in the original that change results.** Replicate defined behaviour
   (e.g. hotspot3D picks the output buffer by the parity of the iteration
   count). For undefined behaviour (e.g. reading past a buffer), pick a
   defined equivalent (zero padding), keep the check self-consistent, and say
   so in the note.
+- **Tier from keywords is often wrong**: read the CMake build too (ising's
+  `#ifdef CURAND` and su3's `-DMILC_COMPLEX` turn the library off).
+- **Generated code**: a large set of kernels may be generated from the C
+  sources by a script; commit the script in `src/<name>-jacc/` next to the
+  generated file. Julia rejects `f (x)`, strip the space.
+- **Not expressible in JACC**: mapped/pinned host memory (zerocopy),
+  asynchronous copies (overlap), events, device attributes (clock rate
+  etc.). Port what is expressible, mark the benchmark `not-expressible`
+  where the missing feature is what the benchmark measures, and say exactly
+  what is missing in the note.
+- **Streams**: `JACC.create_stream()`, `stream = s` in launches,
+  `JACC.synchronize(stream = s)`. A cross-stream event dependency becomes a
+  host synchronize. `copyto!` ignores JACC streams (default stream,
+  synchronous): synchronize the stream that wrote a buffer before copying
+  it. `elapsed_ns`/`JACC.synchronize()` wait for the default stream only: a
+  timed region with launches on created streams synchronizes each.
+- **Collaborative CPU-GPU benchmarks** (Chai: pad, sc, ...) chain blocks
+  with spinning global flags, which is not portable. Run the host part
+  serially in task order and the device part out of place (gather, or an
+  ordered tile-mask scan) from the per-rep host-to-device copy; note it.
 - **Grid-stride loops** in the CUDA kernel become one work item per element
   (the port can then beat an oversized CUDA grid; that is fine).
+- **GEMM** (cuBLAS/oneMKL): a JACC kernel without shared memory, 8x8 register
+  block per item, float4 loads of B and float2 loads of A along k, a warp
+  covering 8 column x 4 row blocks; expect about 50% of cuBLAS (mace).
+- **Julia pitfalls.**
+  - `JACC.zeros(T, n)` needs `zero(T)`: for tuple element types (half2) use
+    `reinterpret(T, JACC.zeros(UInt8, n * sizeof(T)))`.
+  - `parallel_for` with `range = 0` throws: guard launches whose size can be
+    zero.
+  - `String(bytes)` takes over the byte vector (leaves it empty).
+  - A user constructor with the default constructor's signature replaces it
+    (calling it inside recurses): use an inner constructor with `new`.
+  - `reinterpret(T, a)` makes a new wrapper each call: never test buffer
+    identity with `===` against it; track ping-pong swaps with a flag.
+  - `copyto!(dev, off, reinterpret(...), off, n)` falls back to scalar
+    indexing; `collect` the reinterpreted host array first.
+  - A variable captured by a closure and reassigned becomes a `Core.Box`.
+    Inside a kernel (`ntuple(...) do`, comprehensions) it fails to compile:
+    use a differently named local or a helper function. In a timed closure
+    (`a, b = b, a` inside `elapsed_ns() do`) every launch dispatches
+    dynamically (~100 us, laplace3d): swap locals declared inside the
+    closure.
 - **Timing.** Run each kernel once before timing (JIT warm-up), launch with
   `sync = false` inside the timed loop and time with `elapsed_ns(() -> ...)`,
   which synchronizes before and after.
@@ -233,119 +260,136 @@ If you were given a batch and told other agents work at the same time:
     starts and say so in the note.
   - If the original's timed loop includes the first (cold) launch, still
     warm up untimed (JIT compilation would dominate) and say so in the note.
-- **Launch form:** `JACC.parallel_for(range = n, f = kernel, args = (...), sync = false)`;
-  the kernel is `kernel(i, args...)` with a 1-based `i`.
 
 ## Performance notes (RTX 3060, JACC 1.5.1)
 
 Time-box tuning: when a port is > 2x, try the notes below and at most about
 three experiments, then record the ratio and the suspected cause.
 
-- Use a 1D `range` and compute indices with `Int32` (`divrem((i - 1) % Int32, W)`).
-  `Int` (64-bit) division and JACC's N-D ranges (`range = (W, H)`) cost ~1.4-2x
-  on index-heavy kernels.
-- Float32 code: write `1.0f0`, not `1.0`, and keep constants Float32.
-- nvcc contracts `a * b + c` into FMA by default; Julia does not. In kernels
-  write `muladd(a, b, c)` where the original has such expressions (it matters
-  for FP64-bound kernels: goulash went from 1.55x to 1.0x). Keep the CPU
-  reference as written in the original. **Exception:** if the check demands
-  exact equality, do not use `muladd`; share the arithmetic between the
-  kernel and the reference so both round the same way.
+**Measuring.** The GPU switches clock states (about 2x on this machine),
+and with several porters on it the checker's ratio swings 2-3x. Before
+calling a port slow, rerun the checker, or compare kernel times only:
+`nsys profile --trace=cuda --force-overwrite=true -o <scratch>/x <cmd>`
+then `nsys stats -r cuda_gpu_kern_sum --force-export=true
+<scratch>/x.nsys-rep` for both binaries (`--force-export` belongs to
+`nsys stats`, `--force-overwrite` to `nsys profile`). To inspect generated
+code, in a scratch script (not in `main.jl`) add `using CUDA` and wrap a
+launch in `CUDA.@device_code_ptx` (or `@device_code_llvm`), or dump all
+kernels with `CUDA.@device_code dir="..." main(ARGS)`. `.local` in the PTX
+means spills to local memory; `call` means a helper was not inlined.
+
+### Launch configuration
+
 - **Always pass `shmem_size = 0`** (unless the kernel uses `JACC.shared`).
-  JACC 1.5.1 launches every CUDA kernel with the maximum dynamic shared
-  memory per block (48 KB here) otherwise, which caps the blocks per SM and
-  shrinks L1. cbsfil (16-thread blocks): 4.8x -> 0.85x; matrix-rotate: 1.75x
-  -> 1.02x; perplexity: 2.4x -> 1.36x.
+  JACC 1.5.1's default (`shmem_size = -1`) launches every CUDA kernel with
+  the maximum dynamic shared memory per block (48 KB here), which caps the
+  blocks per SM and shrinks L1. cbsfil (16-thread blocks): 4.8x -> 0.85x;
+  matrix-rotate: 1.75x -> 1.02x; perplexity: 2.4x -> 1.36x.
 - Few, long-running work items (e.g. `n/2` items each looping over a row):
-  JACC's default block is the maximum threads per block, which can leave most
-  SMs idle. Pass the original's block size:
-  `JACC.parallel_for(...; threads = 256, shmem_size = 0)`.
-- Kernels that reuse data through cache in 2D tiles (GEMM-like loops): map
-  the 1D index so that each run of 256 consecutive work items covers the
-  original block's 2D tile; row-by-row items were 1.7x slower in minkowski.
-- nvcc keeps values read through `__restrict__` pointers in registers across
-  loop iterations; Julia cannot rule out aliasing. Load into locals once and
-  store at the end (adam: 1.61x -> 1.02x).
-- nvcc's read-only cache loads (`ld.global.nc`) for `const __restrict__`
-  inputs cannot be expressed; expect up to ~1.2x on uncoalesced loops.
-- Int32 `÷`, `%`, `divrem` check for zero and overflow; in a hot kernel that
-  cost 1.35x (mask). Where the divisor is known nonzero, use
-  `Core.Intrinsics.sdiv_int`/`srem_int` (`udiv_int`/`urem_int` unsigned),
-  which have C semantics.
-- A loop that indexes a tuple with the loop variable (`for k in 1:9 ... t[k]`)
-  or an `ntuple(...) do` block with side effects can spill to local memory
-  (epistasis 1.5x, pointwise 8x); unroll it with `Base.Cartesian.@nexprs`.
-- Per-thread C arrays of KB size (fsm's `state[]`): global scratch
-  interleaved by work item, in batches of blocks if it does not fit.
-- Per-thread C arrays (`float L[80]`): `@nexprs` scalars when small and
-  fixed; else a global scratch array interleaved by work item (libor).
+  JACC's default block is the maximum threads per block, which can leave
+  most SMs idle. Pass the original's block size
+  (`threads = 256, shmem_size = 0`) and make sure it also gives the
+  original block count, or the items pack onto a few SMs (asta 2.3x).
 - Launch overhead: `JACC.parallel_for` (JACC 1.5.1) is not specialized on
   `f` or the arguments, so each launch dispatches dynamically and allocates:
   3.5-6.3 us per launch vs 1.9 us in CUDA C (CUDA.jl itself matches CUDA C).
   Launch-bound benchmarks (overlay, bspline-vgh, pointwise) are 1.3-2.2x
   slower for this reason; keep the original's argument layout (do not pack
   arguments into a tuple to work around it) and cite this in the note.
-- Do not unroll loops by hand just to match nvcc's PTX: it made perplexity
-  slower. The exception is a short fixed-trip loop over constants, which nvcc
-  unrolls and constant-folds (inversek2j: 28x until written out); use a
-  `Val`/`ntuple` or write it out.
-- A load-latency-bound inner loop with a constant trip count can gain from a
-  4x `@nexprs` unroll (meanshift 1.8x); measure kernel time before keeping it.
-- With several independent dependency chains per work item, put the stores
-  after all the chains (no branches in between) so the compiler can
-  interleave them (binomial 1.6x).
-- `copyto!(dev, off, reinterpret(...), off, n)` falls back to scalar
-  indexing; `collect` the reinterpreted host array first.
-- Small helpers that return large tuples must be `@inline` too, or the
-  tuples go to local memory (clink).
-- To inspect generated code, in a scratch script (not in `main.jl`) add
-  `using CUDA` and wrap a launch in `CUDA.@device_code_ptx` (or
-  `@device_code_llvm`); `.local` in the PTX means spills to local memory.
-- CUDA vector loads (`float4`, `int4`): `reinterpret(NTuple{4, VecElement{Float32}}, view(a, 1:4 * (n ÷ 4)))`
-  gives vectorized loads with JACC/CUDA.jl; keep the original's tail loop.
+
+### Indexing and arithmetic
+
+- Use a 1D `range` and compute indices with `Int32`
+  (`divrem((i - 1) % Int32, W)`). `Int` (64-bit) division and JACC's N-D
+  ranges (`range = (W, H)`) cost ~1.4-2x on index-heavy kernels.
+- Int32 `÷`, `%`, `divrem` check for zero and overflow; in a hot kernel that
+  cost 1.35x (mask). Where the divisor is known nonzero, use
+  `Core.Intrinsics.sdiv_int`/`srem_int` (`udiv_int`/`urem_int` unsigned),
+  which have C semantics.
+- An Int64 accumulator in a loop with an Int32 counter can make LLVM widen
+  the counter (64-bit `mul.hi` for `%`/`÷` by constants, 2x slower):
+  accumulate Int32 partials in chunks, or check the PTX.
+- nvcc contracts `a * b + c` into FMA by default; Julia does not. In kernels
+  write `muladd(a, b, c)` where the original has such expressions (it matters
+  for FP64-bound kernels: goulash went from 1.55x to 1.0x). Keep the CPU
+  reference as written in the original. **Exception:** if the check demands
+  exact equality, do not use `muladd`; share the arithmetic between the
+  kernel and the reference so both round the same way. To match nvcc's
+  contraction bit for bit, read the order from `cuobjdump -sass` (it does
+  not always contract left to right).
+- `@fastmath` is lexical: it does not reach into a helper shared with the
+  reference. Pass the fast function (`Base.FastMath.exp_fast`) as an
+  argument to the shared helper instead.
+
+### Registers, inlining and unrolling
+
 - Mark kernel functions `@inline`, large ones too: a non-inlined kernel body
-  is compiled as a real call with its arguments in local memory (extend2,
-  also `JACC.shared`, which is not inlined in JACC 1.5.1).
+  is compiled as a real call with its arguments in local memory (extend2).
+  Small helpers that return large tuples must be `@inline` too (clink).
+- Prefer `Base.Cartesian.@nexprs`/`@ntuple` over `ntuple(Val(N)) do`
+  blocks, recursive `Val` helpers, and loops that index a tuple with the
+  loop variable (`for k in 1:9 ... t[k]`): those can stay real calls or
+  spill to local memory (dct8x8 3.2x, f16sp 3x, epistasis 1.5x, pointwise
+  8x). Write fixed reduction trees out level by level with `@nexprs`.
+  `@nexprs` subscripts must be arithmetic (`v_{j+1}`, not
+  `v_{max(j-1,1)}`); pad with extra scalars (`v_0`, `v_{W+1}`) instead.
+- Do not unroll loops by hand just to match nvcc's PTX: it made perplexity
+  slower. Exceptions: a short fixed-trip loop over constants, which nvcc
+  unrolls and constant-folds (inversek2j: 28x until written out with
+  constant indices), and a load-latency-bound inner loop with a constant
+  trip count, which can gain from a 4x `@nexprs` unroll (meanshift 1.8x;
+  measure kernel time before keeping it).
 - Writing a tuple element at a run-time index rebuilds the whole tuple
   (bonds: 1.48x); compute the values first and build the tuple once. Global
   `const` tuples as lookup tables are fine. NamedTuples of arrays work as
   kernel arguments (C structs of pointers).
+- Per-thread C arrays: `@nexprs` scalars when small and fixed (`float L[80]`
+  is not); otherwise a global scratch array interleaved by work item
+  (libor), in batches of blocks if it does not fit (fsm's KB-size
+  `state[]`).
+- With several independent dependency chains per work item, put the stores
+  after all the chains (no branches in between) so the compiler can
+  interleave them (binomial 1.6x). An item that does the work of several
+  CUDA threads should interleave their loads in one loop, not run them one
+  after another (f16sp 1.3x).
+
+### Memory access
+
+- nvcc keeps values read through `__restrict__` pointers in registers across
+  loop iterations; Julia cannot rule out aliasing. Load into locals once and
+  store at the end (adam: 1.61x -> 1.02x).
+- nvcc's read-only cache loads (`ld.global.nc`) for `const __restrict__`
+  inputs cannot be expressed; expect up to ~1.2x on uncoalesced loops.
+- CUDA vector loads (`float4`, `int4`):
+  `reinterpret(NTuple{4, VecElement{Float32}}, view(a, 1:4 * (n ÷ 4)))`
+  gives vectorized loads with JACC/CUDA.jl; keep the original's tail loop.
 - Arrays of a small isbits struct give one wide load per element; separate
   interleaved arrays gave two narrow loads and were 2x slower (extend2).
-- Do not reassign variables captured by a timed closure (`a, b = b, a`
-  inside `elapsed_ns() do`): they become boxed and every launch dispatches
-  dynamically (~100 us, laplace3d). Swap locals declared inside the closure.
-- `@fastmath` is lexical: it does not reach into a helper shared with the
-  reference. Pass the fast function (`Base.FastMath.exp_fast`) as an
-  argument to the shared helper instead.
+- Kernels that reuse data through cache in 2D tiles (GEMM-like loops): map
+  the 1D index so that each run of 256 consecutive work items covers the
+  original block's 2D tile; row-by-row items were 1.7x slower in minkowski.
 - Originals whose threads march along z through a shared tile (laplace3d,
   fdtd3d): one work item per (x, y, chunk of 8-16 planes), z neighbours in
   registers, in-plane neighbours from global memory. This matched or beat
   CUDA.
-- `ntuple(Val(N)) do ... end` closures capturing arrays can compile to real
-  calls with arguments in local memory (dct8x8 3.2x); prefer `@nexprs` /
-  `@ntuple`, and look for `call` in the PTX.
-- `reinterpret(T, a)` makes a new wrapper each call: never test buffer
-  identity with `===` against it; track ping-pong swaps with a flag.
-- With few work items, `threads=` must also give the original block count
-  (not only its size), or the items pack onto a few SMs (asta 2.3x).
-- An Int64 accumulator in a loop with an Int32 counter can make LLVM widen
-  the counter (64-bit `mul.hi` for `%`/`÷` by constants, 2x slower):
-  accumulate Int32 partials in chunks, or check the PTX.
-- To match nvcc's FMA contraction bit for bit, read the order from
-  `cuobjdump -sass` (it does not always contract left to right).
-- Recursive `Val` helpers can stay real calls even with `@inline` (f16sp
-  3x); write fixed reduction trees out level by level with `@nexprs`.
-- An item that does the work of several CUDA threads should interleave their
-  loads in one loop, not run them one after another (f16sp 1.3x).
 - Cooperative tree/level algorithms (PCR, CR): fuse k levels per launch in
   registers, recomputing the neighbour cone with a `Val`-recursive helper;
   cost grows as 3^k, k = 2 was best (tridiagonal).
-- `@nexprs` subscripts must be arithmetic (`v_{j+1}`, not `v_{max(j-1,1)}`);
-  pad with extra scalars (`v_0`, `v_{W+1}`) instead.
 
 ## Atomics, reductions and shared memory (tier B)
 
+- **Shared memory.** Block shared memory + `__syncthreads` tiling and warp
+  shuffles: keep `main.jl` portable and restructure without block
+  cooperation: partial results per work item + `JACC.@atomic` (stddev),
+  extra launches with small global scratch arrays (softmax impl 1), or
+  temporal blocking in registers across K steps per launch. Read from
+  global memory and keep consecutive work items on consecutive addresses
+  (coalescing). Avoid `JACC.shared`: it is not inlined in JACC 1.5.1 and was
+  up to ~7x slower than the portable code even with `shmem_size` set; if
+  you use it, record the gap in the note.
+- `__shared__` arrays that are only private per-thread scratch are not
+  really tier B: keep them in registers (`@nexprs` scalars, or bit-packed
+  bins in a `UInt128`).
 - `JACC.@atomic` is Atomix's `@atomic`. `a[i] += x` returns the **new**
   value. The 3-argument form `JACC.@atomic a[i] f x` accepts any op and
   returns `old => new`: use it for fetch-old and for compare-and-swap (a
@@ -357,43 +401,22 @@ three experiments, then record the ratio and the suspected cause.
   relaxed, so port them as `JACC.@atomic :monotonic ...` (seq_cst cost 2.5x
   in asmooth). Atomics need a whole array element (interleave struct fields
   into a flat array).
-- nvcc merges same-address `atomicAdd`s within a warp into one; Julia does
-  not, so 32 consecutive items adding to one address serialise. Arrange the
-  work so consecutive items add to different addresses (all-pairs-distance:
-  5x -> 0.83x), or reduce in registers first and add once.
-- Stream compaction (count, reserve, write): give each item a 32-element
-  tile bit mask and place it with `count_ones` of the earlier bits; per-item
-  chunks with scattered writes were 7x slower (filter).
-- A serial replay of a block's min/argmin tree (strict `<`, pairs
-  (i, i+d), d halving) breaks ties by bit-reversed index, not lowest index;
-  visit items in bit-reversed order to match (dxtc2).
-- If a check is a tolerance against a serial CPU sum and sits near its
-  limit (ccsd-trpdrv), make the GPU reduction at least as accurate as the
-  original's (several atomic bins rather than one accumulator).
+- A CUDA CAS loop that applies a function: give that function as the op of
+  the 3-argument `@atomic` (Atomix runs the CAS-retry loop itself); a
+  CompareSwap op inside an explicit loop nests two loops (atomicCAS 2.3x).
 - Float atomic max: read first and skip when not larger (as CUDA codes do),
   then `@atomic max`. Native and fastest: Int32 atomic min/max on the
   order-preserving key `b >= 0 ? b : b ⊻ typemax(Int32)` of the bit pattern
   `b` (any sign).
-- A CUDA CAS loop that applies a function: give that function as the op of
-  the 3-argument `@atomic` (Atomix runs the CAS-retry loop itself); a
-  CompareSwap op inside an explicit loop nests two loops (atomicCAS 2.3x).
-- Spin-waits between work items (persistent-thread kernels, "wait until the
-  producer is done"): take the work index from an atomic ticket counter in
-  dependency order, so no dispatch order can deadlock (bh).
-- Warp aggregation (`__match_any_sync` + leader + `popc`): each item can
-  evaluate its warp's 32 addresses, but that is compute-bound when an address
-  costs a division; when the address is an affine/modular function of the
-  lane, leader and count have closed forms (atomicAggregate). Say which.
-- Expected values the original computes in C `int` may overflow: compute
-  them in wrapping `Int32` like the device counter.
-- Shuffle reductions turned into per-item atomics on sparse data (cutoffs):
-  skip the atomic when nothing was accumulated (nbnxm 1.95x -> 0.9x).
+- nvcc merges same-address `atomicAdd`s within a warp into one; Julia does
+  not, so 32 consecutive items adding to one address serialise. Arrange the
+  work so consecutive items add to different addresses (all-pairs-distance:
+  5x -> 0.83x), or reduce in registers first and add once.
 - Grid-split atomic kernels turned into one item per output: few outputs
   with long sums are slow (mnist 105 vs 17 us); sum chunks in registers and
   add atomically, consecutive items on different addresses.
-- Warp votes (`__all_sync`/`__any_sync`) that steer a traversal: each item
-  evaluates the vote over its warp's 32 inputs, keeping traversals converged
-  and results identical (a per-item test diverged, 4x).
+- Shuffle reductions turned into per-item atomics on sparse data (cutoffs):
+  skip the atomic when nothing was accumulated (nbnxm 1.95x -> 0.9x).
 - Float16 atomic add serialises badly under contention (100x); accumulate in
   Float32 where the original's result allows it, and note it.
 - `JACC.parallel_reduce` allocates, synchronises and copies to the host
@@ -402,32 +425,24 @@ three experiments, then record the ratio and the suspected cause.
   (atomic counter) finalises, or partials to scratch plus a second launch.
   The summation order changes, so this is only allowed when the check is a
   tolerance.
-- `__shared__` arrays that are only private per-thread scratch are not
-  really tier B: keep them in registers (`@nexprs` scalars, or bit-packed
-  bins in a `UInt128`).
-- Cooperative tiling (`__shared__` + `__syncthreads` across threads):
-  `main.jl` stays portable. Restructure without block cooperation (one
-  launch per level/step with global scratch; temporal blocking in registers
-  across K steps per launch). `JACC.shared` is not inlined in JACC 1.5.1 and
-  is often slower than the portable code; record the gap in the note.
-
-- Closures inside kernels (`ntuple(...) do`, comprehensions) that capture a
-  variable which is reassigned elsewhere in the kernel become `Core.Box` and
-  fail to compile; use a differently named local or a helper function.
-- The GPU switches clock states (about 2x on this machine), and with several
-  porters on it the checker's ratio swings 2-3x. Before calling a port slow,
-  rerun the checker, or compare kernel times only:
-  `nsys profile --trace=cuda --force-overwrite=true -o <scratch>/x <cmd>`
-  then `nsys stats -r cuda_gpu_kern_sum --force-export=true
-  <scratch>/x.nsys-rep` for both binaries (`--force-export` belongs to
-  `nsys stats`, `--force-overwrite` to `nsys profile`). All kernels' PTX:
-  `CUDA.@device_code dir="..." main(ARGS)` in a scratch copy.
-- Where the CUDA code uses fast intrinsics (`rsqrtf`, `__expf`, `--use_fast_math`),
-  use `@fastmath` on that expression only.
-- Avoid `JACC.shared`: by default JACC reserves the maximum shared memory per
-  block, and even with `shmem_size` set the kernel was ~7x slower. Read from
-  global memory instead.
-- Block shared memory + `__syncthreads` tiling and warp shuffles are not
-  expressible. Rewrite: partial results per work item + `JACC.@atomic`
-  (stddev), or extra launches with small scratch arrays (softmax impl 1).
-  Keep consecutive work items on consecutive addresses (coalescing).
+- If a check is a tolerance against a serial CPU sum and sits near its
+  limit (ccsd-trpdrv), make the GPU reduction at least as accurate as the
+  original's (several atomic bins rather than one accumulator).
+- Expected values the original computes in C `int` may overflow: compute
+  them in wrapping `Int32` like the device counter.
+- Stream compaction (count, reserve, write): give each item a 32-element
+  tile bit mask and place it with `count_ones` of the earlier bits; per-item
+  chunks with scattered writes were 7x slower (filter).
+- A serial replay of a block's min/argmin tree (strict `<`, pairs
+  (i, i+d), d halving) breaks ties by bit-reversed index, not lowest index;
+  visit items in bit-reversed order to match (dxtc2).
+- Warp votes (`__all_sync`/`__any_sync`) that steer a traversal: each item
+  evaluates the vote over its warp's 32 inputs, keeping traversals converged
+  and results identical (a per-item test diverged, 4x).
+- Warp aggregation (`__match_any_sync` + leader + `popc`): each item can
+  evaluate its warp's 32 addresses, but that is compute-bound when an address
+  costs a division; when the address is an affine/modular function of the
+  lane, leader and count have closed forms (atomicAggregate). Say which.
+- Spin-waits between work items (persistent-thread kernels, "wait until the
+  producer is done"): take the work index from an atomic ticket counter in
+  dependency order, so no dispatch order can deadlock (bh).
