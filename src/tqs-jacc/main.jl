@@ -127,7 +127,7 @@ function main(args)
     T, Q, pool_size = p['i'], p['q'], p['s']
 
     h_pattern, h_task_pool = read_input(p)
-    h_task_queues = Vector{NTuple{2, Int32}}(undef, Q)
+    h_task_queues = h_task_pool[1:Q]  # real tasks, so the warm-up launch indexes in bounds
     h_data_pool = zeros(Int32, pool_size * T)
     h_data_queues = zeros(Int32, Q * T)
     h_consumed = zeros(Int32, 1)
