@@ -535,7 +535,7 @@ thomas,A,yes,,omp,no,verified,1.00,"no verdict; max error equals CUDA (7.721336e
 threadcpy,A,yes,,omp,no,verified,1.00,"vector copies via reinterpret(NTuple{V,VecElement{T}}) on padded buffers, 256 threads and original block count; CRand(19937) inputs"
 threadfence,B,no,atomic shared,omp,no,todo,,
 tissue,A,yes,,omp,yes,verified,1.07,follows -cuda (tolerance 1e-2; -omp 1e-1); keeps the original unsynchronised accumulation
-tonemapping,A,no,,omp,no,todo,,
+tonemapping,A,yes,,omp,no,verified,1.21,"256 items per 16x16 block; luminance helper top-level @inline (as a closure it was a real call, 2.3x); reference uses double log/pow with NaN helpers; the original check sums signed errors (can cancel), ported as is; scratch run max abs difference 4.8e-7; kernel time alone 41.1 vs 42.6 us"
 topk,D,no,atomic hw lib shared,cuda,no,todo,,
 tpacf,C,no,hw shared,cuda,no,todo,,
 tqs,B,yes,atomic shared,omp,yes,verified,1.01,"block task queue becomes (task, lane) units with :monotonic atomics; the original prints Test Passed unconditionally (ported as is)"
