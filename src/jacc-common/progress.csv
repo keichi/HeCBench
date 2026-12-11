@@ -389,7 +389,7 @@ permute,A,yes,,omp,yes,verified,1.16,"no verdict, like the original; all six blo
 perplexity,A,yes,,omp,yes,verified,1.35,@fastmath for __expf/__fdividef/__logf; threads=256. Remaining gap likely nvcc read-only (ld.global.nc) loads
 phmm,B,no,shared,omp,no,todo,,
 pingpong,D,no,hw lib,cuda,no,todo,,
-pitch,A,no,,cuda,no,todo,,
+pitch,A,yes,,cuda,no,verified,0.84,"no verdict; JACC has no cudaMallocPitch/cudaMalloc3D: padded plain allocation with the pitch fixed at the 512 bytes both calls return on this RTX 3060 (shortcut comment); sigmoid reaches every element, padding untouched (scratch check); 256 items per CUDA block tile; CUDA's idle z-padding threads dropped; smallest sizes launch-bound; regex sums pitched and simple values"
 pnpoly,A,yes,,omp,no,verified,1.07,"checksum 3904695 as CUDA (check compares GPU kernels only); pnpoly_opt launches only blocks with work; vertex loop 4x @nexprs, previous vertex in registers, branchless select (1.5x otherwise); host sinf/cosf via libm.so.6 (bare ccall(:sinf) returns its argument)"
 pns,B,yes,shared,omp,yes,verified,0.58,no verdict; each __syncthreads phase is its own launch; MT state in global scratch; racy byte updates kept non-atomic as in CUDA
 pointerchase,A,yes,,cuda,no,verified,1.19,"JACC has no device pointers: nodes hold the 0-based index of the next node (same 8-byte nodes, stride, 2 MiB buffer), adding an address calculation per hop; CUDA uses generic LD.E, the port LDG.E; SM count fixed at 28 (RTX 3060) unless SM_COUNT is set; initBuffer one copy instead of one per node (untimed); CUDA itself swings 106-257 ns with GPU load"
