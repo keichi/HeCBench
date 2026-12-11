@@ -143,9 +143,10 @@ If you were given a batch and told other agents work at the same time:
   - Julia's Float32 `exp`/`log` are not glibc's `expf`/`logf` (last-bit
     differences): where host values feed a checksum or an exact check, call
     libm by library: `ccall((:expf, "libm.so.6"), Float32, (Float32,), x)`.
-    A bare `ccall(:sinf, ...)` binds to another symbol in the process that
-    returns its argument unchanged (fft, pnpoly had wrong inputs and still
-    passed).
+    Never use a bare `ccall(:name, ...)` for libm/libc: Julia 1.8-1.13
+    codegen first tries `"i" * name` in libjulia-internal's dependency tree,
+    so `sinf` calls libc's `isinf` (returns the argument unchanged) and
+    `logb*` calls `ilogb*` (fft, pnpoly had wrong inputs and still passed).
   - Base has no `erf`: in kernels copy `erf_f32` from `src/geglu-jacc`
     (within 1 ulp of glibc `erff`); host references `ccall` `erff`/`erf`.
   - Shifts by a run-time count: Julia checks the range (C does not); mask
