@@ -293,7 +293,7 @@ lrn,A,yes,,omp,no,verified,-,"hard-coded sizes need ~18.4 GB (12 GB GPU): CUDA's
 lsqt,B,no,shared,omp,no,todo,,
 lud,B,no,shared,omp,no,todo,,
 ludb,D,no,lib,cuda,no,todo,,
-lulesh,A,no,,omp,no,todo,,
+lulesh,A,yes,,omp,no,verified,0.85,"follows -cuda (same structure as -omp); no verdict: at -i 100 -s 128 final origin energy 1.027350e+08 equals CUDA, symmetry diffs at rounding level; at -s 32 -i 10 all printed values equal; -s 16 to completion: 434 iterations and equal energy; time constraints on the host after copying vdov/arealg/ss back each cycle, as the original; whole-program clock after an untimed 4^3 2-cycle warm-up (CUDA's includes context creation); -DVERIFY checks behind VERIFY=yes (passed at -s 16); gamma table a const tuple; glibc cbrt; sqrt_llvm"
 lut-gemm,D,no,atomic lib shared,cuda,no,todo,,
 lzss,D,no,lib shared,cuda,no,todo,,
 mace,D,yes,atomic lib shared,omp,yes,verified,1.51,"cublasSgemm replaced by a JACC GEMM (8x8 register blocks, no shared memory), about 50% of cuBLAS: GEMMs 19 vs 10.4 ms, other kernels within a few percent; nlist block cooperation as serial top-20 insertion per atom (hashes identical to CUDA). Reference shares search_atom!, insert_candidate!, better with the kernel (the fixture topology check stays independent). Data via dvc"
