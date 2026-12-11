@@ -111,7 +111,8 @@ If you were given a batch and told other agents work at the same time:
 - Before reporting, make sure none of your background commands is still
   running. Never leave a `tail -f` running, and never wait with
   `pgrep -f '<pattern>'`: it matches its own command line and loops forever.
-  Wait on the PID or on a line in the log instead.
+  Wait on the PID (`timeout N tail --pid=PID -f /dev/null`) or on a line
+  in the log instead.
 - The GPU is shared, so your timings are noisy: use them only to spot gross
   slowdowns (> 2x). The final ratio is measured later, one at a time.
 - Finish with one line per benchmark:
@@ -142,6 +143,8 @@ If you were given a batch and told other agents work at the same time:
   - C's argument order is unspecified: gcc evaluates `f(rand(), rand())`
     right to left, and nvcc does too in `make_float4(...)` and `T(a, b, c)`
     constructor calls; brace-init is left to right.
+  - C `qsort` is not stable: where sort keys can tie, the order may differ
+    from Julia's `sort!`; check that the keys are distinct (xsbench).
   - `rand()` in static/global constructors runs before `main`'s `srand`
     (seed 1).
   - `drand48`/`srand48`: call libc with `ccall`.
@@ -187,7 +190,9 @@ If you were given a batch and told other agents work at the same time:
 - **Same output.** Keep the timing line text and units identical so the regex
   in `subset.json` matches. Keep printf formats (`@printf`); `std::cout` of a
   float prints like `%g`. Keep the original's verdict words (`SUCCESS`,
-  `Success`/`Fail(ure)`; the checker reads them as PASS/FAIL). Keep the
+  `Success`/`Fail(ure)`, `All tests passed`; the checker reads them as
+  PASS/FAIL; lowercase `pass`/`fail` (crc64) and `Valid` show as `-`, say
+  so in the note). Keep the
   original's output files (iso2dfd's snapshots) unless they are huge. A
   device-name line can print the JACC backend name instead (JACC exposes no
   device name); say so in the note.
@@ -229,7 +234,8 @@ If you were given a batch and told other agents work at the same time:
   runs cleanly and its output lines match the original's (timing-only
   microbenchmarks such as dispatch, memcpy).
 - **Checks that cannot fail** (NaN compares, a verdict printed
-  unconditionally, e.g. chemv, tqs, entropy): port them as they are, check
+  unconditionally, e.g. chemv, tqs, entropy; comparisons where most values
+  are Inf on both sides, multimaterial): port them as they are, check
   the port another way in a scratch script (e.g. one repetition, a correct
   reference), and say so in the note. The same holds for checks that
   compare two device kernels with each other (pnpoly, interleave): they
