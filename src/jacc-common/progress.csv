@@ -133,7 +133,7 @@ ddbp,A,no,,omp,no,todo,,
 debayer,C,no,hw shared,omp,no,todo,,
 degrid,A,yes,hw,omp,yes,verified,0.99,was C; double as in the build; warp shuffle becomes 32 lane partials in scratch plus a launch adding them in the shuffle tree order (tolerance 1e-7); qsort as a stable sort
 dense-embedding,A,yes,,omp,yes,verified,1.02,needs ~10 GB of GPU memory at 12288; one CUDA block per batch becomes block_size work items with threads=block_size
-depixel,A,no,,omp,no,todo,,
+depixel,A,yes,,omp,no,verified,0.98,"no verdict; checksum 11.909952 as CUDA and full outputs byte-identical at 1024x1024 and 512x1024 (FMA order of yuv.x read from SASS); case 64 fall-through, w/h-swapped bounds and 256-multiple assumption kept; bitCount as count_ones"
 deredundancy,B,no,shared,omp,no,todo,,
 determinant,D,no,lib,cuda,no,todo,,
 diamond,A,yes,,omp,no,verified,0.65,"whole DIAMOND aligner: only query loading (FASTQ/FASTA, gzip via ccall into libz.so.1) with 6-frame blastx translation and the masking stage (the only kernel and check) are ported; alignment not ported (stderr says so, no .m8). Success with the same 40357080 sequences / 1331783640 letters as CUDA; check replicated with its weaknesses, and a scratch run on unmasked input matched the CPU tantale reference on every letter; UB (uninitialised matrix entries, ar_1[50] read, run-length overread) given defined equivalents; per-thread arrays in interleaved scratch, batches of 2^20; data from dvc pull src/diamond-sycl/data.tar.bz.dvc"
