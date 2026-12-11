@@ -238,7 +238,7 @@ hybridsort,B,yes,atomic shared,omp,yes,verified,0.70,shared histogram/bucket cou
 hypterm,A,no,,omp,no,todo,,
 idivide,B,no,atomic,omp,no,todo,,
 index-shuffle,C,no,atomic hw shared,omp,no,todo,,
-interleave,A,no,,omp,no,todo,,
+interleave,A,yes,,omp,no,verified,1.01,"assert-only check kept as @assert (CMake CUDA compiles asserts out); C memory layouts as flat UInt32 arrays; in-place kernels, dst restored after JIT warm-up; glibc rand seed 1 (no srand); scratch run confirmed dst == src*COUNT*repeat"
 interval,C,no,hw,omp,no,todo,,
 intrinsics-cast,A,no,,cuda,no,todo,,
 intrinsics-simd,A,no,,cuda,no,todo,,
