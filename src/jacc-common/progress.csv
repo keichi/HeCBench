@@ -263,7 +263,7 @@ knn,B,yes,shared,omp,yes,verified,0.53,distance tile from global memory; timed r
 kurtosis,D,no,lib,cuda,no,todo,,
 laghos-force,B,no,shared,cuda,no,todo,,
 lanczos,B,no,shared,omp,no,todo,,
-langevin,A,no,,omp,no,todo,,
+langevin,A,yes,,omp,no,verified,1.01,ported from -cuda; no verdict (error statistics only); @fastmath on k0/k1 (-use_fast_math); k1 statistic 10.964654 vs CUDA 10.953762 since nvcc's fast tanhf uses the approximate tanh instruction; k0/k2 match exactly; outputs zeroed (original leaves an n%256 tail unwritten)
 langford,B,no,atomic shared,omp,no,todo,,
 laplace,B,yes,lib,omp,yes,verified,1.12,was D; CUDA uses cub::DeviceReduce::Sum: 4096 strided partials summed on the host; writes temperature.dat like the original; the CUDA binary serial reference takes minutes
 laplace3d,B,yes,shared,omp,yes,verified,0.52,"shared 3-plane tile replaced by z-marching in registers, 8 planes per item, in-plane neighbours from global memory"
