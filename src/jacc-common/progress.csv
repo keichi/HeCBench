@@ -413,7 +413,7 @@ quantVLLM,D,no,lib shared,cuda,no,todo,,
 quicksort,B,no,atomic shared,omp,no,todo,,
 radixsort,B,no,shared,omp,no,todo,,
 radixsort2,D,no,lib,cuda,no,todo,,
-rainflow,A,no,,omp,no,todo,,
+rainflow,A,yes,,omp,no,verified,0.91,"check compares result lengths only, as the original; reference shares execute (Extrema + Execute) with the kernel since reference.h is the same code; result[eidx] and next history value kept in registers (__restrict__, 2.47x before); CUDA times its first launch"
 randomAccess,B,no,atomic,omp,no,todo,,
 rayleighBenardConvection,D,no,lib,cuda,no,todo,,
 reaction,B,no,shared,omp,no,todo,,
