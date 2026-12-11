@@ -38,7 +38,7 @@ def run(cmd, cwd, timeout):
 def verdict(out):
     if re.search(r"\b(FAIL(ED)?|Fail(ure|ed)?|Test failed)\b", out):
         return "FAIL"
-    return "PASS" if re.search(r"\b(PASS(ED)?|Passed|Test passed|SUCCESS|Success)\b", out) else "-"
+    return "PASS" if re.search(r"\b(PASS(ED)?|Passed|Test passed|All tests passed|SUCCESS|Success)\b", out) else "-"
 
 
 def extract(regex, out):
