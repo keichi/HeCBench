@@ -222,7 +222,7 @@ heartwall,B,no,shared,omp,no,todo,,
 heat,A,yes,,omp,yes,verified,1.02,"no verdict (L2 norm only); muladd as nvcc; ""GPU device:"" prints the JACC backend name"
 heat2d,A,yes,,omp,yes,verified,1.06,Int32 index math + 1D range; N-D range was 1.4x slower
 hellinger,A,yes,,omp,no,verified,1.09,"ported from -cuda; Makefile VERIFY check always on (PASS), CMake CUDA binary prints none; 1D index maps each 256 items to one 16x16 block; reference threaded over rows"
-henry,A,no,,omp,no,todo,,
+henry,A,yes,,omp,no,verified,0.97,"no verdict; Henry constant 2.506131e-04 as CUDA at 10 cycles; x^6 for pow, muladd where nvcc contracts; data from dvc pull src/henry-cuda/data.tar.gz.dvc; per-cycle elapsed_ns sum after an untimed JIT warm-up"
 heun,D,no,lib,cuda,no,todo,,
 hexciton,B,no,shared,omp,no,todo,,
 hisparse,C,no,atomic hw shared,omp,no,todo,,
