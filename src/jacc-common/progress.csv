@@ -432,7 +432,7 @@ rmsnorm,C,no,hw shared,omp,no,todo,,
 rmsnorm-quant,B,no,shared,cuda,no,todo,,
 rmsnorm-rope,C,no,hw,omp,no,todo,,
 rng-wallace,B,no,shared,omp,no,todo,,
-rodrigues,A,no,,omp,no,todo,,
+rodrigues,A,yes,,omp,no,verified,1.00,"no verdict; checked in a scratch script against a Float64 CPU rotation (9.4e-8); original matrix is transposed (rotates by -angle), kept; timed loop's first launch warmed up untimed on scratch copies"
 romberg,B,no,shared,omp,no,todo,,
 rotary,D,no,lib,omp,no,todo,,
 rowwiseMoments,D,no,hw lib shared,cuda,no,todo,,
