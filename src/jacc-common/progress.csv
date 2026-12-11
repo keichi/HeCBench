@@ -179,7 +179,7 @@ fluidSim,A,yes,,omp,no,verified,1.03,"CMake defines -DVERIFY: reference and veri
 fma,B,no,shared,cuda,no,todo,,
 fpc,B,yes,atomic shared,omp,yes,verified,0.78,per-block shared atomic: each item sums 32 strided values then one :monotonic global atomic; x86 shift mask replicated for the UB shift
 fpdc,B,no,shared,omp,no,todo,,
-fresnel,A,no,,omp,no,todo,,
+fresnel,A,yes,,omp,no,verified,1.08,"FP64 only (-use_fast_math irrelevant); term[36] of the asymptotic series as @nexprs scalars summed backwards in the same order (recomputing terms was 1.8x); reference shares all helpers; vs a scratch CUDA build: samples bit-identical, 80M-point checksum equal to 1.7e-13; CUDA times its cold first launch, port warms up"
 frna,B,no,shared,omp,no,todo,,
 fsm,B,yes,atomic shared,cuda,yes,verified,0.60,"__syncthreads phases become one launch per phase per generation; per-thread 32 KB state in interleaved global scratch, blocks in batches of 128; block atomicMax as per-block serial reductions (same tie rule)"
 fwt,B,yes,shared,omp,yes,verified,0.98,"shared radix-4 steps run from global memory, fused in pairs (radix-16 in registers): 7 passes like CUDA"
