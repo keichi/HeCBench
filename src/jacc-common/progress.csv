@@ -113,7 +113,7 @@ concat,A,yes,,omp,yes,verified,1.07,bitwise compare in place of memcmp
 concurrentKernels,A,yes,hw shared,cuda,yes,verified,0.70,"was B; one spin kernel per JACC stream (kernels overlap); JACC has no events (host sync per stream) and no device attributes (clock rate fixed at 1837000 kHz, env CLOCK_RATE_KHZ)"
 condor,C,no,hw,omp,no,todo,,
 contract,A,no,,omp,no,todo,,
-conversion,A,no,,omp,no,todo,,
+conversion,A,yes,,omp,no,verified,1.01,"no verdict; CUDA reads uninitialised cudaMalloc sources, port uses zeros; bf16 as UInt16 primitive; out-of-range saturation not reproduced (irrelevant for zero inputs)"
 convolution1D,B,no,shared,omp,no,todo,,
 convolution3D,A,yes,lib,omp,yes,verified,1.28,"was D; kernels s1-s3 ported, cuDNN s4 is behind CUDNN_CONV (off); launch-bound at these sizes; regex counts warm-up and main calls"
 convolutionDeformable,C,no,atomic hw,cuda,no,todo,,
