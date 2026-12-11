@@ -253,7 +253,7 @@ jenkins-hash,A,yes,,omp,yes,verified,0.96,"original reads 64 bytes from a 31-byt
 kalman,A,yes,,omp,no,verified,1.00,"8x8 matrices as NTuple{64} via @ntuple/@nexprs, muladd as nvcc; reference a separate plain-arithmetic port, threaded over series, NaN-returning log; 1e-3 check meaningful (|F_fc| ~5.7e5, max diff 3.7e-6)"
 kclique,B,no,atomic shared,cuda,no,todo,,
 kda,A,yes,hw shared,omp,yes,verified,0.72,"was C; follows -omp: one item per state column, 128 state registers via @nexprs, no warp shuffles; bf16 as in -cuda (UInt16, round to nearest even); @fastmath exp for __expf"
-keccaktreehash,A,no,,omp,no,todo,,
+keccaktreehash,A,yes,,omp,no,verified,1.02,"Keccak-f round on a 25-lane tuple shared by kernel and reference (Rho-Pi tables from KeccakF.cu), reference threaded over blocks; timed region includes the 128 MB copy, kernel, copy back and host Keccak_top as CUDA; final state equals CUDA's; kernel 5.2 vs 9.7 ms in nsys, the copy dominates"
 keogh,B,no,shared,omp,no,todo,,
 kernelLaunch,A,yes,,omp,no,verified,2.94,"no verdict; launch-bound: arg structs as NTuple{N,Int8}, null out as nothing; small/medium 4.3 vs 1.9 us, 4 KB arg 8.75 vs 2.2 us (CUDA.jl @cuda ~4.3 us, rest is JACC's launch path). Not tuned"
 kiss,A,no,,cuda,no,todo,,
