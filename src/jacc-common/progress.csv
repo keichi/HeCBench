@@ -9,7 +9,7 @@ addBiasResidualLayerNorm,C,no,hw shared,omp,no,todo,,
 adjacent,D,no,lib shared,omp,no,todo,,
 adv,B,yes,shared,omp,yes,verified,0.74,shared sweeps become 4 launches with global scratch; args 7 15 8000 100 (subset args 16 16 16 make CUDA fail too); drand48 via ccall
 aes,B,no,shared,omp,no,todo,,
-affine,A,no,,omp,no,todo,,
+affine,A,yes,,omp,no,verified,1.11,"no verdict; max output error 1 and result.raw byte-identical to CUDA; reference shares affine_pixel; literal-only coefficients precomputed as a const (nvcc folds them; 2x otherwise); 1D index mapped to 16x16 tiles; ~4 us launches, JACC launch overhead"
 aidw,B,yes,shared,omp,yes,verified,1.44,"tiled kernel runs the untiled code (points read from global, same sum order); @fastmath as -use_fast_math; gap is the shared tile. Reference shares half_alpha with the kernel"
 aligned-types,A,no,,omp,no,todo,,
 all-pairs-distance,B,yes,atomic lib shared,omp,yes,verified,0.82,"was D; CUDA k1/k2/k3 (atomics, shared tree, cub): 8 segments per pair, consecutive items on different pairs, 16-byte loads, one atomic per item (same-address atomics were 5x); exact check; regex from -cuda (overrides.json)"
