@@ -125,7 +125,7 @@ cross,A,yes,,omp,yes,verified,1.00,"local uniform_real<double> clone (two minstd
 crossEntropy,A,yes,,cuda,yes,verified,1.00,was B; FP16/FP32/FP64; hexp as Float16(@fastmath exp(Float32)); error count carried across types as in the original
 crs,B,yes,shared,omp,yes,verified,0.79,"no check in the original (encoded bytes identical to CUDA with -DDUMP); one kernel with m, w as arguments instead of 20 specializations"
 d2q9-bgk,B,no,shared,omp,no,todo,,
-d3q19-bgk,A,no,,cuda,no,todo,,
+d3q19-bgk,A,yes,,cuda,no,verified,0.98,"throughput regex (MLUPS, 1.02x CUDA's); from -cuda; built-in regression check (N=102 only) ported, prints OK, energy lines equal CUDA's at N=102 and 128; never-cleared boundary_values/boundary_dirs zeroed; per-thread finl/feq in registers; threads=64"
 damage,B,yes,lib shared,omp,yes,verified,0.51,"was D; CUDA reduces 256 entries per block (shared tree / cub): 16-32 items per group with atomic counts, then a damage launch; the original reads past nlist when n % 256 != 0, padded with zeros here"
 daphne,B,no,atomic shared,cuda,no,todo,,
 dct8x8,B,yes,shared,omp,yes,verified,1.00,"one item per 8x8 block in registers with 16-byte vector loads; nsys kernel time equal to CUDA. Reference shares DCT8, IDCT8 with the kernel"
