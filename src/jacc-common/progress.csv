@@ -207,7 +207,7 @@ graphB+,C,no,atomic hw,cuda,no,todo,,
 graphExecution,C,no,hw shared,cuda,no,todo,,
 grep,B,no,shared,omp,no,todo,,
 groupnorm,C,no,atomic hw shared,omp,no,todo,,
-grrt,A,no,,omp,no,todo,,
+grrt,A,yes,,omp,no,verified,1.00,"no verdict; output files compared with CUDA's: task1 95% of rows identical, 3 pixels differ (a ray hits the disk in one build only); task2 within 1.5%, 44 pixels > 1e-3 relative, totals equal to 6 digits; FMA contraction not mirrored (FP64, -use_fast_math irrelevant); 231 launches of 100x50 tiles (threads=100); sqrt via sqrt_llvm (sqrt throws in kernels)"
 gru,A,no,,cuda,no,todo,,
 gru2,C,no,hw,omp,no,todo,,
 gsplat3d,D,no,atomic hw lib shared,cuda,no,todo,,
