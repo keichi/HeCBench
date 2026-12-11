@@ -559,7 +559,7 @@ voxelization,B,no,atomic,cuda,no,todo,,
 warpexchange,D,no,hw lib shared,cuda,no,todo,,
 warpsort,C,no,hw,cuda,no,todo,,
 wedford,C,no,hw shared,omp,no,todo,,
-wenofv,A,no,,omp,no,todo,,
+wenofv,A,yes,,omp,no,verified,0.93,max rel error 0 as CUDA; the CUDA build has -fmad=false but device Julia contracts a*b+c to FMA (83 elements failed): nc() blocks fusion with an integer OR of a run-time zero; reference runs the same functions as the kernels (the original shares kernels.h); WENO polynomials generated from kernels.h; acoustic/advect x/y/z as one function by stride; 100 warm-up steps as the original
 winograd,A,yes,,omp,yes,verified,1.01,"no args; CUDA build has no -fopenmp, so the host share is serial too"
 wlcpow,B,no,shared,omp,no,todo,,
 wmma,C,no,hw,cuda,no,todo,,
