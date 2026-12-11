@@ -332,7 +332,7 @@ minimod,A,yes,shared,cuda,yes,verified,0.86,"was B; no verdict; checksum identic
 minisweep,B,yes,atomic,omp,yes,verified,0.76,"one item per (octant, ie), threads=32; host vi/vo swap bug replicated (check meaningful only for niterations=1)"
 minkowski,A,yes,,omp,yes,verified,1.20,VERIFY check (Makefile-only in the original) always on; CMake CUDA build prints no PASS. 2D tile mapping of work items
 minmax,D,no,lib,omp,no,todo,,
-mis,A,no,,omp,no,todo,,
+mis,A,yes,,omp,no,verified,0.99,"persistent items (24 blocks of 256) rescan until all decided, as the original; volatile status bytes via JACC.@atomic :monotonic on UInt8; no verdict (errors to stderr); muladd as nvcc; compute-sanitizer memcheck clean, no hang"
 mixbench,A,yes,,omp,no,verified,0.83,"threads=256 (original 32 blocks); 8 granularity chains via @nexprs, muladd for nvcc FMA"
 mlaDecode,D,no,hw lib shared,cuda,no,todo,,
 mlp,D,no,hw lib,cuda,no,todo,,
