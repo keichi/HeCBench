@@ -216,7 +216,7 @@ haccmk,A,yes,,omp,yes,verified,1.38,"784 work items, latency-bound; nvcc unrolls
 hadamard,C,no,hw shared,cuda,no,todo,,
 halo-finder,C,no,atomic hw,cuda,no,todo,,
 hausdorff,B,yes,atomic,omp,yes,verified,1.14,"float atomic max: read first, then JACC.@atomic :monotonic max (CAS loop); reference max via maximum() (the qsort comparator only orders correctly under glibc mergesort)"
-haversine,A,no,,omp,no,todo,,
+haversine,A,yes,,omp,no,verified,1.23,"ported from -cuda; no verdict, max error 0.000000 as CUDA; FP64 (no @fastmath), muladd where nvcc contracts; double4 as NTuple{4,Float64}; host asin returns NaN out of domain. Not profiled"
 hbc,B,no,atomic shared,cuda,no,todo,,
 heartwall,B,no,shared,omp,no,todo,,
 heat,A,yes,,omp,yes,verified,1.02,"no verdict (L2 norm only); muladd as nvcc; ""GPU device:"" prints the JACC backend name"
