@@ -41,8 +41,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
 3. **Check:** `tools/check_jacc.py <name>` (uses the args in
    `src/scripts/benchmarks/subset.json`; pass `--args ...` otherwise). It must
    print `jacc=PASS`. Investigate if `ratio` > 2.0 (marked `slow`). Large
-   benchmarks run for minutes with no output: give the command a long timeout
-   or run it in the background. `cuda=-` is expected when the CUDA binary
+   benchmarks run for minutes with no output: run the checker with
+   `run_in_background` and wait for its completion notice (a foreground
+   command is moved to the background after ~2 min; `sleep` is blocked). `cuda=-` is expected when the CUDA binary
    prints no PASS/FAIL (e.g. a check behind a Makefile-only `-DVERIFY`).
    If `time=None` because the regex in `subset.json` does not match the CUDA
    output, keep the CUDA output text and report it (the lead adds the right
@@ -65,7 +66,8 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    allocate large arrays, `GC.gc()` returns the memory to the pool.
    The checker sums all matches of the timing regex on each side, so a
    regex that matches several lines (block sizes, FP32 + FP64) compares
-   totals. If the regex captures a throughput (higher is better, e.g. cmp),
+   totals; when the port prints fewer such lines than CUDA (a skipped
+   section), narrow the regex to the lines both print (mallocFree). If the regex captures a throughput (higher is better, e.g. cmp),
    report it: `"higher_is_better": true` in `overrides.json` inverts it.
 4. **Record** the result in `src/jacc-common/progress.csv`: `status`
    (`verified` once it passes, also when slow; `not-expressible`, see Rules;
@@ -129,6 +131,9 @@ If you were given a batch and told other agents work at the same time:
     `trunc(UInt8, x)` throws in kernels; use `unsafe_trunc(Int32, x) % UInt8`.
   - C `round`/`lround` round ties away from zero:
     `round(x, RoundNearestTiesAway)`.
+  - Copy integer and hex constants (LCG multipliers, masks) from the source
+    text; do not convert them by hand (henry: a wrong multiplier was caught
+    only by comparing CUDA's output).
   - Float32 literals are `1.0f-6`; `1e-6f0` parses as `1e-6 * f0`. A C
     float literal with many digits must round straight to Float32
     (`1.28e-01f` is `1.28f-1`), not through a Float64 constant. In Float32
@@ -137,6 +142,11 @@ If you were given a batch and told other agents work at the same time:
   - Julia's Float32 `exp`/`log` are not glibc's `expf`/`logf` (last-bit
     differences): where host values feed a checksum or an exact check, use
     `ccall(:expf, Float32, (Float32,), x)`.
+  - Base has no `erf`: in kernels copy `erf_f32` from `src/geglu-jacc`
+    (within 1 ulp of glibc `erff`); host references `ccall` `erff`/`erf`.
+  - Shifts by a run-time count: Julia checks the range (C does not); mask
+    the count as C hardware does (`x << (n & 0x1f)`, `& 63` for 64-bit) where
+    the original's count is in range (log2: 1.27x -> 1.13x).
   - bf16 (`nv_bfloat16`): store as `UInt16`, widen with
     `reinterpret(Float32, UInt32(x) << 16)`, narrow with round to nearest even.
   - When host and device code differ only in literal types, keep one code
@@ -191,7 +201,9 @@ If you were given a batch and told other agents work at the same time:
   them with `joinpath(@__DIR__, "..", "<name>-omp", file)`. Missing data comes
   from `dvc pull <path>.dvc`, then extracting the tarball it fetched (`tar xf`)
   in the same directory; data may sit in a sibling model's directory (e.g.
-  `-sycl`). Porters may do this outside their own directory (data only;
+  `-sycl`). A Makefile `run` argument that is a bare filename in `-cuda`
+  (henry, log2) becomes `../<name>-cuda/<file>`, which resolves from both
+  directories; report that form for `overrides.json`. Porters may do this outside their own directory (data only;
   never commit it). Data downloaded from a URL goes under `build/` and is
   reported; do not write into other models' dirs. Outputs written next to
   tracked input data (dxtc2's `.dds`) must be restored with `git checkout`
@@ -213,7 +225,11 @@ If you were given a batch and told other agents work at the same time:
   asynchronous copies (overlap), events, device attributes (clock rate
   etc.). Port what is expressible, mark the benchmark `not-expressible`
   where the missing feature is what the benchmark measures, and say exactly
-  what is missing in the note. A benchmark that measures launch overhead
+  what is missing in the note. A not-expressible port keeps the original's
+  output labels so the regex matches, and says on stderr what it measures
+  instead. `JACC.array`/`finalize` allocate from CUDA.jl's memory pool, not
+  `cudaMalloc`/`cudaFree`: a benchmark that times allocation (mallocFree)
+  measures the pool. A benchmark that measures launch overhead
   (dispatch, kernelLaunch) is expressible: `verified`, slow if > 2x.
 - **Host threads launching** (openmp): one Julia task per host thread; each
   task gets its own CUDA.jl stream. Copy slices with `copyto!` into
@@ -359,6 +375,9 @@ means spills to local memory; `call` means a helper was not inlined.
   constant indices), and a load-latency-bound inner loop with a constant
   trip count, which can gain from a 4x `@nexprs` unroll (meanshift 1.8x;
   measure kernel time before keeping it).
+- A loop that nvcc recognises as one instruction (popcount's pc3
+  clear-lowest-bit loop becomes `POPC`) stays a loop in Julia: keep it as
+  written, since the benchmark measures that code, and note the gap (2.4x).
 - Writing a tuple element at a run-time index rebuilds the whole tuple
   (bonds: 1.48x); compute the values first and build the tuple once. Global
   `const` tuples as lookup tables are fine. NamedTuples of arrays work as
