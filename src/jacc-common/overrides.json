@@ -841,5 +841,126 @@
       "1000"
     ],
     "regex": "bytes\\): ([0-9.]+) ms"
+  },
+  "easyWave": {
+    "args": [
+      "-grid",
+      "../easyWave-omp/data/grids/e2Asean.grd",
+      "-source",
+      "../easyWave-omp/data/faults/BengkuluSept2007.flt",
+      "-time",
+      "120"
+    ],
+    "regex": "elapsed: (\\d+) msec(?![\\s\\S]*elapsed)"
+  },
+  "vadd": {
+    "args": [
+      "2048",
+      "2048",
+      "100"
+    ],
+    "regex": "avg  time   : (\\d+\\.\\d+) ms"
+  },
+  "flame": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Total frame time is ([0-9.]+) s"
+  },
+  "gru": {
+    "args": [
+      "102400",
+      "1024",
+      "100"
+    ],
+    "regex": "Average execution time of gru_cell_forward: ([0-9.]+) \\(us\\)"
+  },
+  "f8cast": {
+    "args": [
+      "268435456",
+      "100"
+    ],
+    "regex": "average time of \\w+ \\(sec\\):([0-9.]+)"
+  },
+  "saxpy-ompt": {
+    "args": [],
+    "regex": "kernel:\\s+([\\d.]+) MB/s",
+    "higher_is_better": true
+  },
+  "intrinsics-cast": {
+    "args": [
+      "1000000",
+      "100"
+    ],
+    "regex": "kernel \\(\\w+ FP\\): ([\\d.]+) \\(us\\)"
+  },
+  "intrinsics-simd": {
+    "args": [
+      "1000000",
+      "100"
+    ],
+    "regex": "kernel: ([\\d.]+) \\(us\\)"
+  },
+  "d3q19-bgk": {
+    "args": [
+      "128"
+    ],
+    "regex": "(?m)^(\\d+\\.\\d{4})$",
+    "higher_is_better": true
+  },
+  "kiss": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Average execution time of kernel: ([0-9.]+) \\(us\\)"
+  },
+  "tensorAccessor": {
+    "args": [
+      "8192",
+      "8192",
+      "1000"
+    ],
+    "regex": "Average execution time of \\w+: (\\d+\\.\\d+)"
+  },
+  "logic-resim": {
+    "args": [
+      "../logic-resim-cuda/Simulation/toy/intermediate.file",
+      "../logic-resim-cuda/Simulation/toy/NV_NVDLA_partition_o_dc_24x33x55_5x5x55x25_int8_input.vcd",
+      "0",
+      "2972036001",
+      "toy-result.saif"
+    ],
+    "regex": "Total simulation time of \\d+ loops: (\\d+\\.\\d+)"
+  },
+  "dwt2d": {
+    "args": [
+      "rgb.bmp",
+      "-d",
+      "1024x1024",
+      "-f",
+      "-5",
+      "-l",
+      "3"
+    ],
+    "regex": "Device offloading time = ([\\d.]+)"
+  },
+  "prefetch": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average execution time: (\\d+\\.\\d+)"
+  },
+  "p2p": {
+    "args": [
+      "2000"
+    ],
+    "regex": "Peer-to-peer copy between GPU\\d and GPU\\d: (\\d+\\.\\d+) GB/s",
+    "higher_is_better": true
+  },
+  "vote": {
+    "args": [
+      "10000000"
+    ],
+    "regex": "kernel execution time: ([0-9.]+) \\(s\\)"
   }
 }
