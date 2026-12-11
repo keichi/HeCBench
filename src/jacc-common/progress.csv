@@ -289,7 +289,7 @@ logprob,B,yes,hw shared,omp,yes,verified,0.92,was C; block reduce becomes stride
 lombscargle,A,yes,,omp,yes,verified,0.87,CUDA grid-stride over an oversized grid becomes one work item per frequency
 loopback,B,no,shared,omp,no,todo,,
 lr,B,yes,shared,omp,yes,verified,1.03,block tree reduction: one item per block sums its 63 elements in order (tolerance check); rsquaredOMP bugs replicated; appends to ../lr-sycl/assets/_results.txt like the original
-lrn,A,no,,omp,no,todo,,
+lrn,A,yes,,omp,no,verified,-,"hard-coded sizes need ~18.4 GB (12 GB GPU): CUDA's unchecked cudaMalloc fails and prints Checksum 0, the port aborts with out-of-memory. With N=1, D=10 in scratch copies of both, checksums match and full fwd dst / bwd diff_src are bit-identical (38.4M elements). Quirks kept: offset ignores d, backward int sum truncation, backward checksum over unchanged dst. Int64 indexing (wk_size > 2^31)"
 lsqt,B,no,shared,omp,no,todo,,
 lud,B,no,shared,omp,no,todo,,
 ludb,D,no,lib,cuda,no,todo,,
