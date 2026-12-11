@@ -310,7 +310,7 @@ maxpool3d,A,yes,,omp,yes,verified,1.00,bitwise check like memcmp
 mcmd,B,no,atomic,omp,no,todo,,
 mcpr,A,yes,shared,omp,yes,verified,0.33,"shared memory was per-thread scratch: 21 counts in registers, w[21] computed on the fly (CUDA keeps it in local memory). fscanf bug replicated (only the first alpha); local normal_distribution<double> clone"
 md,A,yes,,omp,yes,verified,1.01,"FP64 as in the CMake build; no verdict, like the original (aborts on NaN); same totalPairs as CUDA"
-md5hash,A,no,,omp,no,todo,,
+md5hash,A,yes,,omp,no,verified,0.65,"found indices, keys and digests equal CUDA's (4 sizes x 4 passes); CUDA's first timed pass includes context creation (~250 ms), about even without it; untimed warm-up search on a tiny key space; reference shares md5_2words and IndexToKey (__host__ __device__ in the original); CPU path passed sizes 1-3"
 mdh,B,no,shared,omp,no,todo,,
 meanshift,B,yes,shared,omp,yes,verified,1.35,tiled kernel runs the global-memory kernel (same visit order); 4x @nexprs unroll; gap is the shared tile
 medianfilter,B,yes,shared,omp,yes,verified,1.50,3x3 neighbourhood from global memory instead of the shared apron. Reference shares median3x3 with the kernel
