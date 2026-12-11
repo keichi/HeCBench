@@ -305,7 +305,7 @@ match,B,no,shared,omp,no,todo,,
 matern,B,no,shared,omp,no,todo,,
 matrix-rotate,A,yes,,omp,yes,verified,1.02,"n/2 long work items: threads=256 + shmem_size=0 (default shmem 1.75x, default block 3.4x). Warm-up on a scratch copy"
 matrixT,C,no,hw shared,cuda,no,todo,,
-maxFlops,A,no,,omp,no,todo,,
+maxFlops,A,yes,,omp,no,verified,0.99,"timing only, no check; Makefile arg 5000 takes ~45 min per binary, so verified and timed at 50; 16 kernels generated with @eval/@nexprs, fully unrolled as nvcc; muladd for MAdd/MulMAdd; JACC.zeros buffer (only warm-ups read it); small-size GPU vs CPU sanity check; per-kernel times match CUDA"
 maxpool3d,A,yes,,omp,yes,verified,1.00,bitwise check like memcmp
 mcmd,B,no,atomic,omp,no,todo,,
 mcpr,A,yes,shared,omp,yes,verified,0.33,"shared memory was per-thread scratch: 21 counts in registers, w[21] computed on the fly (CUDA keeps it in local memory). fscanf bug replicated (only the first alpha); local normal_distribution<double> clone"
