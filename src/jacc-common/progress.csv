@@ -91,7 +91,7 @@ ccs,B,no,shared,omp,no,todo,,
 ccsd-trpdrv,B,yes,atomic lib shared,omp,yes,verified,1.15,"was D; CUDA uses cub::BlockReduce + atomicAdd: per-item sums of 8, :monotonic atomics into 64 bins summed on the host. The original check is tight (serial CPU reference 7e-7 off exact vs tolerance 1e-6); bins keep the GPU result 7e-8 from exact. Reference shares tengy_terms with the kernel"
 ced,B,no,shared,cuda,no,todo,,
 cfd,A,no,,omp,no,todo,,
-chacha20,A,no,,omp,no,todo,,
+chacha20,A,yes,,omp,no,verified,0.76,"original's thread 0 reads raw_key/raw_nonce written by other threads without a barrier (race): item 0 decodes them itself; state in @nexprs scalars, keystream XORed word by word; known test vector check unchanged"
 channelShuffle,B,yes,shared,omp,yes,verified,0.81,"no verdict (prints only Failed to pass on error); direct global gather; N=64,C=512 stops with the allocation-failed message as CUDA does"
 channelSum,B,yes,lib shared,omp,yes,verified,0.46,"was C/D; CUDA uses cub::BlockReduce: each channel split over ~131072/C items with Int32 atomics (exact); CUDA launches only C blocks, so the port is faster; CUDA times its cold first launch"
 che,A,no,,omp,no,todo,,
