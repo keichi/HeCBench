@@ -143,5 +143,86 @@
       "2"
     ],
     "_why": "binary needs <data path> <iterations>; subset.json gives only 2; data from data.zip (dvc)"
+  },
+  "dispatch": {
+    "args": [],
+    "regex": "mean = ([\\d.]+) us"
+  },
+  "memcpy": {
+    "args": [
+      "8192"
+    ],
+    "regex": "takes ([\\d.e+-]+) us"
+  },
+  "kernelLaunch": {
+    "args": [
+      "1000000"
+    ],
+    "regex": "Args: ([\\d.]+) \\(us\\)"
+  },
+  "threadcpy": {
+    "args": [
+      "100"
+    ],
+    "regex": "execution time \\(ms\\):([\\d.e+-]+)"
+  },
+  "openmp": {
+    "args": [
+      "100"
+    ],
+    "regex": "Work took ([0-9.]+) seconds"
+  },
+  "mixbench": {
+    "args": [
+      "8192",
+      "1000"
+    ],
+    "regex": "Total kernel execution time: ([0-9.]+) \\(s\\)"
+  },
+  "conversion": {
+    "args": [
+      "268435456",
+      "10"
+    ],
+    "regex": "average time\\(sec\\):([0-9.]+)"
+  },
+  "rodrigues": {
+    "args": [
+      "1000000",
+      "10000"
+    ],
+    "regex": "Average kernel execution time \\(float[34]\\): ([0-9.]+) \\(us\\)"
+  },
+  "unfold": {
+    "args": [
+      "10000000",
+      "1000"
+    ],
+    "regex": "Average execution time of unfold backward kernel: ([0-9.]+)"
+  },
+  "ne": {
+    "args": [
+      "8192",
+      "8192",
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+)"
+  },
+  "ga": {
+    "args": [
+      "1000000",
+      "1000",
+      "11",
+      "1"
+    ],
+    "regex": "Total kernel execution time ([0-9.]+)"
+  },
+  "colorwheel": {
+    "args": [
+      "10",
+      "4096",
+      "100"
+    ],
+    "regex": "Average kernel execution time : ([0-9.]+)"
   }
 }
