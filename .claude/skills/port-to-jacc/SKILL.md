@@ -49,6 +49,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    arguments; it must come last, values may start with `-`) and report
    them for `overrides.json` too. A binary that crashes loses its buffered
    stdout: run it under `stdbuf -o0` to see how far it got.
+   If the kernels spin on other items (locks, flags, tickets), also run
+   `tools/sanitize_jacc.py OUTDIR --tool memcheck <name>`: it must finish,
+   which exposes wave-level deadlocks a plain NVIDIA run hides (bh).
    On the shared GPU, out-of-memory errors (a crash, or `cuda=FAIL`) are
    usually other agents: wait a minute and retry before changing anything.
    If the subset arguments do not fit in GPU memory even alone (the CUDA
@@ -243,6 +246,9 @@ If you were given a batch and told other agents work at the same time:
   - If the kernel updates data in place and the result depends on the number
     of launches, warm up on a scratch copy.
   - If the original already has an untimed warm-up iteration, use that one.
+  - Fill every input of a warm-up launch with real data: an `undef` host
+    array copied to the device gives garbage indices that write out of
+    bounds only sometimes (tqs).
   - `JACC.zeros` adds a memset that `cudaMalloc` does not: inside a timed
     region with allocation, use `similar`/uninitialised arrays where the
     original does not zero them.
@@ -444,5 +450,13 @@ means spills to local memory; `call` means a helper was not inlined.
   costs a division; when the address is an affine/modular function of the
   lane, leader and count have closed forms (atomicAggregate). Say which.
 - Spin-waits between work items (persistent-thread kernels, "wait until the
-  producer is done"): take the work index from an atomic ticket counter in
-  dependency order, so no dispatch order can deadlock (bh).
+  producer is done", locks): take the work index from an atomic ticket
+  counter in dependency order, so no dispatch order can deadlock. A lane
+  spinning on a wave-mate also needs the loop to end at a point where the
+  whole wave meets: leave the spin loop only through its condition on a
+  runtime value (next ticket, next index `i += nitems`), as the CUDA
+  grid-stride loops do; never `return`, `break` or a constant `done` flag
+  from inside (LLVM threads those straight to the exit), and do the work
+  inside the loop, not after it. Otherwise it hangs on AMD (no independent
+  thread scheduling) and under compute-sanitizer, although it passes on
+  NVIDIA (bh).
