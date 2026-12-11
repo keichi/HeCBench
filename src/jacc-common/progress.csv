@@ -138,7 +138,7 @@ deredundancy,B,no,shared,omp,no,todo,,
 determinant,D,no,lib,cuda,no,todo,,
 diamond,A,no,,omp,no,todo,,
 dispatch,A,yes,,omp,no,verified,1.70,"no verdict; launch-overhead benchmark: JACC per-launch cost (3.6 vs 1.9 us enqueue) is the whole gap; one extra untimed JIT launch, the original's 100 timed-and-skipped warm-ups kept"
-distort,A,no,,omp,no,todo,,
+distort,A,yes,,omp,no,verified,1.05,"no verdict, max error 1 1 1 as CUDA; reference shares getRadialX, getRadialY, sampleImageTest with the kernel; make_uchar3(rand()...) drawn right to left; 1D range instead of 16x16 grid"
 divergence,B,no,shared,omp,no,todo,,
 doh,A,no,,omp,no,todo,,
 dp,B,yes,atomic lib shared,omp,yes,verified,1.19,"was D; CUDA binary built by hand with nvc++ -stdpar (no CMake target; nvcc build crashes); cublasDotEx replaced by the same reduction, std::transform_reduce by JACC.parallel_reduce; exact check"
