@@ -160,7 +160,7 @@ epistasis,A,yes,,omp,yes,verified,1.14,9-term score loop unrolled with @nexprs (
 ert,A,yes,,cuda,yes,verified,0.99,"no verdict, checksums match CUDA; grid-stride loop kept; half2 as NTuple{2,VecElement{Float16}}; REP macros as a 1023-FMA loop (not unrolled; half2/float kernels 2x faster, double 1.1x slower in nsys)"
 expdist,B,yes,atomic shared,omp,yes,verified,0.95,no verdict; shared tiles become global reads; per-block sums via :monotonic atomics; device sum order differs
 extend2,A,yes,,omp,yes,verified,0.65,no verdict; timed region includes alloc/copies as in CUDA; kernel needs @inline; struct array for eh_t
-extrema,A,no,,omp,no,todo,,
+extrema,A,yes,,omp,no,verified,1.11,"no PASS line (only FAILED on mismatch), none printed; reference a separate serial port of reference.h; inner loop over order unrolled 4x as nvcc (1.9x -> 1.33x); 2D kernel maps 256 items to a 16x16 block; CUDA times its first launch, port warms up untimed"
 f16atomic,B,no,atomic,omp,no,todo,,
 f16max,A,no,,cuda,no,todo,,
 f16sp,B,yes,atomic lib shared,omp,yes,verified,1.67,"was C/D; no verdict (error rates only, identical to CUDA for kernels 1-3); 4 CUDA threads per item with interleaved loads, fixed trees via @nexprs; cublasDotEx and cub::DeviceReduce replaced by JACC reductions (different error rates)"
