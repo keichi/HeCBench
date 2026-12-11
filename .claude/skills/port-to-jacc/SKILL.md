@@ -28,6 +28,8 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    ```
    One file unless the original is large. Only `JACC`, `Printf` and other
    stdlibs; do not add packages to `src/jacc-common/Project.toml` without asking.
+   `ccall` into a system library the original links (`libz.so.1` for gzip
+   input, diamond) is fine; name it in the note.
    Launch form:
    ```julia
    JACC.parallel_for(range = n, f = kernel, args = (...), sync = false, shmem_size = 0)
@@ -50,11 +52,14 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    regex to `src/jacc-common/overrides.json`; `--regex` tries one out).
    If the arguments in `subset.json` are wrong or missing, use the CUDA
    Makefile's `run` arguments with `--args ...` (`--args` alone means no
-   arguments; it must come last, values may start with `-`) and report
+   arguments; it must come last, after `--regex`, values may start with
+   `-`) and report
    them for `overrides.json` too (if `run` lists several runs, report the
    first and check that the others pass). A benchmark missing from `subset.json`
    has no regex either (`time=None`): pass `--regex` as well, matching both
-   outputs, and report it. A binary that crashes loses its buffered
+   outputs, and report it. If the `run` arguments take far too long
+   (maxFlops 5000: ~45 min per binary), verify and time with smaller ones
+   and report those. A binary that crashes loses its buffered
    stdout: run it under `stdbuf -o0` to see how far it got.
    If the kernels spin on other items (locks, flags, tickets), also run
    `tools/sanitize_jacc.py OUTDIR --tool memcheck <name>`: it must finish,
@@ -146,7 +151,8 @@ If you were given a batch and told other agents work at the same time:
   - Copy integer and hex constants (LCG multipliers, masks) from the source
     text; do not convert them by hand (henry: a wrong multiplier was caught
     only by comparing CUDA's output).
-  - Float32 literals are `1.0f-6`; `1e-6f0` parses as `1e-6 * f0`. A C
+  - Float32 literals are `1.0f-6`; `1e-6f0` parses as `1e-6 * f0` (and
+    hex `0x1.0p-24f0` as `0x1.0p-24 * f0`: write `Float32(0x1.0p-24)`). A C
     float literal with many digits must round straight to Float32
     (`1.28e-01f` is `1.28f-1`), not through a Float64 constant. In Float32
     code write `1.0f0`, not `1.0`, and keep constants Float32 (a Float64
@@ -243,6 +249,10 @@ If you were given a batch and told other agents work at the same time:
   so in the note.
 - **Tier from keywords is often wrong**: read the CMake build too (ising's
   `#ifdef CURAND` and su3's `-DMILC_COMPLEX` turn the library off).
+- **Whole applications with one GPU stage** (diamond: the DIAMOND aligner
+  with one masking kernel): port the input path that feeds the kernel, the
+  kernel and its check; say on stderr and in the note what is not ported.
+  That is `verified` when the check passes and the counts match CUDA.
 - **Generated code**: a large set of kernels may be generated from the C
   sources by a script; commit the script in `src/<name>-jacc/` next to the
   generated file. Julia rejects `f (x)`, strip the space.
@@ -292,6 +302,9 @@ If you were given a batch and told other agents work at the same time:
     (`a, b = b, a` inside `elapsed_ns() do`) every launch dispatches
     dynamically (~100 us, laplace3d): swap locals declared inside the
     closure.
+  - A helper closure defined inside a kernel body may not be inlined
+    (tonemapping: a real call, 2.3x): make it a top-level `@inline`
+    function.
 - **Timing.** Run each kernel once before timing (JIT warm-up), launch with
   `sync = false` inside the timed loop and time with `elapsed_ns(() -> ...)`,
   which synchronizes before and after.
@@ -337,7 +350,8 @@ then `nsys stats -r cuda_gpu_kern_sum --force-export=true
 code, in a scratch script (not in `main.jl`) add `using CUDA` and wrap a
 launch in `CUDA.@device_code_ptx` (or `@device_code_llvm`), or dump all
 kernels with `CUDA.@device_code dir="..." main(ARGS)` (it writes `.asm`
-files; `include` the port by absolute path). `.local` in the PTX
+files; `include` the port by absolute path and pass it its own
+arguments, not the script's `ARGS`). `.local` in the PTX
 means spills to local memory; `call` means a helper was not inlined.
 
 ### Launch configuration
@@ -375,7 +389,8 @@ means spills to local memory; `call` means a helper was not inlined.
 - nvcc contracts `a * b + c` into FMA by default; Julia does not. In kernels
   write `muladd(a, b, c)` where the original has such expressions (it matters
   for FP64-bound kernels: goulash went from 1.55x to 1.0x). Keep the CPU
-  reference as written in the original. **Exception:** if the check demands
+  reference as written in the original (then the printed GPU-vs-reference
+  differences match CUDA's exactly, atan2). **Exception:** if the check demands
   exact equality, do not use `muladd`; share the arithmetic between the
   kernel and the reference so both round the same way. To match nvcc's
   contraction bit for bit, read the order from `cuobjdump -sass` (it does
@@ -389,7 +404,8 @@ means spills to local memory; `call` means a helper was not inlined.
 - Mark kernel functions `@inline`, large ones too: a non-inlined kernel body
   is compiled as a real call with its arguments in local memory (extend2).
   Small helpers that return large tuples must be `@inline` too (clink).
-- Prefer `Base.Cartesian.@nexprs`/`@ntuple` over `ntuple(Val(N)) do`
+- Prefer `Base.Cartesian.@nexprs`/`@ntuple` (index runs 1..N, not C's
+  0..N-1) over `ntuple(Val(N)) do`
   blocks, recursive `Val` helpers, and loops that index a tuple with the
   loop variable (`for k in 1:9 ... t[k]`): those can stay real calls or
   spill to local memory (dct8x8 3.2x, f16sp 3x, epistasis 1.5x, pointwise
@@ -418,7 +434,8 @@ means spills to local memory; `call` means a helper was not inlined.
   kernel arguments (C structs of pointers).
 - Per-thread C arrays: `@nexprs` scalars when small and fixed (`float L[80]`
   is not); otherwise a global scratch array interleaved by work item
-  (libor), in batches of blocks if it does not fit (fsm's KB-size
+  (libor), in batches of blocks (an offset argument per launch) if it
+  does not fit (fsm's KB-size
   `state[]`). Use 32-bit elements there even for C `char` (nqueen: Int8 2x
   slower); a run-time indexed board packed in a `UInt128` was 5.6x slower.
 - With several independent dependency chains per work item, put the stores
