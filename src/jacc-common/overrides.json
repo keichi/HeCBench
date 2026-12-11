@@ -395,5 +395,93 @@
   "aligned-types": {
     "args": [],
     "regex": "Avg\\. time: (\\S+) ms"
+  },
+  "silu": {
+    "args": [
+      "32",
+      "32",
+      "256",
+      "256",
+      "100"
+    ],
+    "regex": "time ([0-9.]+) ms"
+  },
+  "bfs": {
+    "args": [
+      "../data/bfs/graph1MW_6.txt"
+    ],
+    "regex": "Total kernel execution time : ([0-9.]+)"
+  },
+  "mriQ": {
+    "args": [
+      "../mriQ-cuda/datasets/128x128x128/input/128x128x128.bin",
+      "output_128"
+    ],
+    "regex": "compute\\w+ time: ([0-9.]+) s"
+  },
+  "storeKVCache": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Average execution time of store cache kernel: ([0-9.]+)"
+  },
+  "extrema": {
+    "args": [
+      "100"
+    ],
+    "regex": "Total kernel execution time: ([0-9.]+)"
+  },
+  "rainflow": {
+    "args": [
+      "100000",
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+)"
+  },
+  "s8n": {
+    "args": [
+      "1513",
+      "2048",
+      "100"
+    ],
+    "regex": "Average execution time of select\\S* kernel: ([0-9.]+)"
+  },
+  "schur-complement": {
+    "args": [
+      "4096",
+      "32",
+      "100"
+    ],
+    "regex": "Average execution time of addMDinv\\S+ \\([^)]*\\):\\s+([0-9.]+)"
+  },
+  "sobel": {
+    "args": [
+      "../data/sobel/SobelFilter_Input.bmp",
+      "100000"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+)"
+  },
+  "relu": {
+    "args": [
+      "10000000",
+      "100000"
+    ],
+    "regex": "Average execution time of \\w+ Kernel ?: ([0-9.]+)"
+  },
+  "upsample": {
+    "args": [
+      "32",
+      "64",
+      "64",
+      "64",
+      "100"
+    ],
+    "regex": "time ([0-9.]+) ms"
+  },
+  "lrn": {
+    "args": [
+      "10"
+    ],
+    "regex": "Average execution time of lrn_\\w+_kernel: ([0-9.]+) sec"
   }
 }
