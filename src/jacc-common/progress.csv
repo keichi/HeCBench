@@ -101,7 +101,7 @@ clenergy,A,yes,,omp,yes,verified,1.04,"no check, no args; energy grid identical 
 clink,A,yes,,omp,yes,verified,1.02,weights loaded into tuples once per work item (@inline loader); data from dvc in clink-cuda
 clock,B,no,shared,cuda,no,todo,,
 cm,B,no,shared,omp,no,todo,,
-cmembench,A,no,,cuda,no,todo,,
+cmembench,A,yes,,cuda,no,not-expressible,-,"measures __constant__ memory, which JACC lacks: the 4 KB table is a global device array read with uniform loads (0.37x CUDA, not like for like), said on stderr; PASS x3; int2/int4 via VecElement vector loads"
 cmp,A,yes,,omp,yes,verified,0.79,no verdict; regex captures throughput (higher_is_better in overrides.json); same error rates as CUDA; from -cuda with its SU reader
 cobahh,A,yes,,omp,yes,verified,0.96,"no verdict (RSME line only), like the original; element 0 never initialised in the original, zeros here"
 collision,C,no,hw,cuda,no,todo,,
