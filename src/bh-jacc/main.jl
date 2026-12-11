@@ -7,11 +7,20 @@
 # - BoundingBoxKernel: per-item min/max, then native Int32 atomic min/max on
 #   order-preserving float keys instead of the shared-memory tree; the last item
 #   (atomic counter, like the original's atomicInc) builds the root.
-# - SummarizationKernel and SortKernel: one work item per cell, which takes its
-#   cell from an atomic ticket counter in dependency order (children before
-#   parents, parents before children), then spins until its inputs are ready.
-#   The original's grid-stride loop and wait-free pre-passes are dropped; the
-#   ticket makes the spin safe whatever order the items are scheduled in.
+# - SummarizationKernel and SortKernel: cells are handed out by an atomic
+#   ticket counter in dependency order (children before parents, parents
+#   before children) instead of the original's static grid-stride split, and
+#   the wait-free pre-passes are dropped; an item spins on its cell until the
+#   inputs are ready, then draws the next ticket. A ticket's inputs belong to
+#   lower tickets, whose items are already running, so the spin is safe
+#   whatever order the items are scheduled in.
+# - Spin loops (these two and TreeBuildingKernel's lock) leave the loop only
+#   through its condition on a runtime value (next body, next ticket), as the
+#   original does, never through a return or a constant flag: LLVM threads
+#   those straight to the exit, and then a lane spinning on a wave-mate's cell
+#   or lock keeps that lane from ever running (AMD GPUs have no independent
+#   thread scheduling; an earlier one-item-per-cell port hung there, and under
+#   compute-sanitizer on NVIDIA).
 # - ForceCalculationKernel: each work item traverses the tree on its own stack
 #   (global scratch; the CUDA code shares one per warp in shared memory). The
 #   warp vote __all_sync is evaluated by every item over the 32 bodies of its
@@ -100,28 +109,35 @@ end
     return nothing
 end
 
-@inline function tree_building(it, nnodesd, nbodiesd, childd, posMassd, radiusd, bottomd)
+@inline function tree_building(it, nitems, nnodesd, nbodiesd, childd, posMassd, radiusd, bottomd)
     @inbounds begin
         radius = radiusd[1] * 0.5f0
         o = 4 * nnodesd
         rootx, rooty, rootz = posMassd[o+1], posMassd[o+2], posMassd[o+3]
+        # Grid-stride over bodies, leaving the loop only through `i < nbodiesd`
+        # as the original does (see the note at the top of the file).
         i = (it - 1) % Int32
-        px, py, pz = posMassd[4i+1], posMassd[4i+2], posMassd[4i+3]
+        newbody = true
+        n = j = depth = Int32(0)
+        px = py = pz = x = y = z = r = 0.0f0
+        while i < nbodiesd
+            if newbody
+                # new body, so start traversing at root
+                newbody = false
+                px, py, pz = posMassd[4i+1], posMassd[4i+2], posMassd[4i+3]
+                n = nnodesd
+                depth = I1
+                r = radius
+                dx = dy = dz = -r
+                j = Int32(0)
+                if rootx < px; j = I1; dx = r; end
+                if rooty < py; j |= Int32(2); dy = r; end
+                if rootz < pz; j |= Int32(4); dz = r; end
+                x = rootx + dx
+                y = rooty + dy
+                z = rootz + dz
+            end
 
-        # new body, so start traversing at root
-        n = nnodesd
-        depth = I1
-        r = radius
-        dx = dy = dz = -r
-        j = Int32(0)
-        if rootx < px; j = I1; dx = r; end
-        if rooty < py; j |= Int32(2); dy = r; end
-        if rootz < pz; j |= Int32(4); dz = r; end
-        x = rootx + dx
-        y = rooty + dy
-        z = rootz + dz
-
-        while true
             # follow path to leaf cell
             ch = JACC.@atomic :monotonic childd[n*8+j+1]
             while ch >= nbodiesd
@@ -139,11 +155,12 @@ end
                 ch = JACC.@atomic :monotonic childd[n*8+j+1]
             end
 
-            if ch != -2  # skip if child pointer is locked and try again
+            if ch != -2  # skip if child pointer is locked and try again later
                 locked = n*8+j+1
                 if ch == -1
                     if atomic_cas!(childd, locked, ch, i) == ch  # if null, just insert the new body
-                        return nothing
+                        i += nitems  # move on to next body
+                        newbody = true
                     end
                 elseif atomic_cas!(childd, locked, ch, Int32(-2)) == ch  # try to lock
                     patch = Int32(-1)
@@ -181,11 +198,13 @@ end
                     childd[n*8+j+1] = i
                     # unlock: publishes the new cells
                     JACC.@atomic childd[locked] = patch
-                    return nothing
+                    i += nitems  # move on to next body
+                    newbody = true
                 end
             end
         end
     end
+    return nothing
 end
 
 struct CompareSwap
@@ -204,11 +223,12 @@ end
     return nothing
 end
 
-# Gives the calling item the next of `ncells` tickets (0-based); the item
-# taking the last one resets the counter for the next launch.
-@inline function take_ticket!(ctrd, c, ncells)
+# Gives the calling item the next ticket (0-based). Tickets 0 .. ncells-1 are
+# cells; each of the launch's nitems items ends by drawing one ticket past them,
+# and the last of those draws resets the counter for the next launch.
+@inline function take_ticket!(ctrd, c, ncells, nitems)
     t = (JACC.@atomic :monotonic ctrd[c] += I1) - I1
-    if t == ncells - I1
+    if t == ncells + nitems - I1
         JACC.@atomic :monotonic ctrd[c] = Int32(0)
     end
     return t
@@ -217,13 +237,13 @@ end
 #
 # compute center of mass
 #
-@inline function summarization(it, nnodesd, nbodiesd, countd, childd, posMassd, bottomd, ctrd)
+@inline function summarization(it, nitems, nnodesd, nbodiesd, countd, childd, posMassd, bottomd, ctrd)
     bottom = @inbounds bottomd[1]
     ncells = nnodesd + I1 - bottom
-    (it - 1) % Int32 < ncells || return nothing
     # cells are taken from the bottom up: a cell's children have lower indices
-    k = bottom + take_ticket!(ctrd, 2, ncells)
-    @inbounds while true
+    t = take_ticket!(ctrd, 2, ncells, nitems)
+    @inbounds while t < ncells
+        k = bottom + t
         ready = true
         for c in 1:8
             ch = childd[k*8+c]
@@ -261,7 +281,7 @@ end
             posMassd[4k+2] = py * m
             posMassd[4k+3] = pz * m
             JACC.@atomic :release posMassd[4k+4] = cm
-            return nothing
+            t = take_ticket!(ctrd, 2, ncells, nitems)  # move on to next cell
         end
     end
 end
@@ -269,36 +289,37 @@ end
 #
 # sort bodies
 #
-@inline function sort_kernel(it, nnodesd, nbodiesd, sortd, countd, startd, childd, bottomd, ctrd)
+@inline function sort_kernel(it, nitems, nnodesd, nbodiesd, sortd, countd, startd, childd, bottomd, ctrd)
     bottom = @inbounds bottomd[1]
     ncells = nnodesd + I1 - bottom
-    (it - 1) % Int32 < ncells || return nothing
     # cells are taken from the root down: a cell's parent has a higher index
-    k = nnodesd - take_ticket!(ctrd, 3, ncells)
-    start = JACC.@atomic :acquire startd[k+1]
-    while start < 0
+    t = take_ticket!(ctrd, 3, ncells, nitems)
+    while t < ncells
+        k = nnodesd - t
         start = JACC.@atomic :acquire startd[k+1]
-    end
-    j = Int32(0)
-    @inbounds for i in Int32(0):Int32(7)
-        ch = childd[k*8+i+1]
-        if ch >= 0
-            if i != j
-                # move children to front (needed later for speed)
-                childd[k*8+i+1] = -1
-                childd[k*8+j+1] = ch
-            end
-            j += I1
-            if ch >= nbodiesd
-                # child is a cell
-                JACC.@atomic :release startd[ch+1] = start  # set start ID of child
-                start += countd[ch+1]  # add #bodies in subtree
-            else
-                # child is a body
-                sortd[start+1] = ch  # record body in 'sorted' array
-                start += I1
+        start < 0 && continue
+        j = Int32(0)
+        @inbounds for i in Int32(0):Int32(7)
+            ch = childd[k*8+i+1]
+            if ch >= 0
+                if i != j
+                    # move children to front (needed later for speed)
+                    childd[k*8+i+1] = -1
+                    childd[k*8+j+1] = ch
+                end
+                j += I1
+                if ch >= nbodiesd
+                    # child is a cell
+                    JACC.@atomic :release startd[ch+1] = start  # set start ID of child
+                    start += countd[ch+1]  # add #bodies in subtree
+                else
+                    # child is a body
+                    sortd[start+1] = ch  # record body in 'sorted' array
+                    start += I1
+                end
             end
         end
+        t = take_ticket!(ctrd, 3, ncells, nitems)  # move on to next cell
     end
     return nothing
 end
@@ -459,10 +480,10 @@ function run_steps(timesteps, nnodes, nbodies, blocks, dtime, dthf, itolsq, epss
         pfor(nitems1, bounding_box, nitems1, nnodes, nbodies, start, child, posMass,
              box, radius, bottom, step, ctr)
         pfor(8 * (nnodes - nbodies), clear1, nbodies, child)
-        pfor(nbodies, tree_building, nnodes, nbodies, child, posMass, radius, bottom)
+        pfor(nitems1, tree_building, nitems1, nnodes, nbodies, child, posMass, radius, bottom)
         pfor(nnodes, clear2, nnodes, start, posMass, bottom)
-        pfor(nnodes + 1, summarization, nnodes, nbodies, count, child, posMass, bottom, ctr)
-        pfor(nnodes + 1, sort_kernel, nnodes, nbodies, sort, count, start, child, bottom, ctr)
+        pfor(nitems1, summarization, nitems1, nnodes, nbodies, count, child, posMass, bottom, ctr)
+        pfor(nitems1, sort_kernel, nitems1, nnodes, nbodies, sort, count, start, child, bottom, ctr)
         pfor(nbodies, force_calculation, nnodes, nbodies, dthf, itolsq, epssq, sort, child,
              posMass, vel, accVel, radius, step, stack)
         pfor(nbodies, integration, dtime, dthf, posMass, vel, accVel)
