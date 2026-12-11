@@ -349,7 +349,7 @@ mrc,A,yes,,omp,yes,verified,1.00,ported from -cuda (omp lacks MRCGradient3); flo
 mrg32k3a,D,no,lib,cuda,no,todo,,
 mriQ,A,yes,,omp,no,verified,0.41,"no verdict; dataset holds 6 of 8 arrays (phiR/phiI missing), so Q is all zero in CUDA too: short reads zero-filled, output byte-identical; synthetic full inputs match CUDA to 1.6e-7; @fastmath (-use_fast_math); per-tile copyto! for cudaMemcpyToSymbol; odd numK reads ck[1024] past the constant array (UB), port reads the next tile's first entry; CUDA's computePhiMag time includes its cold first launch"
 msm,C,no,atomic hw shared,cuda,no,todo,,
-mt,A,no,,omp,no,todo,,
+mt,A,yes,,omp,no,verified,0.96,"per-thread mt[19] (local memory in CUDA) as 19 scalars, loop unrolled by MT_NN with constant indices; reference (genmtrand/MT_gold, MersenneTwister.raw) shares to_float and boxmuller_trans with the kernel; L1 1.58e-8 PASS; CUDA times its cold first launch, port warms up"
 mtf,D,no,lib,cuda,no,todo,,
 multimaterial,A,no,,omp,no,todo,,
 multinomial,B,yes,atomic lib shared,cuda,yes,verified,0.67,"cub::BlockReduce + shared scan become 2 launches (64-category chunk sums, then one item per row); +-1 category check unchanged"
