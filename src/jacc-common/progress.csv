@@ -523,7 +523,7 @@ su3,A,yes,lib,omp,yes,verified,0.73,"was D; follows -cuda: single precision with
 sundials,D,no,atomic hw lib shared,omp,no,todo,,
 surfel,B,no,shared,omp,no,todo,,
 svd3x3,A,no,,omp,no,todo,,
-svt,A,no,,omp,no,todo,,
+svt,A,yes,,omp,no,verified,0.97,"one item per pixel, 256 items per 16x16 block; kernel and reference share cast_ray via a Val{DEV} flag (rsqrtf/@fastmath, 1e30 init, direct leaf read and nn2>1e-12 on device; sqrtf, FLT_MAX, global lookup and nn>1e-6 in the reference, as reference.h); camera sinf/cosf/tanf from glibc; 0 pixels differ, hit count 75380 equals CUDA's"
 sw4ck,A,no,,omp,no,todo,,
 swiglu-oai,C,no,hw,omp,no,todo,,
 tbe,B,no,atomic,omp,no,todo,,
