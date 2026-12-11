@@ -436,7 +436,7 @@ rodrigues,A,yes,,omp,no,verified,1.00,"no verdict; checked in a scratch script a
 romberg,B,no,shared,omp,no,todo,,
 rotary,D,no,lib,omp,no,todo,,
 rowwiseMoments,D,no,hw lib shared,cuda,no,todo,,
-rsbench,A,no,,omp,no,todo,,
+rsbench,A,yes,,omp,no,verified,1.10,"checksum 358389 (Valid) at run args; also equal to CUDA's at -s small -l 20000 (70370) and -d -l 200000 (372366); untimed one-lookup JIT launch (CUDA's timed region includes its cold launch); prints only (Valid), so the checker shows -; device lines print the JACC backend"
 rsc,B,yes,atomic shared,omp,yes,verified,1.05,"block outlier count: launch over (model, lane) with atomic per-model counters plus an atomic append launch; prints Test Passed like the original. Reference shares is_outlier, gen_model_param with the kernel"
 rsmt,C,no,atomic hw shared,cuda,no,todo,,
 rtm8,A,yes,,omp,no,verified,0.98,"Int32 index math; original passes (current_s, next_s, current_r, next_r) into differently ordered parameters, kept on GPU and CPU; reference shares rtm8_point, threaded over z (so the 'speedup over cpu' line differs)"
