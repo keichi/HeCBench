@@ -483,5 +483,98 @@
       "10"
     ],
     "regex": "Average execution time of lrn_\\w+_kernel: ([0-9.]+) sec"
+  },
+  "attentionMergeState": {
+    "args": [
+      "1024",
+      "32",
+      "128",
+      "1000"
+    ],
+    "regex": "(?:Average execution time of the kernel: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "contract": {
+    "args": [
+      "64",
+      "5"
+    ],
+    "regex": "(?:Average kernel execution time )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "thomas": {
+    "args": [
+      "1024",
+      "16384",
+      "64",
+      "100"
+    ],
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "diamond": {
+    "args": [
+      "blastx",
+      "-q",
+      "../diamond-sycl/long.fastq.gz",
+      "-d",
+      "../diamond-sycl/ARDB.dmnd",
+      "-o",
+      "long_cur.m8",
+      "--tmpdir",
+      "/dev/shm",
+      "-p1"
+    ],
+    "regex": "(?:Total time \\(maskSequences\\) on the device = )([0-9.+-e]+)(?: s)"
+  },
+  "tonemapping": {
+    "args": [
+      "../data/tonemapping/input.hdr",
+      "10000"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+)"
+  },
+  "mis": {
+    "args": [
+      "../mis-cuda/internet.egr",
+      "100"
+    ],
+    "regex": "compute time: ([0-9.]+)"
+  },
+  "depixel": {
+    "args": [
+      "2048",
+      "2048",
+      "10"
+    ],
+    "regex": "Average kernel time over \\d+ iterations: ([0-9.]+)"
+  },
+  "hypterm": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average kernel execution time \\(k\\d\\): ([0-9.]+)"
+  },
+  "mt": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Time = ([0-9.]+) s"
+  },
+  "maxFlops": {
+    "args": [
+      "50"
+    ],
+    "regex": "kernel execution time \\(\\w+\\): ([0-9.]+) \\(s\\)"
+  },
+  "atan2": {
+    "args": [
+      "10000000",
+      "100"
+    ],
+    "regex": "Average execution time: ([0-9.]+) \\(us\\)"
+  },
+  "qrg": {
+    "args": [
+      "100000"
+    ],
+    "regex": "Average kernel execution time \\(\\w+\\): ([0-9.]+) \\(us\\)"
   }
 }
