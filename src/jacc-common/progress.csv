@@ -455,7 +455,7 @@ scatter,B,no,atomic,cuda,no,todo,,
 scatterAdd,B,no,atomic shared,omp,no,todo,,
 scatterThrust,D,no,lib,cuda,no,todo,,
 scel,D,no,lib shared,omp,no,todo,,
-schur-complement,A,no,,omp,no,todo,,
+schur-complement,A,yes,,omp,no,verified,1.00,"256 items map to one 32x8 block, j fastest; muladd as nvcc; 1e-10 relative tolerance kept; reference a separate port of reference.h, threaded over rows; untimed correctness launch is the warm-up, as in the original"
 score,C,no,atomic hw shared,cuda,no,todo,,
 sddmm-batch,D,no,lib,cuda,no,todo,,
 sdma,A,no,,cuda,no,todo,,
