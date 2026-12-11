@@ -512,7 +512,7 @@ stencil-tc,D,no,hw lib shared,cuda,no,todo,,
 stencil1d,B,no,shared,omp,no,todo,,
 stencil3d,B,no,shared,omp,no,todo,,
 stiff-ode,C,no,atomic hw shared,omp,no,todo,,
-storeKVCache,A,no,,omp,no,todo,,
+storeKVCache,A,yes,,omp,no,verified,0.95,hard-coded item size 512 needs 2x8 GiB caches: CUDA (GPU_CHECK) and the port both exit 1 there after the same 120 PASS lines; ratio over those lines; small launches ~6 vs 1.9 us (JACC launch overhead); std::shuffle via uniform_int; float->uint64 as x86 cvttss2si
 streamCreateCopyDestroy,C,no,hw,cuda,no,todo,,
 streamOrderedAllocation,C,no,hw,cuda,no,todo,,
 streamPriority,C,no,hw,cuda,no,todo,,
