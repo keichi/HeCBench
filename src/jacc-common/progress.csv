@@ -140,7 +140,7 @@ diamond,A,no,,omp,no,todo,,
 dispatch,A,yes,,omp,no,verified,1.70,"no verdict; launch-overhead benchmark: JACC per-launch cost (3.6 vs 1.9 us enqueue) is the whole gap; one extra untimed JIT launch, the original's 100 timed-and-skipped warm-ups kept"
 distort,A,yes,,omp,no,verified,1.05,"no verdict, max error 1 1 1 as CUDA; reference shares getRadialX, getRadialY, sampleImageTest with the kernel; make_uchar3(rand()...) drawn right to left; 1D range instead of 16x16 grid"
 divergence,B,no,shared,omp,no,todo,,
-doh,A,no,,omp,no,todo,,
+doh,A,yes,,omp,no,verified,0.97,"no verdict, checksum 2.256840 as CUDA; FMA placement from SASS reproduced with muladd; MinStdRand0 + NormalFloat inputs; untimed JIT warm-up added"
 dp,B,yes,atomic lib shared,omp,yes,verified,1.19,"was D; CUDA binary built by hand with nvc++ -stdpar (no CMake target; nvcc build crashes); cublasDotEx replaced by the same reduction, std::transform_reduce by JACC.parallel_reduce; exact check"
 dp4a,D,no,lib shared,cuda,no,todo,,
 dpid,C,no,hw,cuda,no,todo,,
