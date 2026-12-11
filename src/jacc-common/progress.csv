@@ -258,7 +258,7 @@ keogh,B,no,shared,omp,no,todo,,
 kernelLaunch,A,yes,,omp,no,verified,2.94,"no verdict; launch-bound: arg structs as NTuple{N,Int8}, null out as nothing; small/medium 4.3 vs 1.9 us, 4 KB arg 8.75 vs 2.2 us (CUDA.jl @cuda ~4.3 us, rest is JACC's launch path). Not tuned"
 kiss,A,no,,cuda,no,todo,,
 kmc,D,no,lib,cuda,no,todo,,
-kmeans,A,no,,omp,no,todo,,
+kmeans,A,yes,,omp,no,verified,1.08,"no check; output identical to CUDA for -n 5 -m 5 -l 2 -o, -n 3 -m 6 -l 3 and -n 4 -m 4 -l 1 -o; input parsed with libc atof (a line holds 'tcp http SF'); int rmse truncation kept; small untimed cluster() warm-up; data from dvc pull src/data/kmeans/kdd_cup.tar.bz"
 knn,B,yes,shared,omp,yes,verified,0.53,distance tile from global memory; timed region includes alloc/copies; regex fixed in overrides.json (subset says by iteration)
 kurtosis,D,no,lib,cuda,no,todo,,
 laghos-force,B,no,shared,cuda,no,todo,,
