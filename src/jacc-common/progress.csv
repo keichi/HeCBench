@@ -439,7 +439,7 @@ rowwiseMoments,D,no,hw lib shared,cuda,no,todo,,
 rsbench,A,no,,omp,no,todo,,
 rsc,B,yes,atomic shared,omp,yes,verified,1.05,"block outlier count: launch over (model, lane) with atomic per-model counters plus an atomic append launch; prints Test Passed like the original. Reference shares is_outlier, gen_model_param with the kernel"
 rsmt,C,no,atomic hw shared,cuda,no,todo,,
-rtm8,A,no,,omp,no,todo,,
+rtm8,A,yes,,omp,no,verified,0.98,"Int32 index math; original passes (current_s, next_s, current_r, next_r) into differently ordered parameters, kept on GPU and CPU; reference shares rtm8_point, threaded over z (so the 'speedup over cpu' line differs)"
 rushlarsen,A,no,,omp,no,todo,,
 s3d,A,yes,lib,omp,yes,verified,1.04,was C; 27 kernels generated from s3d-omp by gen_kernels.py; follows -cuda where -omp indexes with the wrong loop variable (computes one point) and for precision/sizes; WDOT identical to CUDA in SP and DP; Total time includes allocation and copies
 s8n,A,no,,omp,no,todo,,
