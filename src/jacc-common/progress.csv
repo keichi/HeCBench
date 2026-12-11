@@ -527,7 +527,7 @@ svt,A,yes,,omp,no,verified,0.97,"one item per pixel, 256 items per 16x16 block; 
 sw4ck,A,yes,,omp,no,verified,0.99,"kernel bodies generated from ../sw4ck-cuda/kernel{1..5}.cpp by gen_kernels.py (macros expanded as cpp, Int32 literals via an i32 type); one 1D launch per 3D kernel with the original block size; follows -cuda (kernel1 differs from -omp); the check cannot fail (prints Error = 0 %): the change uacc_after - uacc_before matched a patched scratch CUDA build (sum of squares, max abs, nonzero count; sum to 1e-14)"
 swiglu-oai,C,no,hw,omp,no,todo,,
 tbe,B,no,atomic,omp,no,todo,,
-tensorAccessor,A,no,,cuda,no,todo,,
+tensorAccessor,A,yes,,cuda,no,verified,0.89,"from -cuda; packed accessor as a NamedTuple (data, Int64 sizes, strides), raw kernel with Int64 index math; 256-thread blocks; original warm-up kept; 1e-3 check against a CPU reference"
 tensorT,B,no,shared,omp,no,todo,,
 testSNAP,B,no,atomic,omp,no,todo,,
 tgvnn,D,no,hw lib,cuda,no,todo,,
