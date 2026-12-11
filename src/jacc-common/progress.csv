@@ -283,7 +283,7 @@ linearprobing,B,yes,atomic,omp,yes,verified,1.01,atomicCAS via JACC.@atomic a[i]
 local-ht,C,no,atomic hw,cuda,no,todo,,
 log2,A,yes,,omp,no,verified,1.14,"no verdict, all 19 RMSE lines equal to CUDA; shift counts masked (& 0x1f, & 63) for C semantics (1.27x -> 1.13x); reference ccalls log2f; args path ../log2-cuda/ resolves from both dirs"
 logan,C,no,hw shared,cuda,no,todo,,
-logic-resim,A,no,,cuda,no,todo,,
+logic-resim,A,yes,,cuda,no,verified,0.79,"from -cuda (no CMake target: built with the Makefile flags into build/); whole application, only simulateParallel on the device (32-thread blocks), parsing, host simulation and SAIF output in host Julia (one task per gate); no verdict: SAIF output byte-identical to CUDA's; per-history cudaMallocs as offsets into one device pool; per-thread arrays as @nexprs scalars; uninitialised delayIdx (UB) starts at 0; nsys kernel time 1.24x CUDA, checker ratio noisy (0.79-1.37)"
 logic-rewrite,D,no,atomic hw lib shared,cuda,no,todo,,
 logprob,B,yes,hw shared,omp,yes,verified,0.92,was C; block reduce becomes strided partial max/sum in scratch plus fold launches (5 vs 2 launches); @fastmath as -use_fast_math
 lombscargle,A,yes,,omp,yes,verified,0.87,CUDA grid-stride over an oversized grid becomes one work item per frequency
