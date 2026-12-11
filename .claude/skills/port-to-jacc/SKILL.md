@@ -13,7 +13,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
 ## Steps
 
 1. **Read the original.** Port from `src/<name>-omp` if it exists, otherwise
-   `src/<name>-cuda`. Read the CUDA version too: the port must accept the same
+   `src/<name>-cuda` (also when -cuda is already split into the same
+   kernels, lulesh, or -omp is a different design, myocyte). Sections that
+   run on the host in -cuda (amgmk's Matvec, Axpy) stay on the host. Read the CUDA version too: the port must accept the same
    command-line arguments as the CUDA binary (the checker runs both with the
    same arguments), and match its timing/output lines. **Where -omp and -cuda
    differ** (constants, set of kernels or checks, output text), follow
@@ -86,7 +88,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    The checker sums all matches of the timing regex on each side, so a
    regex that matches several lines (block sizes, FP32 + FP64) compares
    totals; when the port prints fewer such lines than CUDA (a skipped
-   section), narrow the regex to the lines both print (mallocFree). If the regex captures a throughput (higher is better, e.g. cmp),
+   section), narrow the regex to the lines both print (mallocFree). The
+   regex must have one capture group; for two values on one line use a
+   lookahead that matches both (pitch: `(\d+\.\d+)(?= \d| \(us\))`). If the regex captures a throughput (higher is better, e.g. cmp),
    report it: `"higher_is_better": true` in `overrides.json` inverts it.
 4. **Record** the result in `src/jacc-common/progress.csv`: `status`
    (`verified` once it passes, also when slow; `not-expressible`, see Rules;
@@ -134,8 +138,10 @@ If you were given a batch and told other agents work at the same time:
   use Julia's RNG when the port's own check is self-contained (CPU reference
   in the port), and say so in the note. Keep the original's generation order
   (e.g. row-major loops). Use `zeros` where the original reads uninitialized
-  memory, and zero-fill short reads of data files that hold less than the
-  program reads (mriQ; then also test with a synthetic full input).
+  memory. Where a data file holds less than the program reads, copy what
+  the original's read loop does: `fread` leaves the rest unset (zero-fill,
+  mriQ; then also test with a synthetic full input), a failing `fscanf`
+  leaves the variable at its last value (myocyte params).
   `std::shuffle`: copy `cpp_shuffle!` from `src/present-jacc` (includes
   libstdc++'s two-swaps-per-draw path, taken by wide-range engines on short
   arrays). `uniform_real_distribution<double>` (two draws): copy
@@ -241,8 +247,14 @@ If you were given a batch and told other agents work at the same time:
   compare two device kernels with each other (pnpoly, interleave): they
   cannot catch wrong inputs, so compare a printed checksum or count with
   the CUDA output. Likewise a kernel whose check runs on a buffer an
-  earlier kernel already filled (relu impl2): clear the buffer before it in
-  a scratch run.
+  earlier kernel already filled (relu impl2, f16max): clear the buffer
+  before it in a scratch run. Likewise a check whose input is already the
+  answer (amgmk's relax starts at its fixed point u = 1; sw4ck's printed
+  error rounds to 0 %): run from another start, or compare the change the
+  kernel makes with a patched scratch CUDA build.
+- **Races between blocks that decide the result** (myocyte: two kernels
+  write the same slots): try each ordering against CUDA's output, make the
+  matching one deterministic, and say so in the note.
 - **Launch-shape arguments** (block size, work-group size) that JACC cannot
   honour: keep the original's validation of them, otherwise ignore them, and
   say so in the note.
@@ -281,10 +293,16 @@ If you were given a batch and told other agents work at the same time:
   sources by a script; commit the script in `src/<name>-jacc/` next to the
   generated file. Julia rejects `f (x)`, strip the space. Convert C float
   literals (`-2.f`) before stripping struct fields like `.f`, or they turn
-  into integers.
+  into integers. Mixed Int32/Int64 expressions widen to Int64: write the
+  literals as Int32 (`src/sw4ck-jacc` uses an `i32` literal type).
 - **Not expressible in JACC**: mapped/pinned host memory (zerocopy),
-  asynchronous copies (overlap), events, device attributes (clock rate
-  etc.). Port what is expressible, mark the benchmark `not-expressible`
+  asynchronous copies (overlap), events, `__constant__` memory
+  (cmembench), device attributes (clock rate, SM count, pitch alignment).
+  An attribute that only sets a size or repetition count is not what is
+  measured: fix it to this GPU's value, overridable by an environment
+  variable (`SM_COUNT`, pointerchase; `CLOCK_RATE_KHZ`, concurrentKernels;
+  pitch fixed at the 512 bytes `cudaMallocPitch` returns here), with a
+  `shortcut:` comment. Port what is expressible, mark the benchmark `not-expressible`
   where the missing feature is what the benchmark measures, and say exactly
   what is missing in the note. A not-expressible port keeps the original's
   output labels so the regex matches, and says on stderr what it measures
@@ -351,6 +369,10 @@ If you were given a batch and told other agents work at the same time:
     full call. Release device arrays inside it with `finalize(a)`.
   - If the original times a region inside each iteration with host work in
     between, sum `elapsed_ns` over the iterations.
+  - If the original's timer does not synchronize after the work (ring: a
+    device-to-device `cudaMemcpy` returns before the copy ends, so CUDA
+    times the enqueue), copy its synchronization, not `elapsed_ns`
+    (63x otherwise); confirm with nsys.
   - Host `@printf` inside a timed region: format once during the warm-up
     too, or its compilation lands in the first timed call.
   - Device to host: `copyto!(host, off, dev, off, n)` avoids the temporary
