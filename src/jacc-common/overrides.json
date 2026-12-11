@@ -749,5 +749,97 @@
     ],
     "regex": "([0-9.e+]+) MB/s",
     "higher_is_better": true
+  },
+  "face": {
+    "args": [
+      "../face-cuda/Face.pgm",
+      "../face-cuda/info.txt",
+      "../face-cuda/class.txt",
+      "Output-gpu.pgm"
+    ],
+    "regex": "Object detection time ([0-9.]+) \\(s\\)"
+  },
+  "kmeans": {
+    "args": [
+      "-r",
+      "-n",
+      "5",
+      "-m",
+      "15",
+      "-l",
+      "10",
+      "-o",
+      "-i",
+      "../data/kmeans/kdd_cup"
+    ],
+    "regex": "Kmeans core timing: ([0-9.]+) ms"
+  },
+  "myocyte": {
+    "args": [
+      "100"
+    ],
+    "regex": "Total kernel execution time ([0-9.]+) \\(s\\)"
+  },
+  "ring": {
+    "args": [
+      "1",
+      "67108864",
+      "100"
+    ],
+    "regex": "Average total exchange time: ([0-9.]+)"
+  },
+  "sw4ck": {
+    "args": [
+      "../sw4ck-cuda/sw4ck.in",
+      "100"
+    ],
+    "regex": "Average execution time of sw4ck kernels: ([0-9.e+-]+)"
+  },
+  "amgmk": {
+    "args": [],
+    "regex": "Total kernel time = ([0-9.]+)"
+  },
+  "sdma": {
+    "args": [
+      "100"
+    ],
+    "regex": "takes ([0-9.e+]+) us"
+  },
+  "pointerchase": {
+    "args": [],
+    "regex": "Latency per access on device: ([0-9.]+)"
+  },
+  "lulesh": {
+    "args": [
+      "-i",
+      "100",
+      "-s",
+      "128",
+      "-r",
+      "11",
+      "-b",
+      "1",
+      "-c",
+      "1"
+    ],
+    "regex": "Elapsed time\\s+=\\s+([0-9.]+)"
+  },
+  "f16max": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average kernel execution time ([0-9.]+)"
+  },
+  "pitch": {
+    "args": [
+      "1000"
+    ],
+    "regex": "(\\d+\\.\\d+)(?= \\d| \\(us\\))"
+  },
+  "cmembench": {
+    "args": [
+      "1000"
+    ],
+    "regex": "bytes\\): ([0-9.]+) ms"
   }
 }
