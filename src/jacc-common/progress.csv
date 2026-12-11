@@ -362,7 +362,7 @@ nbody,A,yes,,omp,yes,verified,0.88,@fastmath for rsqrtf
 ne,A,yes,,omp,no,verified,0.98,"no verdict; checksum line identical to CUDA; float3 12-byte struct, float4 VecElement tuple; rsqrtf as @fastmath 1/sqrt; original's xIdx>1/yIdx>1 border bug kept"
 nlll,B,yes,shared,omp,yes,verified,1.69,"block reduction as one launch: atomic partial sums, last item (atomic counter) finalizes; summation order differs (tolerance check); FP16 partials accumulated in Float32 (half atomics serialize); launch-bound"
 nms,B,no,shared,omp,no,todo,,
-nn,A,no,,omp,no,todo,,
+nn,A,yes,,omp,no,verified,2.13,"launch-bound: 10000 launches of a ~5 us kernel, JACC per-launch overhead (2.1-3.3x across runs); no verdict, the 5 nearest records equal CUDA's (incl. a 0.608275/0.608276 near-tie), top 200 at -lat 10 -lng 60 too; muladd as nvcc; findLowest's broken record swap replicated; untimed one-record warm-up; data from dvc pull src/data/nn/nn.tar.bz.dvc"
 nonzero,D,no,lib,cuda,no,todo,,
 norm2,D,no,lib,omp,no,todo,,
 nosync,D,no,hw lib,cuda,no,todo,,
