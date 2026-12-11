@@ -162,7 +162,7 @@ expdist,B,yes,atomic shared,omp,yes,verified,0.95,no verdict; shared tiles becom
 extend2,A,yes,,omp,yes,verified,0.65,no verdict; timed region includes alloc/copies as in CUDA; kernel needs @inline; struct array for eh_t
 extrema,A,yes,,omp,no,verified,1.11,"no PASS line (only FAILED on mismatch), none printed; reference a separate serial port of reference.h; inner loop over order unrolled 4x as nvcc (1.9x -> 1.33x); 2D kernel maps 256 items to a 16x16 block; CUDA times its first launch, port warms up untimed"
 f16atomic,B,no,atomic,omp,no,todo,,
-f16max,A,no,,cuda,no,todo,,
+f16max,A,yes,,cuda,no,verified,1.00,"PASS x2; half_max as signbit(a-b) ? b : a (CUDA's __byte_perm trick); half2 via VecElement{Float16}; grid-stride loop as one item per element; ~93% of inputs overflow to Inf in half, skipped by the original's tolerance (Inf-Inf is NaN); second check runs on the buffer the first kernel filled: with it cleared the check fails, after the half kernel it passes"
 f16sp,B,yes,atomic lib shared,omp,yes,verified,1.67,"was C/D; no verdict (error rates only, identical to CUDA for kernels 1-3); 4 CUDA threads per item with interleaved loads, fixed trees via @nexprs; cublasDotEx and cub::DeviceReduce replaced by JACC reductions (different error rates)"
 f8cast,A,no,,cuda,no,todo,,
 face,A,yes,,omp,no,verified,0.98,ported from -cuda; filter_kernel stores corner offsets into the integral image instead of host pointers (sentinel for NULL); cascade on the host as the original; no check: Output-gpu.pgm byte-identical to CUDA's (5238 pixels drawn); unused n_features counter dropped; data from dvc pull src/face-cuda/dataset.tar.gz
