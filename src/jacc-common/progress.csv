@@ -94,7 +94,7 @@ cfd,A,no,,omp,no,todo,,
 chacha20,A,yes,,omp,no,verified,0.76,"original's thread 0 reads raw_key/raw_nonce written by other threads without a barrier (race): item 0 decodes them itself; state in @nexprs scalars, keystream XORed word by word; known test vector check unchanged"
 channelShuffle,B,yes,shared,omp,yes,verified,0.81,"no verdict (prints only Failed to pass on error); direct global gather; N=64,C=512 stops with the allocation-failed message as CUDA does"
 channelSum,B,yes,lib shared,omp,yes,verified,0.46,"was C/D; CUDA uses cub::BlockReduce: each channel split over ~131072/C items with Int32 atomics (exact); CUDA launches only C blocks, so the port is faster; CUDA times its cold first launch"
-che,A,no,,omp,no,todo,,
+che,A,yes,,omp,no,verified,0.99,"no verification; with out/ present, integral_c/mu/f at t=999 equal CUDA's printed digits; writes ./out/*.txt only if out/ exists (as the silent ofstream failure); JIT warm-up on scratch copies"
 chemv,A,yes,shared,omp,yes,verified,1.14,"no shared memory/atomics (syncthreads only separate steps); PPCG kernels literal. The original PASS cannot fail (GPU updates 1000x, CPU once: Inf/NaN compares false), ported as is; matches the CPU result with REPEAT=1 in a scratch run"
 chi2,A,yes,,omp,yes,verified,1.04,uniform_int inputs; timing line follows -cuda (regex in overrides.json); threads = <threads> argument
 clenergy,A,yes,,omp,yes,verified,1.04,"no check, no args; energy grid identical to CUDA; @fastmath rsqrt, muladd"
