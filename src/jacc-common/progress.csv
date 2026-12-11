@@ -359,7 +359,7 @@ mxfp4,C,no,hw,cuda,no,todo,,
 myocyte,A,no,,omp,no,todo,,
 nbnxm,B,yes,atomic hw shared,cuda,yes,verified,0.91,"was C; one item per (block, tidxi) looping over tidxj: shared i-force tree in registers, shuffle j-force reduction as one :monotonic atomic per item, skipped when nothing was accumulated (1.95x without). Reference shares pmeCorrF with the kernel"
 nbody,A,yes,,omp,yes,verified,0.88,@fastmath for rsqrtf
-ne,A,no,,omp,no,todo,,
+ne,A,yes,,omp,no,verified,0.98,"no verdict; checksum line identical to CUDA; float3 12-byte struct, float4 VecElement tuple; rsqrtf as @fastmath 1/sqrt; original's xIdx>1/yIdx>1 border bug kept"
 nlll,B,yes,shared,omp,yes,verified,1.69,"block reduction as one launch: atomic partial sums, last item (atomic counter) finalizes; summation order differs (tolerance check); FP16 partials accumulated in Float32 (half atomics serialize); launch-bound"
 nms,B,no,shared,omp,no,todo,,
 nn,A,no,,omp,no,todo,,
