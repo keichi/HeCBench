@@ -34,7 +34,10 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    ```
    The kernel is `@inline kernel(i, args...)` with a 1-based `i`. Always
    pass `shmem_size = 0` unless the kernel uses `JACC.shared` (see
-   Performance notes).
+   Performance notes). Add `threads = N` (the original's block size) when
+   a launch has few items or long-running items (see Launch configuration).
+   `JACC.array(T, n)` is an uninitialised device array (`cudaMalloc`);
+   `JACC.zeros` adds a memset.
 3. **Check:** `tools/check_jacc.py <name>` (uses the args in
    `src/scripts/benchmarks/subset.json`; pass `--args ...` otherwise). It must
    print `jacc=PASS`. Investigate if `ratio` > 2.0 (marked `slow`). Large
@@ -47,7 +50,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    If the arguments in `subset.json` are wrong or missing, use the CUDA
    Makefile's `run` arguments with `--args ...` (`--args` alone means no
    arguments; it must come last, values may start with `-`) and report
-   them for `overrides.json` too. A binary that crashes loses its buffered
+   them for `overrides.json` too. A benchmark missing from `subset.json`
+   has no regex either (`time=None`): pass `--regex` as well, matching both
+   outputs, and report it. A binary that crashes loses its buffered
    stdout: run it under `stdbuf -o0` to see how far it got.
    If the kernels spin on other items (locks, flags, tickets), also run
    `tools/sanitize_jacc.py OUTDIR --tool memcheck <name>`: it must finish,
@@ -170,7 +175,9 @@ If you were given a batch and told other agents work at the same time:
 - **No stronger verdict than the original.** If the original prints no
   PASS/FAIL (only asserts, or a "max error" line), the port prints none
   either: abort with `exit(1)` where the original asserts. The checker then
-  shows `jacc=-`, which is accepted.
+  shows `jacc=-`, which is accepted: the status is `verified` once the port
+  runs cleanly and its output lines match the original's (timing-only
+  microbenchmarks such as dispatch, memcpy).
 - **Checks that cannot fail** (NaN compares, a verdict printed
   unconditionally, e.g. chemv, tqs, entropy): port them as they are, check
   the port another way in a scratch script (e.g. one repetition, a correct
@@ -206,7 +213,11 @@ If you were given a batch and told other agents work at the same time:
   asynchronous copies (overlap), events, device attributes (clock rate
   etc.). Port what is expressible, mark the benchmark `not-expressible`
   where the missing feature is what the benchmark measures, and say exactly
-  what is missing in the note.
+  what is missing in the note. A benchmark that measures launch overhead
+  (dispatch, kernelLaunch) is expressible: `verified`, slow if > 2x.
+- **Host threads launching** (openmp): one Julia task per host thread; each
+  task gets its own CUDA.jl stream. Copy slices with `copyto!` into
+  `JACC.array(T, n)`; `JACC.array(view(...))` is slow (1.48x).
 - **Streams**: `JACC.create_stream()`, `stream = s` in launches,
   `JACC.synchronize(stream = s)`. A cross-stream event dependency becomes a
   host synchronize. `copyto!` ignores JACC streams (default stream,
@@ -246,6 +257,8 @@ If you were given a batch and told other agents work at the same time:
   - If the kernel updates data in place and the result depends on the number
     of launches, warm up on a scratch copy.
   - If the original already has an untimed warm-up iteration, use that one.
+    If its warm-up runs are timed and then skipped (dispatch), keep them and
+    add one untimed JIT launch before.
   - Fill every input of a warm-up launch with real data: an `undef` host
     array copied to the device gives garbage indices that write out of
     bounds only sometimes (tqs).
@@ -291,7 +304,8 @@ means spills to local memory; `call` means a helper was not inlined.
   the maximum dynamic shared memory per block (48 KB here), which caps the
   blocks per SM and shrinks L1. cbsfil (16-thread blocks): 4.8x -> 0.85x;
   matrix-rotate: 1.75x -> 1.02x; perplexity: 2.4x -> 1.36x.
-- Few, long-running work items (e.g. `n/2` items each looping over a row):
+- Few, long-running work items (e.g. `n/2` items each looping over a row),
+  or small launches (ga: 1024-item batches, 2.95x -> 1.3x):
   JACC's default block is the maximum threads per block, which can leave
   most SMs idle. Pass the original's block size
   (`threads = 256, shmem_size = 0`) and make sure it also gives the
