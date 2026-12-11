@@ -136,7 +136,7 @@ dense-embedding,A,yes,,omp,yes,verified,1.02,needs ~10 GB of GPU memory at 12288
 depixel,A,no,,omp,no,todo,,
 deredundancy,B,no,shared,omp,no,todo,,
 determinant,D,no,lib,cuda,no,todo,,
-diamond,A,no,,omp,no,todo,,
+diamond,A,yes,,omp,no,verified,0.65,"whole DIAMOND aligner: only query loading (FASTQ/FASTA, gzip via ccall into libz.so.1) with 6-frame blastx translation and the masking stage (the only kernel and check) are ported; alignment not ported (stderr says so, no .m8). Success with the same 40357080 sequences / 1331783640 letters as CUDA; check replicated with its weaknesses, and a scratch run on unmasked input matched the CPU tantale reference on every letter; UB (uninitialised matrix entries, ar_1[50] read, run-length overread) given defined equivalents; per-thread arrays in interleaved scratch, batches of 2^20; data from dvc pull src/diamond-sycl/data.tar.bz.dvc"
 dispatch,A,yes,,omp,no,verified,1.70,"no verdict; launch-overhead benchmark: JACC per-launch cost (3.6 vs 1.9 us enqueue) is the whole gap; one extra untimed JIT launch, the original's 100 timed-and-skipped warm-ups kept"
 distort,A,yes,,omp,no,verified,1.05,"no verdict, max error 1 1 1 as CUDA; reference shares getRadialX, getRadialY, sampleImageTest with the kernel; make_uchar3(rand()...) drawn right to left; 1D range instead of 16x16 grid"
 divergence,B,no,shared,omp,no,todo,,
