@@ -165,7 +165,7 @@ f16atomic,B,no,atomic,omp,no,todo,,
 f16max,A,no,,cuda,no,todo,,
 f16sp,B,yes,atomic lib shared,omp,yes,verified,1.67,"was C/D; no verdict (error rates only, identical to CUDA for kernels 1-3); 4 CUDA threads per item with interleaved loads, fixed trees via @nexprs; cublasDotEx and cub::DeviceReduce replaced by JACC reductions (different error rates)"
 f8cast,A,no,,cuda,no,todo,,
-face,A,no,,omp,no,todo,,
+face,A,yes,,omp,no,verified,0.98,ported from -cuda; filter_kernel stores corner offsets into the integral image instead of host pointers (sentinel for NULL); cascade on the host as the original; no check: Output-gpu.pgm byte-identical to CUDA's (5238 pixels drawn); unused n_features counter dropped; data from dvc pull src/face-cuda/dataset.tar.gz
 fdtd3d,B,yes,shared,omp,yes,verified,0.75,"shared xy tile becomes global in-plane reads, z in registers, 16 planes per item; radius check bug replicated"
 feynman-kac,B,no,atomic,omp,no,todo,,
 fft,B,yes,shared,omp,yes,verified,1.03,"64-thread FFT with shared transposes becomes 3 launches per 512-point FFT with global ping-pong; muladd as nvcc. Reference shares fft8, twiddle8 with the kernel"
