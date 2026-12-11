@@ -469,7 +469,7 @@ sheath,B,yes,atomic,omp,yes,verified,1.06,no args (Makefile); no verdict; global
 shmembench,B,no,shared,omp,no,todo,,
 shuffle,C,no,hw,cuda,no,todo,,
 si,D,no,lib,cuda,no,todo,,
-silu,A,no,,omp,no,todo,,
+silu,A,yes,,omp,no,verified,0.97,"ported from -cuda; 5 kernels x 5 block sizes, threads=bs; float4 variants via VecElement plus the tail loop; no -fopenmp, so serial CRand(0) inputs; reference uses Julia exp (1e-4 tolerance)"
 simpleMultiDevice,C,no,hw,cuda,no,todo,,
 simpleSpmv,C,no,hw,omp,no,todo,,
 simplemoc,A,yes,,omp,yes,verified,0.94,no check (VERIFY only enables debug output in the original); racy shared scratch kept; glibc rand_r helper
