@@ -404,7 +404,7 @@ pso,B,no,atomic,omp,no,todo,,
 putget,B,no,atomic shared,cuda,no,todo,,
 qem,C,no,hw,cuda,no,todo,,
 qkv,D,no,lib shared,cuda,no,todo,,
-qrg,A,no,,omp,no,todo,,
+qrg,A,yes,,omp,no,verified,0.99,"grid-stride loops as one item per element; 31-step bit loop unrolled with @nexprs (1.5x -> 1.09x); muladd in Moro inverse CND; check shares the cjn table with the kernel, so the table was compared with the C GenerateCJ in scratch (93 entries identical); both L1 norms equal CUDA"
 qtclustering,B,no,shared,omp,no,todo,,
 quant3MatMul,B,no,atomic shared,cuda,no,todo,,
 quantAQLM,C,no,hw shared,cuda,no,todo,,
