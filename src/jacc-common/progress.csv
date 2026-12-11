@@ -546,7 +546,7 @@ tsa,B,no,shared,omp,no,todo,,
 tsne,D,no,atomic lib,cuda,no,todo,,
 tsp,B,no,atomic shared,omp,no,todo,,
 twell,D,no,atomic hw lib shared,cuda,no,todo,,
-unfold,A,no,,omp,no,todo,,
+unfold,A,yes,,omp,no,verified,1.01,"one item per element (CUDA thread does 4, 64 apart); warm-up on scratch output since result depends on launch count"
 upsample,A,no,,omp,no,todo,,
 urng,B,no,shared,omp,no,todo,,
 vadd,A,no,,cuda,no,todo,,
