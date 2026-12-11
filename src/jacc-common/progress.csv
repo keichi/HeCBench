@@ -351,7 +351,7 @@ mriQ,A,yes,,omp,no,verified,0.41,"no verdict; dataset holds 6 of 8 arrays (phiR/
 msm,C,no,atomic hw shared,cuda,no,todo,,
 mt,A,yes,,omp,no,verified,0.96,"per-thread mt[19] (local memory in CUDA) as 19 scalars, loop unrolled by MT_NN with constant indices; reference (genmtrand/MT_gold, MersenneTwister.raw) shares to_float and boxmuller_trans with the kernel; L1 1.58e-8 PASS; CUDA times its cold first launch, port warms up"
 mtf,D,no,lib,cuda,no,todo,,
-multimaterial,A,no,,omp,no,todo,,
+multimaterial,A,yes,,omp,no,verified,1.07,"CMake variant (CSR lists, no FUSED/LINKED); material-centric copy not built (never read); cell counts equal a scratch CUDA -DDEBUG build from the file and from random fields; check 3 cannot fail (interior rho_mat_ave is Inf on both sides): isequal against the reference in a scratch run; reference threaded over rows; data volfrac.dat extracted in multimaterial-cuda"
 multinomial,B,yes,atomic lib shared,cuda,yes,verified,0.67,"cub::BlockReduce + shared scan become 2 launches (64-category chunk sums, then one item per row); +-1 category check unchanged"
 muon,D,no,atomic lib shared,cuda,no,todo,,
 murmurhash3,A,yes,,omp,yes,verified,0.88,exact hash check; verdict text SUCCESS kept
