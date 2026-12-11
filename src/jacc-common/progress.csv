@@ -492,7 +492,7 @@ spgeam,D,no,lib,cuda,no,todo,,
 spgemm,D,no,lib,cuda,no,todo,,
 sph,B,no,shared,omp,no,todo,,
 split,B,no,shared,omp,no,todo,,
-spm,A,no,,omp,no,todo,,
+spm,A,yes,,omp,no,verified,0.40,"no verdict; Device count = Host count = 9932334 and max difference 4, as CUDA; grid-stride loop (256x128 threads) as one item per point; reference shares interp, spm_point with the kernel"
 spmm,D,no,lib,cuda,no,todo,,
 spmv,D,no,lib,cuda,no,todo,,
 spnnz,D,no,lib,cuda,no,todo,,
