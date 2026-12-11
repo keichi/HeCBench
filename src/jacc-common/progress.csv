@@ -112,7 +112,7 @@ compute-score,B,yes,shared,omp,yes,verified,0.36,"per-block shared partials beco
 concat,A,yes,,omp,yes,verified,1.07,bitwise compare in place of memcmp
 concurrentKernels,A,yes,hw shared,cuda,yes,verified,0.70,"was B; one spin kernel per JACC stream (kernels overlap); JACC has no events (host sync per stream) and no device attributes (clock rate fixed at 1837000 kHz, env CLOCK_RATE_KHZ)"
 condor,C,no,hw,omp,no,todo,,
-contract,A,no,,omp,no,todo,,
+contract,A,yes,,omp,no,verified,1.12,"no verdict; checksum/min/max equal CUDA for FP32 and FP64; original inputs are all 1, so the 18 cases were also checked with non-uniform inputs in scratch copies of CUDA and the port (exact match per case); Int32 index math, threads=256; untimed JIT launch added"
 conversion,A,yes,,omp,no,verified,1.01,"no verdict; CUDA reads uninitialised cudaMalloc sources, port uses zeros; bf16 as UInt16 primitive; out-of-range saturation not reproduced (irrelevant for zero inputs)"
 convolution1D,B,no,shared,omp,no,todo,,
 convolution3D,A,yes,lib,omp,yes,verified,1.28,"was D; kernels s1-s3 ported, cuDNN s4 is behind CUDNN_CONV (off); launch-bound at these sizes; regex counts warm-up and main calls"
