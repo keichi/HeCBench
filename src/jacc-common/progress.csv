@@ -129,7 +129,7 @@ d3q19-bgk,A,no,,cuda,no,todo,,
 damage,B,yes,lib shared,omp,yes,verified,0.51,"was D; CUDA reduces 256 entries per block (shared tree / cub): 16-32 items per group with atomic counts, then a damage launch; the original reads past nlist when n % 256 != 0, padded with zeros here"
 daphne,B,no,atomic shared,cuda,no,todo,,
 dct8x8,B,yes,shared,omp,yes,verified,1.00,"one item per 8x8 block in registers with 16-byte vector loads; nsys kernel time equal to CUDA. Reference shares DCT8, IDCT8 with the kernel"
-ddbp,A,no,,omp,no,todo,,
+ddbp,A,yes,,omp,no,verified,1.00,"checksum 54.534334 as CUDA; whole-volume sum |v| and weighted sum of squares equal CUDA to 11 digits; CUDA's integration kernel is an unsynchronised in-warp Hillis-Steele scan relying on lockstep, reproduced with one item per (projection, group, line) in the same addition order, one launch per direction; ~25k per-row device copies kept in the timed region; muladd as nvcc"
 debayer,C,no,hw shared,omp,no,todo,,
 degrid,A,yes,hw,omp,yes,verified,0.99,was C; double as in the build; warp shuffle becomes 32 lane partials in scratch plus a launch adding them in the shuffle tree order (tolerance 1e-7); qsort as a stable sort
 dense-embedding,A,yes,,omp,yes,verified,1.02,needs ~10 GB of GPU memory at 12288; one CUDA block per batch becomes block_size work items with threads=block_size
