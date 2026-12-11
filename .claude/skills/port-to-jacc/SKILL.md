@@ -60,7 +60,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    outputs, and report it. If the `run` arguments take far too long
    (maxFlops 5000: ~45 min per binary), verify and time with smaller ones
    and report those. A binary that crashes loses its buffered
-   stdout: run it under `stdbuf -o0` to see how far it got.
+   stdout: run it under `stdbuf -o0` to see how far it got. A kernel
+   exception's message can scroll out of `| tail`: grep the output for
+   `ERROR`/`Error` rather than reading the last lines.
    If the kernels spin on other items (locks, flags, tickets), also run
    `tools/sanitize_jacc.py OUTDIR --tool memcheck <name>`: it must finish,
    which exposes wave-level deadlocks a plain NVIDIA run hides (bh).
@@ -131,7 +133,10 @@ If you were given a batch and told other agents work at the same time:
   (e.g. row-major loops). Use `zeros` where the original reads uninitialized
   memory, and zero-fill short reads of data files that hold less than the
   program reads (mriQ; then also test with a synthetic full input).
-  `std::shuffle(mt19937)`: copy the `uniform_int` loop from `src/filter-jacc`.
+  `std::shuffle`: copy `cpp_shuffle!` from `src/present-jacc` (includes
+  libstdc++'s two-swaps-per-draw path, taken by wide-range engines on short
+  arrays). `uniform_real_distribution<double>` (two draws): copy
+  `uniform_double` from `src/lci-jacc`.
   - C's argument order is unspecified: gcc evaluates `f(rand(), rand())`
     right to left, and nvcc does too in `make_float4(...)` and `T(a, b, c)`
     constructor calls; brace-init is left to right.
@@ -142,8 +147,10 @@ If you were given a batch and told other agents work at the same time:
   `%`/`rem`, not `mod`); unsigned and 32-bit arithmetic wraps, so use the same
   width (`UInt32`, `Int32`).
   - C's `sqrt`, `pow`, `log` return NaN for out-of-domain inputs; Julia's
-    throw `DomainError`. Where inputs can be out of domain, use small helpers
-    that return NaN, shared by the kernel and the reference.
+    throw `DomainError`, `sqrt` also inside kernels (where `log`, `acos`
+    and `^` return NaN). Where inputs can be out of domain, use small
+    helpers that return NaN, shared by the kernel and the reference;
+    `Base.Math.sqrt_llvm(x)` is C's `sqrt` at no cost (grrt, cfd).
   - Float to narrow integer (implicit `unsigned char` conversions):
     `trunc(UInt8, x)` throws in kernels; use `unsafe_trunc(Int32, x) % UInt8`.
   - C `round`/`lround` round ties away from zero:
@@ -198,10 +205,19 @@ If you were given a batch and told other agents work at the same time:
 - **Checks behind `#ifdef VERIFY`** (enabled by default in the Makefile) are
   ported as always on. If the Makefile leaves it off (`VERIFY = no`, e.g.
   ace), port it behind the environment variable `VERIFY=yes`, check that it
-  passes once, and say so in the note.
+  passes once, and say so in the note. A `#ifdef DUMP`/`OUTPUT` result dump
+  goes behind an environment variable the same way (`OUTPUT=yes`, cfd);
+  use it to compare the result with a scratch CUDA build that has the
+  define. Where the only result is an output file (grrt), compare the files
+  with CUDA's in a scratch script and quantify any difference in the note.
+- **Lockstep warp code without `__syncthreads`** (ddbp's racy in-warp
+  scan): reproduce the lockstep result deterministically, in the same
+  addition order, and say so in the note.
 - **Build flags matter.** Follow the CUDA build's flags (the benchmark's
-  `CMakeLists.txt` `COMPILE_OPTIONS`): `-use_fast_math` means `@fastmath` on
-  the whole device functions (aobench: 2-3x without). Without it, fast
+  `CMakeLists.txt` `COMPILE_OPTIONS`, and its `-D` defines where they differ
+  from the Makefile's, e.g. dslash's PRECISION): `-use_fast_math` means
+  `@fastmath` on the whole device functions (aobench: 2-3x without), but it
+  changes only single-precision operations: leave FP64 code without it. Without it, fast
   intrinsics (`rsqrtf`, `__expf`) get `@fastmath` on that expression only.
   No `-fopenmp` means host `#pragma omp` loops run serially (winograd).
 - **No stronger verdict than the original.** If the original prints no
@@ -333,6 +349,8 @@ If you were given a batch and told other agents work at the same time:
     starts and say so in the note.
   - If the original's timed loop includes the first (cold) launch, still
     warm up untimed (JIT compilation would dominate) and say so in the note.
+    If CUDA's first timed region also includes context creation (md5hash:
+    ~250 ms), the ratio favours the port; say so.
 
 ## Performance notes (RTX 3060, JACC 1.5.1)
 
