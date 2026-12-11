@@ -426,7 +426,7 @@ resnet-kernels,B,no,shared,cuda,no,todo,,
 reverse,B,no,shared,omp,no,todo,,
 reverse2D,C,no,hw,cuda,no,todo,,
 rfs,B,no,atomic,omp,no,todo,,
-ring,A,no,,cuda,no,todo,,
+ring,A,yes,,cuda,no,verified,1.23,"one device: 1-member ring (self-copy, as CUDA on one GPU), device name prints the backend; CUDA's device-to-device cudaMemcpy returns before the copy ends, so its timer measures the enqueue: the port syncs before the clock but not after, as the original (63x with elapsed_ns); PASS check cannot fail on one device, as CUDA's"
 rle,D,no,lib,cuda,no,todo,,
 rmsnorm,C,no,hw shared,omp,no,todo,,
 rmsnorm-quant,B,no,shared,cuda,no,todo,,
