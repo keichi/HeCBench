@@ -48,7 +48,8 @@ def extract(regex, out):
     return sum(float(x) for x in m) if m else None
 
 
-def check(name, preset, args_override, regex_override, timeout):
+def resolve(name, args_override=None, regex_override=None):
+    """(regex, args, overrides entry) from the overrides, then subset.json."""
     meta = json.loads(SUBSET.read_text()).get(name)
     ov = json.loads(OVERRIDES.read_text()).get(name, {}) if OVERRIDES.exists() else {}
     regex = regex_override or ov.get("regex") or (meta[0] if meta else None)
@@ -58,6 +59,11 @@ def check(name, preset, args_override, regex_override, timeout):
         args = ov["args"]
     else:
         args = meta[1] if meta and len(meta) > 1 else None
+    return regex, args, ov
+
+
+def check(name, preset, args_override, regex_override, timeout):
+    regex, args, ov = resolve(name, args_override, regex_override)
     if args is None:
         print(f"{name}: no run arguments in subset.json; pass --args")
         return False
