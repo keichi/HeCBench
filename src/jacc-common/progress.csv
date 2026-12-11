@@ -240,7 +240,7 @@ idivide,B,no,atomic,omp,no,todo,,
 index-shuffle,C,no,atomic hw shared,omp,no,todo,,
 interleave,A,yes,,omp,no,verified,1.01,"assert-only check kept as @assert (CMake CUDA compiles asserts out); C memory layouts as flat UInt32 arrays; in-place kernels, dst restored after JIT warm-up; glibc rand seed 1 (no srand); scratch run confirmed dst == src*COUNT*repeat"
 interval,C,no,hw,omp,no,todo,,
-intrinsics-cast,A,no,,cuda,no,todo,,
+intrinsics-cast,A,yes,,cuda,no,verified,1.02,"from -cuda; directed-rounding conversions with PTX cvt semantics (float->int saturates, NaN->0, range tests on the bit pattern; int->float nudged from round-to-nearest by an exact compare); both checksums equal CUDA's; 100k edge-case inputs match a scratch CUDA build on every element; original writes input[n] past the end and leaves input[0] unset (0 here); CUDA times its cold first launch"
 intrinsics-simd,A,no,,cuda,no,todo,,
 inversek2j,A,yes,,omp,yes,verified,1.9,3-joint loop written out (28x before). Remaining gap not investigated
 is,B,no,atomic shared,cuda,no,todo,,
