@@ -446,7 +446,7 @@ s8n,A,yes,,omp,no,verified,0.85,"follows -cuda (-omp has an if (i != j) continue
 sa,D,no,lib,cuda,no,todo,,
 sad,B,no,atomic shared,omp,no,todo,,
 sampling,B,no,atomic shared,omp,no,todo,,
-saxpy-ompt,A,no,,cuda,no,todo,,
+saxpy-ompt,A,yes,,cuda,no,verified,1.02,"throughput regex (0.99x CUDA's MB/s). The -cuda code is nvc++ OpenMP offload with no CMake target: built by hand (HPC SDK 24.7, cc86) from a scratch copy without dist_schedule, since the unmodified build crashes on this toolchain (clause only changes scheduling); cublasSaxpy implementation as a plain JACC kernel; team/thread counts as threads=; serial CRand inputs (original calls rand() in omp parallel for); no verdict, maxabserr 0.0 as CUDA"
 sc,B,yes,atomic shared,cuda,yes,verified,1.24,"collaborative CPU-GPU (Chai) like pad: host part serial, device part an ordered out-of-place compaction (tile masks + level scan). Does not reproduce the collaboration; time dominated by host copies"
 scan,B,no,shared,omp,no,todo,,
 scan2,B,no,shared,omp,no,todo,,
