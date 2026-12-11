@@ -63,8 +63,17 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    usually other agents: wait a minute and retry before changing anything.
    If the subset arguments do not fit in GPU memory even alone (the CUDA
    binary fails too), verify at the largest arguments that fit, report them
-   for `overrides.json`, and say so in the note. Between sub-runs that
+   for `overrides.json`, and say so in the note. If the size is hard-coded
+   (no argument shrinks it; lrn, storeKVCache), reduce the constants in
+   scratch copies of both the CUDA source and the port, compare full output
+   arrays or checksums, and say so in the note (`verified`, ratio `-` if
+   nothing can be timed). Correctness-only scratch runs on the shared GPU
+   should use small sizes. Between sub-runs that
    allocate large arrays, `GC.gc()` returns the memory to the pool.
+   Free a device array with `finalize(a)`; `JACC.CUDA` is not defined, so
+   catch allocation failures generically (`try ... catch`), not by the
+   CUDA.jl error type. The checker runs the port with `julia -t auto`, so
+   `Threads.@threads` in a heavy CPU reference pays off.
    The checker sums all matches of the timing regex on each side, so a
    regex that matches several lines (block sizes, FP32 + FP64) compares
    totals; when the port prints fewer such lines than CUDA (a skipped
@@ -115,7 +124,9 @@ If you were given a batch and told other agents work at the same time:
   use Julia's RNG when the port's own check is self-contained (CPU reference
   in the port), and say so in the note. Keep the original's generation order
   (e.g. row-major loops). Use `zeros` where the original reads uninitialized
-  memory.
+  memory, and zero-fill short reads of data files that hold less than the
+  program reads (mriQ; then also test with a synthetic full input).
+  `std::shuffle(mt19937)`: copy the `uniform_int` loop from `src/filter-jacc`.
   - C's argument order is unspecified: gcc evaluates `f(rand(), rand())`
     right to left, and nvcc does too in `make_float4(...)` and `T(a, b, c)`
     constructor calls; brace-init is left to right.
@@ -199,7 +210,9 @@ If you were given a batch and told other agents work at the same time:
   reference), and say so in the note. The same holds for checks that
   compare two device kernels with each other (pnpoly, interleave): they
   cannot catch wrong inputs, so compare a printed checksum or count with
-  the CUDA output.
+  the CUDA output. Likewise a kernel whose check runs on a buffer an
+  earlier kernel already filled (relu impl2): clear the buffer before it in
+  a scratch run.
 - **Launch-shape arguments** (block size, work-group size) that JACC cannot
   honour: keep the original's validation of them, otherwise ignore them, and
   say so in the note.
@@ -314,7 +327,8 @@ Time-box tuning: when a port is > 2x, try the notes below and at most about
 three experiments, then record the ratio and the suspected cause.
 
 **Measuring.** The GPU switches clock states (about 2x on this machine),
-and with several porters on it the checker's ratio swings 2-3x. Before
+and with several porters on it the checker's ratio swings 2-3x, sometimes
+far more (bfs: 17x). Before
 calling a port slow, rerun the checker, or compare kernel times only:
 `nsys profile --trace=cuda --force-overwrite=true -o <scratch>/x <cmd>`
 then `nsys stats -r cuda_gpu_kern_sum --force-export=true
@@ -387,7 +401,8 @@ means spills to local memory; `call` means a helper was not inlined.
   unrolls and constant-folds (inversek2j: 28x until written out with
   constant indices), and a load-latency-bound inner loop with a constant
   trip count, which can gain from a 4x `@nexprs` unroll (meanshift 1.8x;
-  measure kernel time before keeping it), and a constant-trip loop of
+  measure kernel time before keeping it; nvcc also unrolls run-time trip
+  counts 4x, extrema 1.4x), and a constant-trip loop of
   uniform loads with a carried value (pnpoly: 4x `@nexprs`, previous vertex
   kept in registers, `ifelse` instead of a branch, 1.5x).
 - Setup that depends only on literals (affine's sin/cos and divisions of
@@ -428,7 +443,8 @@ means spills to local memory; `call` means a helper was not inlined.
   merges the fields of a packed struct into wide accesses; where access
   width is what is measured (aligned-types), load and store with
   `unsafe_load(pointer(a), i, Val(Base.datatype_alignment(T)))`.
-- Kernels that reuse data through cache in 2D tiles (GEMM-like loops): map
+- Kernels that reuse data through cache in 2D tiles (GEMM-like loops, and
+  plain stencils: sobel 1.54x -> 1.19x): map
   the 1D index so that each run of 256 consecutive work items covers the
   original block's 2D tile; row-by-row items were 1.7x slower in minkowski.
 - Originals whose threads march along z through a shared tile (laplace3d,
