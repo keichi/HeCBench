@@ -175,7 +175,7 @@ flame,A,no,,cuda,no,todo,,
 flip,A,yes,,omp,yes,verified,0.99,"verified at 3 512 100 (overrides.json): subset args need 16 GB for FP64 on a 12 GB GPU, where the CUDA binary prints FAIL"
 floydwarshall,A,yes,,omp,yes,verified,1.05,block-size argument validated and used for rounding only
 floydwarshall2,C,no,hw shared,cuda,no,todo,,
-fluidSim,A,no,,omp,no,todo,,
+fluidSim,A,yes,,omp,no,verified,1.03,"CMake defines -DVERIFY: reference and verify always on, ported as written (one-sided h - v > EPS, first W*H entries, inner-loop break); scratch full comparison max diff 3.6e-15; original's swapped grid/block dims kept (items walk along y, threads=256); omega Float64(1.2f0)"
 fma,B,no,shared,cuda,no,todo,,
 fpc,B,yes,atomic shared,omp,yes,verified,0.78,per-block shared atomic: each item sums 32 strided values then one :monotonic global atomic; x86 shift mask replicated for the UB shift
 fpdc,B,no,shared,omp,no,todo,,
