@@ -224,5 +224,93 @@
       "100"
     ],
     "regex": "Average kernel execution time : ([0-9.]+)"
+  },
+  "langevin": {
+    "args": [
+      "268435456",
+      "1000"
+    ],
+    "regex": "(?:Average execution time of k\\d: )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "mallocFree": {
+    "args": [
+      "536870912"
+    ],
+    "regex": "(?:cudaMalloc\\(\\d+\\) takes )([0-9.+-e]+)(?: us)"
+  },
+  "haversine": {
+    "args": [
+      "../geodesic-cuda/locations.txt",
+      "100"
+    ],
+    "regex": "(?:Average kernel execution time )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "hellinger": {
+    "args": [
+      "100"
+    ],
+    "regex": "(?:Average kernel execution time )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "fhd": {
+    "args": [
+      "100000",
+      "2097152",
+      "0"
+    ],
+    "regex": "Device execution time ([0-9.]+) \\(s\\)"
+  },
+  "geglu": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average execution time of GeGLU kernel: ([0-9.]+) \\(us\\)"
+  },
+  "log2": {
+    "args": [
+      "../log2-cuda/log2_parameters.config"
+    ],
+    "regex": "Average kernel execution time ([0-9.e+-]+) \\(us\\)"
+  },
+  "distort": {
+    "args": [
+      "1024",
+      "1024",
+      "0.001",
+      "1000"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+) \\(ms\\)"
+  },
+  "popcount": {
+    "args": [
+      "16777216",
+      "1000"
+    ],
+    "regex": "Average kernel execution time \\(pc\\d\\): ([0-9.]+)"
+  },
+  "doh": {
+    "args": [
+      "480",
+      "640",
+      "100"
+    ],
+    "regex": "Average kernel execution time : ([0-9.]+)"
+  },
+  "resize": {
+    "args": [
+      "1920",
+      "1080",
+      "256",
+      "256",
+      "512",
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+)"
+  },
+  "henry": {
+    "args": [
+      "../henry-cuda/IRMOF-1.cssr",
+      "1000"
+    ],
+    "regex": "Average kernel execution time ([0-9.]+) \\(s\\)"
   }
 }
