@@ -312,5 +312,88 @@
       "1000"
     ],
     "regex": "Average kernel execution time ([0-9.]+) \\(s\\)"
+  },
+  "rtm8": {
+    "args": [
+      "100"
+    ],
+    "regex": "average kernel execution time = ([0-9.]+) \\(s\\)"
+  },
+  "nqueen": {
+    "args": [
+      "15",
+      "7",
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+) \\(s\\)"
+  },
+  "moe-sum": {
+    "args": [
+      "256",
+      "4096",
+      "100"
+    ],
+    "regex": "Average execution time of (?:vec4 )?kernel \\(TopK = \\d\\): ([0-9.]+) \\(us\\)"
+  },
+  "car": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average kernel execution time ([0-9.]+) \\(s\\)"
+  },
+  "interleave": {
+    "args": [
+      "100"
+    ],
+    "regex": "execution time ([0-9.]+) \\(s\\)"
+  },
+  "pnpoly": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average kernel execution time \\(pnpoly_\\w+(?:<\\d+>)?\\): ([0-9.]+)"
+  },
+  "chacha20": {
+    "args": [
+      "100000"
+    ],
+    "regex": "Average execution time of kernels: ([0-9.]+) \\(us\\)"
+  },
+  "spm": {
+    "args": [
+      "256",
+      "1000"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+) \\(ms\\)"
+  },
+  "affine": {
+    "args": [
+      "../affine-cuda/data/CT-MONO2-16-brain.raw",
+      "result.raw",
+      "1000000"
+    ],
+    "regex": "Average kernel execution time (\\S+) \\(s\\)"
+  },
+  "pool": {
+    "args": [
+      "128",
+      "48",
+      "224",
+      "224",
+      "54",
+      "54",
+      "100"
+    ],
+    "regex": "Average kernel execution time: (\\S+) \\(s\\)"
+  },
+  "che": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Kernel exeuction time on the GPU \\(\\d+ iterations\\) = (\\S+) \\(s\\)"
+  },
+  "aligned-types": {
+    "args": [],
+    "regex": "Avg\\. time: (\\S+) ms"
   }
 }
