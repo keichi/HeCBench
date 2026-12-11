@@ -62,7 +62,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    and report those. A binary that crashes loses its buffered
    stdout: run it under `stdbuf -o0` to see how far it got. A kernel
    exception's message can scroll out of `| tail`: grep the output for
-   `ERROR`/`Error` rather than reading the last lines.
+   `ERROR`/`Error` rather than reading the last lines. `julia -g2` gives
+   kernel exception locations but rebuilds every package's precompile cache
+   (~3 min the first time): run it in the background, unpiped.
    If the kernels spin on other items (locks, flags, tickets), also run
    `tools/sanitize_jacc.py OUTDIR --tool memcheck <name>`: it must finish,
    which exposes wave-level deadlocks a plain NVIDIA run hides (bh).
@@ -271,7 +273,9 @@ If you were given a batch and told other agents work at the same time:
   That is `verified` when the check passes and the counts match CUDA.
 - **Generated code**: a large set of kernels may be generated from the C
   sources by a script; commit the script in `src/<name>-jacc/` next to the
-  generated file. Julia rejects `f (x)`, strip the space.
+  generated file. Julia rejects `f (x)`, strip the space. Convert C float
+  literals (`-2.f`) before stripping struct fields like `.f`, or they turn
+  into integers.
 - **Not expressible in JACC**: mapped/pinned host memory (zerocopy),
   asynchronous copies (overlap), events, device attributes (clock rate
   etc.). Port what is expressible, mark the benchmark `not-expressible`
@@ -391,6 +395,8 @@ means spills to local memory; `call` means a helper was not inlined.
   Launch-bound benchmarks (overlay, bspline-vgh, pointwise) are 1.3-2.2x
   slower for this reason; keep the original's argument layout (do not pack
   arguments into a tuple to work around it) and cite this in the note.
+  Exception: more than about 32 launch arguments fail to compile
+  (`jl_f__apply_iterate`, wsm5's 34): pack the scalars into one tuple.
 
 ### Indexing and arithmetic
 
@@ -404,18 +410,29 @@ means spills to local memory; `call` means a helper was not inlined.
 - An Int64 accumulator in a loop with an Int32 counter can make LLVM widen
   the counter (64-bit `mul.hi` for `%`/`÷` by constants, 2x slower):
   accumulate Int32 partials in chunks, or check the PTX.
-- nvcc contracts `a * b + c` into FMA by default; Julia does not. In kernels
-  write `muladd(a, b, c)` where the original has such expressions (it matters
-  for FP64-bound kernels: goulash went from 1.55x to 1.0x). Keep the CPU
-  reference as written in the original (then the printed GPU-vs-reference
-  differences match CUDA's exactly, atan2). **Exception:** if the check demands
-  exact equality, do not use `muladd`; share the arithmetic between the
-  kernel and the reference so both round the same way. To match nvcc's
+- nvcc contracts `a * b + c` into FMA by default, and so does device code
+  here: CUDA.jl sets `-nvptx-fma-level=1` and GPUCompiler compiles with
+  `fma_contraction=true` (checked: a plain `a[i] * b[i] + c[i]` kernel
+  gives `fma.rn.f32`/`fma.rn.f64`). Host Julia does not contract. So
+  `muladd` in kernels is mostly redundant but harmless; keep it where it
+  pins the order nvcc chose. Keep the CPU reference as written in the
+  original (then the printed GPU-vs-reference differences match CUDA's
+  exactly, atan2). Where the CUDA build has `-fmad=false` (wenofv), block
+  fusion in the kernel: `reinterpret(Float32, reinterpret(UInt32, x) | z)`
+  with a run-time zero `z` on each product (83 elements failed without
+  it). **Exception:** if the check demands exact equality between kernel
+  and reference, sharing the arithmetic is not enough, since only the
+  device contracts: write `fma(a, b, c)` explicitly on both sides at the
+  points nvcc contracts, or block fusion on the device. To match nvcc's
   contraction bit for bit, read the order from `cuobjdump -sass` (it does
   not always contract left to right).
 - `@fastmath` is lexical: it does not reach into a helper shared with the
   reference. Pass the fast function (`Base.FastMath.exp_fast`) as an
-  argument to the shared helper instead.
+  argument to the shared helper instead, or, when a whole function is
+  fast-math (`-use_fast_math`), keep its body in a `quote` and `@eval` it
+  twice: as a plain function and wrapped in `@fastmath begin ... end`
+  (svd3x3). Inside `@fastmath`, `isnan` becomes `isnan_fast` and is always
+  false: NaN-handling helpers (`fmaxf` clones) change silently.
 
 ### Registers, inlining and unrolling
 
@@ -448,7 +465,12 @@ means spills to local memory; `call` means a helper was not inlined.
   written, since the benchmark measures that code, and note the gap (2.4x).
 - Writing a tuple element at a run-time index rebuilds the whole tuple
   (bonds: 1.48x); compute the values first and build the tuple once. Global
-  `const` tuples as lookup tables are fine. NamedTuples of arrays work as
+  `const` tuples as lookup tables are fine. `Base.setindex(t, v, i)` with a
+  run-time `i` does not compile in kernels; use
+  `ntuple(j -> j == i ? v : t[j], Val(N))`. A per-thread C array filled
+  until an early exit and then summed backwards (fresnel's `term[36]`):
+  `@nexprs` scalars plus a guarded reverse sum keeps the order (recomputing
+  the terms was 1.8x). NamedTuples of arrays work as
   kernel arguments (C structs of pointers).
 - Per-thread C arrays: `@nexprs` scalars when small and fixed (`float L[80]`
   is not); otherwise a global scratch array interleaved by work item
