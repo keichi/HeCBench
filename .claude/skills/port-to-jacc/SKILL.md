@@ -51,7 +51,8 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    If the arguments in `subset.json` are wrong or missing, use the CUDA
    Makefile's `run` arguments with `--args ...` (`--args` alone means no
    arguments; it must come last, values may start with `-`) and report
-   them for `overrides.json` too. A benchmark missing from `subset.json`
+   them for `overrides.json` too (if `run` lists several runs, report the
+   first and check that the others pass). A benchmark missing from `subset.json`
    has no regex either (`time=None`): pass `--regex` as well, matching both
    outputs, and report it. A binary that crashes loses its buffered
    stdout: run it under `stdbuf -o0` to see how far it got.
@@ -140,8 +141,11 @@ If you were given a batch and told other agents work at the same time:
     code write `1.0f0`, not `1.0`, and keep constants Float32 (a Float64
     literal promotes the whole expression, also a slowdown).
   - Julia's Float32 `exp`/`log` are not glibc's `expf`/`logf` (last-bit
-    differences): where host values feed a checksum or an exact check, use
-    `ccall(:expf, Float32, (Float32,), x)`.
+    differences): where host values feed a checksum or an exact check, call
+    libm by library: `ccall((:expf, "libm.so.6"), Float32, (Float32,), x)`.
+    A bare `ccall(:sinf, ...)` binds to another symbol in the process that
+    returns its argument unchanged (fft, pnpoly had wrong inputs and still
+    passed).
   - Base has no `erf`: in kernels copy `erf_f32` from `src/geglu-jacc`
     (within 1 ulp of glibc `erff`); host references `ccall` `erff`/`erf`.
   - Shifts by a run-time count: Julia checks the range (C does not); mask
@@ -191,7 +195,10 @@ If you were given a batch and told other agents work at the same time:
 - **Checks that cannot fail** (NaN compares, a verdict printed
   unconditionally, e.g. chemv, tqs, entropy): port them as they are, check
   the port another way in a scratch script (e.g. one repetition, a correct
-  reference), and say so in the note.
+  reference), and say so in the note. The same holds for checks that
+  compare two device kernels with each other (pnpoly, interleave): they
+  cannot catch wrong inputs, so compare a printed checksum or count with
+  the CUDA output.
 - **Launch-shape arguments** (block size, work-group size) that JACC cannot
   honour: keep the original's validation of them, otherwise ignore them, and
   say so in the note.
@@ -202,8 +209,11 @@ If you were given a batch and told other agents work at the same time:
   from `dvc pull <path>.dvc`, then extracting the tarball it fetched (`tar xf`)
   in the same directory; data may sit in a sibling model's directory (e.g.
   `-sycl`). A Makefile `run` argument that is a bare filename in `-cuda`
-  (henry, log2) becomes `../<name>-cuda/<file>`, which resolves from both
-  directories; report that form for `overrides.json`. Porters may do this outside their own directory (data only;
+  (henry, log2) or a subdirectory path (`data/x.raw`, affine) becomes
+  `../<name>-cuda/<path>`, which resolves from both directories; report
+  that form for `overrides.json`. Output files a run writes (affine's
+  `result.raw`, che's `out/`) land in both `-jacc` and `-cuda`: delete them
+  afterwards. Porters may do this outside their own directory (data only;
   never commit it). Data downloaded from a URL goes under `build/` and is
   reported; do not write into other models' dirs. Outputs written next to
   tracked input data (dxtc2's `.dds`) must be restored with `git checkout`
@@ -213,7 +223,8 @@ If you were given a batch and told other agents work at the same time:
   with -cuda and follow -cuda.
 - **Bugs in the original that change results.** Replicate defined behaviour
   (e.g. hotspot3D picks the output buffer by the parity of the iteration
-  count). For undefined behaviour (e.g. reading past a buffer), pick a
+  count). For undefined behaviour (e.g. reading past a buffer, or nqueen's
+  host search reading `vertice[-1]` on its last iteration), pick a
   defined equivalent (zero padding), keep the check self-consistent, and say
   so in the note.
 - **Tier from keywords is often wrong**: read the CMake build too (ising's
@@ -310,7 +321,8 @@ then `nsys stats -r cuda_gpu_kern_sum --force-export=true
 `nsys stats`, `--force-overwrite` to `nsys profile`). To inspect generated
 code, in a scratch script (not in `main.jl`) add `using CUDA` and wrap a
 launch in `CUDA.@device_code_ptx` (or `@device_code_llvm`), or dump all
-kernels with `CUDA.@device_code dir="..." main(ARGS)`. `.local` in the PTX
+kernels with `CUDA.@device_code dir="..." main(ARGS)` (it writes `.asm`
+files; `include` the port by absolute path). `.local` in the PTX
 means spills to local memory; `call` means a helper was not inlined.
 
 ### Launch configuration
@@ -374,7 +386,13 @@ means spills to local memory; `call` means a helper was not inlined.
   unrolls and constant-folds (inversek2j: 28x until written out with
   constant indices), and a load-latency-bound inner loop with a constant
   trip count, which can gain from a 4x `@nexprs` unroll (meanshift 1.8x;
-  measure kernel time before keeping it).
+  measure kernel time before keeping it), and a constant-trip loop of
+  uniform loads with a carried value (pnpoly: 4x `@nexprs`, previous vertex
+  kept in registers, `ifelse` instead of a branch, 1.5x).
+- Setup that depends only on literals (affine's sin/cos and divisions of
+  constants): nvcc folds it at compile time, Julia only partly. Compute it
+  once into a module-level `const` with the same function the reference
+  uses (affine: 2x).
 - A loop that nvcc recognises as one instruction (popcount's pc3
   clear-lowest-bit loop becomes `POPC`) stays a loop in Julia: keep it as
   written, since the benchmark measures that code, and note the gap (2.4x).
@@ -385,7 +403,8 @@ means spills to local memory; `call` means a helper was not inlined.
 - Per-thread C arrays: `@nexprs` scalars when small and fixed (`float L[80]`
   is not); otherwise a global scratch array interleaved by work item
   (libor), in batches of blocks if it does not fit (fsm's KB-size
-  `state[]`).
+  `state[]`). Use 32-bit elements there even for C `char` (nqueen: Int8 2x
+  slower); a run-time indexed board packed in a `UInt128` was 5.6x slower.
 - With several independent dependency chains per work item, put the stores
   after all the chains (no branches in between) so the compiler can
   interleave them (binomial 1.6x). An item that does the work of several
@@ -404,6 +423,10 @@ means spills to local memory; `call` means a helper was not inlined.
   gives vectorized loads with JACC/CUDA.jl; keep the original's tail loop.
 - Arrays of a small isbits struct give one wide load per element; separate
   interleaved arrays gave two narrow loads and were 2x slower (extend2).
+  `CuDeviceArray` indexing assumes alignment to the element size, so it
+  merges the fields of a packed struct into wide accesses; where access
+  width is what is measured (aligned-types), load and store with
+  `unsafe_load(pointer(a), i, Val(Base.datatype_alignment(T)))`.
 - Kernels that reuse data through cache in 2D tiles (GEMM-like loops): map
   the 1D index so that each run of 256 consecutive work items covers the
   original block's 2D tile; row-by-row items were 1.7x slower in minkowski.
