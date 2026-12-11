@@ -366,7 +366,7 @@ nn,A,no,,omp,no,todo,,
 nonzero,D,no,lib,cuda,no,todo,,
 norm2,D,no,lib,omp,no,todo,,
 nosync,D,no,hw lib,cuda,no,todo,,
-nqueen,A,no,,omp,no,todo,,
+nqueen,A,yes,,omp,no,verified,1.42,"per-thread char vertice[20] as a global scratch array of Int32 (Int8 2x slower, UInt128 packing 5.6x); 128 threads as original; host prefix search reads vertice[-1] (UB) on its last iteration, port leaves the loop first. CUDA time varies 214-464 ms run to run"
 ntt,B,no,shared,omp,no,todo,,
 nw,B,no,shared,omp,no,todo,,
 openmp,A,yes,,omp,no,verified,0.55,"one Julia task per host thread (CUDA.jl gives each task its own stream); untimed JIT warm-up, so 'first run overhead' excludes JIT; CPU count line prints Sys.CPU_THREADS"
