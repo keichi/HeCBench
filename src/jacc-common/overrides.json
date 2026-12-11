@@ -576,5 +576,88 @@
       "100000"
     ],
     "regex": "Average kernel execution time \\(\\w+\\): ([0-9.]+) \\(us\\)"
+  },
+  "nn": {
+    "args": [
+      "../nn-cuda/filelist.txt",
+      "-r",
+      "5",
+      "-lat",
+      "30",
+      "-lng",
+      "90",
+      "-i",
+      "10000",
+      "-t"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+)"
+  },
+  "present": {
+    "args": [
+      "100000",
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+)"
+  },
+  "md5hash": {
+    "args": [
+      "1",
+      "4"
+    ],
+    "regex": "time = (\\d+) ms"
+  },
+  "lci": {
+    "args": [],
+    "regex": "Total kernel execution time ([0-9.]+)"
+  },
+  "cfd": {
+    "args": [
+      "../data/cfd/fvcorr.domn.097K"
+    ],
+    "regex": "Total execution time of kernels = ([0-9.]+)\\(s\\)"
+  },
+  "ddbp": {
+    "args": [],
+    "regex": "Total kernel execution ([0-9.]+) \\(s\\)"
+  },
+  "dslash": {
+    "args": [
+      "256"
+    ],
+    "regex": "Total execution time = ([0-9.]+) secs"
+  },
+  "mergeVS": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Average execution time of the kernel: ([0-9.]+) \\(us\\)"
+  },
+  "snake": {
+    "args": [
+      "100",
+      "../snake-cuda/Datasets/ERR240727_1_E2_30000Pairs.txt",
+      "30000",
+      "1000"
+    ],
+    "regex": "Average kernel time \\(us\\): ([0-9.]+)"
+  },
+  "kalman": {
+    "args": [
+      "1000",
+      "100",
+      "3",
+      "100"
+    ],
+    "regex": "Average kernel execution time \\(n_diff = \\d+\\): ([0-9.]+) \\(s\\)"
+  },
+  "grrt": {
+    "args": [],
+    "regex": "Total kernel execution time \\(task\\d\\) ([0-9.]+) \\(s\\)"
+  },
+  "fluidSim": {
+    "args": [
+      "10000"
+    ],
+    "regex": "Average kernel execution time ([0-9.]+) \\(s\\)"
   }
 }
