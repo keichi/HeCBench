@@ -394,7 +394,7 @@ pnpoly,A,yes,,omp,no,verified,1.07,"checksum 3904695 as CUDA (check compares GPU
 pns,B,yes,shared,omp,yes,verified,0.58,no verdict; each __syncthreads phase is its own launch; MT state in global scratch; racy byte updates kept non-atomic as in CUDA
 pointerchase,A,no,,cuda,no,todo,,
 pointwise,A,yes,,omp,yes,verified,1.31,ported from -cuda; 800 small launches with a sync each (launch-bound); gates as a helper (ntuple do-block was 8x slower); JACC parallel_for is not specialized on f/args (dynamic dispatch per launch); a one-line JACC fix measured 1.07-1.11x
-pool,A,no,,omp,no,todo,,
+pool,A,yes,,omp,no,verified,1.12,"reference shares pool_grad with the kernel (muladd in kernel only), threaded; 1e-3 tolerance kept; NCHW only, the original hardcodes channel_last = false"
 popcount,A,yes,,omp,no,verified,0.62,"6 kernels, Success x6; pc5 __constant__ lut as a device array refilled in the timed loop (CUDA pc5 4.5 ms vs 0.6 ms); pc3 clear-lowest-bit loop 2.4x slower (nvcc emits POPC), kept as written; untimed JIT warm-up added"
 prefetch,A,no,,cuda,no,todo,,
 present,A,no,,omp,no,todo,,
