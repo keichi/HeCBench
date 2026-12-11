@@ -460,7 +460,7 @@ score,C,no,atomic hw shared,cuda,no,todo,,
 sddmm-batch,D,no,lib,cuda,no,todo,,
 sdma,A,no,,cuda,no,todo,,
 seam-carving,B,no,shared,cuda,no,todo,,
-secp256k1,A,no,,omp,no,todo,,
+secp256k1,A,yes,,omp,no,verified,1.09,"single work item like <<<1,1>>>; field elements NTuple{10,UInt32}, fe_sqr/fe_mul translated mechanically from C; 512 precomputed points parsed from the SC(...) table in main.cu; full 32-byte hash equals the expected string; CUDA times its first launch, port warms up"
 segment-reduce,D,no,lib,cuda,no,todo,,
 segment-reduce2,D,no,lib,cuda,no,todo,,
 segsort,C,no,atomic hw shared,cuda,no,todo,,
