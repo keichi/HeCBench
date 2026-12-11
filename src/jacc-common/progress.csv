@@ -281,7 +281,7 @@ lid-driven-cavity,B,yes,shared,omp,yes,verified,1.20,"block reductions: per-item
 lif,A,yes,,omp,yes,verified,1.00,"state updated in place, warm-up on scratch copies; C fmaxf/fminf NaN behaviour"
 linearprobing,B,yes,atomic,omp,yes,verified,1.01,atomicCAS via JACC.@atomic a[i] CompareSwap(cmp) new (old => new); atomicExch with unused result as atomic store; key/value interleaved in one UInt32 array
 local-ht,C,no,atomic hw,cuda,no,todo,,
-log2,A,no,,omp,no,todo,,
+log2,A,yes,,omp,no,verified,1.14,"no verdict, all 19 RMSE lines equal to CUDA; shift counts masked (& 0x1f, & 63) for C semantics (1.27x -> 1.13x); reference ccalls log2f; args path ../log2-cuda/ resolves from both dirs"
 logan,C,no,hw shared,cuda,no,todo,,
 logic-resim,A,no,,cuda,no,todo,,
 logic-rewrite,D,no,atomic hw lib shared,cuda,no,todo,,
