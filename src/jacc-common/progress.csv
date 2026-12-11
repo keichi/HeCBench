@@ -315,7 +315,7 @@ mdh,B,no,shared,omp,no,todo,,
 meanshift,B,yes,shared,omp,yes,verified,1.35,tiled kernel runs the global-memory kernel (same visit order); 4x @nexprs unroll; gap is the shared tile
 medianfilter,B,yes,shared,omp,yes,verified,1.50,3x3 neighbourhood from global memory instead of the shared apron. Reference shares median3x3 with the kernel
 megablocks,D,no,lib,cuda,no,todo,,
-memcpy,A,no,,omp,no,todo,,
+memcpy,A,yes,,omp,no,verified,1.02,"no verdict; original copies pageable host memory, so copyto! on the default stream is equivalent"
 memtest,B,no,atomic,omp,no,todo,,
 merge,B,yes,shared,omp,yes,verified,1.30,"plain merge path: each item binary-searches its diagonal in global memory, merges 4 elements; the original checks only the first half sorted (full output verified in a scratch run)"
 mergeVS,A,no,,omp,no,todo,,
