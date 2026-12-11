@@ -146,8 +146,8 @@ function fft1D_512_reference(work, n_ffts, SIZE = 64)
     end
 end
 
-sinf(x::Float32) = ccall(:sinf, Float32, (Float32,), x)
-cosf(x::Float32) = ccall(:cosf, Float32, (Float32,), x)
+sinf(x::Float32) = ccall((:sinf, "libm.so.6"), Float32, (Float32,), x)
+cosf(x::Float32) = ccall((:cosf, "libm.so.6"), Float32, (Float32,), x)
 powf(x::Float32, y::Float32) = ccall(:powf, Float32, (Float32, Float32), x, y)
 # sinf(i / powf(10000, i % 768 / 384)) and the cosf counterpart
 init_x(i) = T(sinf(Float32(i) / powf(10000.0f0, Float32(i % 768 ÷ 384))))
