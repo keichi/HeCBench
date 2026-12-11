@@ -390,7 +390,7 @@ perplexity,A,yes,,omp,yes,verified,1.35,@fastmath for __expf/__fdividef/__logf; 
 phmm,B,no,shared,omp,no,todo,,
 pingpong,D,no,hw lib,cuda,no,todo,,
 pitch,A,no,,cuda,no,todo,,
-pnpoly,A,no,,omp,no,todo,,
+pnpoly,A,yes,,omp,no,verified,1.07,"checksum 3904695 as CUDA (check compares GPU kernels only); pnpoly_opt launches only blocks with work; vertex loop 4x @nexprs, previous vertex in registers, branchless select (1.5x otherwise); host sinf/cosf via libm.so.6 (bare ccall(:sinf) returns its argument)"
 pns,B,yes,shared,omp,yes,verified,0.58,no verdict; each __syncthreads phase is its own launch; MT state in global scratch; racy byte updates kept non-atomic as in CUDA
 pointerchase,A,no,,cuda,no,todo,,
 pointwise,A,yes,,omp,yes,verified,1.31,ported from -cuda; 800 small launches with a sync each (launch-bound); gates as a helper (ntuple do-block was 8x slower); JACC parallel_for is not specialized on f/args (dynamic dispatch per launch); a one-line JACC fix measured 1.07-1.11x
