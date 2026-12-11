@@ -137,7 +137,7 @@ depixel,A,no,,omp,no,todo,,
 deredundancy,B,no,shared,omp,no,todo,,
 determinant,D,no,lib,cuda,no,todo,,
 diamond,A,no,,omp,no,todo,,
-dispatch,A,no,,omp,no,todo,,
+dispatch,A,yes,,omp,no,verified,1.70,"no verdict; launch-overhead benchmark: JACC per-launch cost (3.6 vs 1.9 us enqueue) is the whole gap; one extra untimed JIT launch, the original's 100 timed-and-skipped warm-ups kept"
 distort,A,no,,omp,no,todo,,
 divergence,B,no,shared,omp,no,todo,,
 doh,A,no,,omp,no,todo,,
