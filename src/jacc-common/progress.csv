@@ -164,7 +164,7 @@ extrema,A,yes,,omp,no,verified,1.11,"no PASS line (only FAILED on mismatch), non
 f16atomic,B,no,atomic,omp,no,todo,,
 f16max,A,yes,,cuda,no,verified,1.00,"PASS x2; half_max as signbit(a-b) ? b : a (CUDA's __byte_perm trick); half2 via VecElement{Float16}; grid-stride loop as one item per element; ~93% of inputs overflow to Inf in half, skipped by the original's tolerance (Inf-Inf is NaN); second check runs on the buffer the first kernel filled: with it cleared the check fails, after the half kernel it passes"
 f16sp,B,yes,atomic lib shared,omp,yes,verified,1.67,"was C/D; no verdict (error rates only, identical to CUDA for kernels 1-3); 4 CUDA threads per item with interleaved loads, fixed trees via @nexprs; cublasDotEx and cub::DeviceReduce replaced by JACC reductions (different error rates)"
-f8cast,A,no,,cuda,no,todo,,
+f8cast,A,yes,,cuda,no,verified,1.12,"from -cuda; bit-exact FP8: PyTorch reference conversions and __nv_cvt_float_to_fp8 (SATFINITE; software path on sm_86), identical on all 2^32 floats for all 4 functions against the CUDA 13.1 header; device outputs byte-identical to a scratch CUDA build at n=16M (the original check compares two kernels); DEBUG print behind DEBUG=yes"
 face,A,yes,,omp,no,verified,0.98,ported from -cuda; filter_kernel stores corner offsets into the integral image instead of host pointers (sentinel for NULL); cascade on the host as the original; no check: Output-gpu.pgm byte-identical to CUDA's (5238 pixels drawn); unused n_features counter dropped; data from dvc pull src/face-cuda/dataset.tar.gz
 fdtd3d,B,yes,shared,omp,yes,verified,0.75,"shared xy tile becomes global in-plane reads, z in registers, 16 planes per item; radius check bug replicated"
 feynman-kac,B,no,atomic,omp,no,todo,,
