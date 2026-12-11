@@ -659,5 +659,95 @@
       "10000"
     ],
     "regex": "Average kernel execution time ([0-9.]+) \\(s\\)"
+  },
+  "svt": {
+    "args": [
+      "12",
+      "1280",
+      "720",
+      "1000"
+    ],
+    "regex": "Average Raycast time: ([0-9.]+) ms"
+  },
+  "wenofv": {
+    "args": [
+      "256",
+      "256",
+      "64",
+      "100"
+    ],
+    "regex": "Average execution time of compute_tendencies \\(7 kernels\\): ([0-9.]+) \\(us\\)"
+  },
+  "fresnel": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average kernel execution time ([0-9.]+) \\(s\\)"
+  },
+  "wsm5": {
+    "args": [
+      "10"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+) \\(ms\\)"
+  },
+  "svd3x3": {
+    "args": [
+      "../svd3x3-cuda/Dataset_1M.txt",
+      "1000"
+    ],
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "rushlarsen": {
+    "args": [
+      "100",
+      "100000"
+    ],
+    "regex": "(?:time steps in )([0-9.+-e]+)(?: s\\.)"
+  },
+  "secp256k1": {
+    "args": [
+      "100"
+    ],
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "keccaktreehash": {
+    "args": [],
+    "regex": "(?:GPU time : )([0-9.+-e]+)(?: s)"
+  },
+  "rsbench": {
+    "args": [
+      "-s",
+      "large",
+      "-m",
+      "event"
+    ],
+    "regex": "execution took ([0-9.]+) seconds"
+  },
+  "multimaterial": {
+    "args": [
+      "2000",
+      "2000"
+    ],
+    "regex": "alg \\d: ([0-9.e+-]+) msec"
+  },
+  "xsbench": {
+    "args": [
+      "-s",
+      "large",
+      "-m",
+      "event",
+      "-r",
+      "10"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+) seconds"
+  },
+  "crc64": {
+    "args": [
+      "10",
+      "5",
+      "33554432"
+    ],
+    "regex": "([0-9.e+]+) MB/s",
+    "higher_is_better": true
   }
 }
