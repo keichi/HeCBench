@@ -49,6 +49,17 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    `run_in_background` and wait for its completion notice (a foreground
    command is moved to the background after ~2 min; `sleep` is blocked). `cuda=-` is expected when the CUDA binary
    prints no PASS/FAIL (e.g. a check behind a Makefile-only `-DVERIFY`).
+   No CUDA binary: if `-cuda` has no CMake target (logic-resim), build it
+   with the Makefile's flags into `build/cuda-sm80/bin/cuda/<name>` and
+   report it; nvc++ OpenMP-offload "-cuda" codes (saxpy-ompt) build with
+   `/opt/nvidia/hpc_sdk/Linux_x86_64/24.7` and `-mp=gpu -gpu=cc86`; if the
+   original crashes on this toolchain, build a scratch copy with the
+   smallest fix and say so in the note. If only `-sycl` exists and no SYCL
+   compiler is installed (dwt2d), verify against a serial simulation of
+   the work-group (phase by phase between barriers). If CMake skips the
+   benchmark for a missing system library (stsg: GDAL), or it exists only
+   as a Python/PyTorch extension (braycurtis), stop and report it as todo:
+   do not install libraries or packages.
    If `time=None` because the regex in `subset.json` does not match the CUDA
    output, keep the CUDA output text and report it (the lead adds the right
    regex to `src/jacc-common/overrides.json`; `--regex` tries one out).
@@ -91,7 +102,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    section), narrow the regex to the lines both print (mallocFree). The
    regex must have one capture group; for two values on one line use a
    lookahead that matches both (pitch: `(\d+\.\d+)(?= \d| \(us\))`). If the regex captures a throughput (higher is better, e.g. cmp),
-   report it: `"higher_is_better": true` in `overrides.json` inverts it.
+   report it: `"higher_is_better": true` in `overrides.json` inverts it;
+   until that entry exists the printed ratio is inverted, so report the
+   corrected one.
 4. **Record** the result in `src/jacc-common/progress.csv`: `status`
    (`verified` once it passes, also when slow; `not-expressible`, see Rules;
    otherwise leave `todo` and report why), `ratio_vs_cuda`, a short `note`
@@ -189,6 +202,8 @@ If you were given a batch and told other agents work at the same time:
     the original's count is in range (log2: 1.27x -> 1.13x).
   - bf16 (`nv_bfloat16`): store as `UInt16`, widen with
     `reinterpret(Float32, UInt32(x) << 16)`, narrow with round to nearest even.
+  - A half stored into a `short` array (flame) converts through
+    `__half::operator short()`: truncate to an integer and saturate.
   - When host and device code differ only in literal types, keep one code
     path with the literal type as a parameter.
   - 0-based index math becomes `idx + 1` at the array access; keep it close
@@ -271,7 +286,9 @@ If you were given a batch and told other agents work at the same time:
   `result.raw`, che's `out/`) land in both `-jacc` and `-cuda`: delete them
   afterwards. Porters may do this outside their own directory (data only;
   never commit it). Data downloaded from a URL goes under `build/` and is
-  reported; do not write into other models' dirs. Outputs written next to
+  reported (ask before anything over ~1 GB, stsg's 1.8 GB of GeoTIFFs;
+  dwt2d's rgb.bmp came from the HPC-FAIR rodinia_3.1 mirror); do not write
+  into other models' dirs. Outputs written next to
   tracked input data (dxtc2's `.dds`) must be restored with `git checkout`
   after runs.
 - **The -omp version can be wrong** where -cuda is right (s3d indexes with
@@ -313,6 +330,10 @@ If you were given a batch and told other agents work at the same time:
 - **Host threads launching** (openmp): one Julia task per host thread; each
   task gets its own CUDA.jl stream. Copy slices with `copyto!` into
   `JACC.array(T, n)`; `JACC.array(view(...))` is slow (1.48x).
+- **Multiple GPUs**: `JACC.Async`/`JACC.Multi` give the device count
+  (`JACC.Async.ndev()`) and per-device arrays and launches, but no peer
+  access or kernels reading another device's memory (p2p: waive as CUDA
+  does on one GPU, `not-expressible`).
 - **Streams**: `JACC.create_stream()`, `stream = s` in launches,
   `JACC.synchronize(stream = s)`. A cross-stream event dependency becomes a
   host synchronize. `copyto!` ignores JACC streams (default stream,
@@ -324,7 +345,9 @@ If you were given a batch and told other agents work at the same time:
   serially in task order and the device part out of place (gather, or an
   ordered tile-mask scan) from the per-rep host-to-device copy; note it.
 - **Grid-stride loops** in the CUDA kernel become one work item per element
-  (the port can then beat an oversized CUDA grid; that is fine).
+  (the port can then beat an oversized CUDA grid; that is fine), unless
+  per-thread state carries along the loop (kiss's RNG): then keep one item
+  per CUDA thread.
 - **GEMM** (cuBLAS/oneMKL): a JACC kernel without shared memory, 8x8 register
   block per item, float4 loads of B and float2 loads of A along k, a warp
   covering 8 column x 4 row blocks; expect about 50% of cuBLAS (mace).
@@ -374,7 +397,10 @@ If you were given a batch and told other agents work at the same time:
     times the enqueue), copy its synchronization, not `elapsed_ns`
     (63x otherwise); confirm with nsys.
   - Host `@printf` inside a timed region: format once during the warm-up
-    too, or its compilation lands in the first timed call.
+    too, or its compilation lands in the first timed call. For file output
+    put the write in a function and call it once on a `tempname()` file
+    during the warm-up (`devnull` does not compile the `IOStream` methods;
+    easyWave lost 190 ms).
   - Device to host: `copyto!(host, off, dev, off, n)` avoids the temporary
     of `Array(dev)`.
   - If the regex is a whole-program wall clock, JIT-warm up before the clock
@@ -382,7 +408,8 @@ If you were given a batch and told other agents work at the same time:
   - If the original's timed loop includes the first (cold) launch, still
     warm up untimed (JIT compilation would dominate) and say so in the note.
     If CUDA's first timed region also includes context creation (md5hash:
-    ~250 ms), the ratio favours the port; say so.
+    ~250 ms; any timed region with the first `cudaMalloc`, easyWave
+    ~90 ms), the ratio favours the port; say so.
 
 ## Performance notes (RTX 3060, JACC 1.5.1)
 
@@ -467,6 +494,14 @@ means spills to local memory; `call` means a helper was not inlined.
 - Mark kernel functions `@inline`, large ones too: a non-inlined kernel body
   is compiled as a real call with its arguments in local memory (extend2).
   Small helpers that return large tuples must be `@inline` too (clink).
+  Exception: a large `if`/switch chain of libdevice math (flame's
+  variations) inlined everywhere doubled register use; a `@noinline` helper
+  taking scalars (not device arrays) was 2x faster. A run-time index into a
+  tuple argument, or a device array passed to a `@noinline` function,
+  copies every launch argument to local memory (flame 3x): select with
+  constant indices (`@nexprs` + `ifelse`) and load array values first.
+  `ptxas -v` rejects CUDA.jl's dumped `.asm` (`.version 9.5`): edit the
+  version line to 9.1.
 - Prefer `Base.Cartesian.@nexprs`/`@ntuple` (index runs 1..N, not C's
   0..N-1) over `ntuple(Val(N)) do`
   blocks, recursive `Val` helpers, and loops that index a tuple with the
@@ -600,6 +635,9 @@ means spills to local memory; `call` means a helper was not inlined.
 - A serial replay of a block's min/argmin tree (strict `<`, pairs
   (i, i+d), d halving) breaks ties by bit-reversed index, not lowest index;
   visit items in bit-reversed order to match (dxtc2).
+- A benchmark that measures the vote instructions themselves (vote) is
+  `not-expressible`; a lane-only predicate gets hoisted out of its repeat
+  loop, so the timing means nothing.
 - Warp votes (`__all_sync`/`__any_sync`) that steer a traversal: each item
   evaluates the vote over its warp's 32 inputs, keeping traversals converged
   and results identical (a per-item test diverged, 4x).
