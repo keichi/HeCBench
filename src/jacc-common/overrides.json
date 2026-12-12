@@ -1143,5 +1143,110 @@
       "100"
     ],
     "regex": "Average execution time: ([0-9.e+-]+) \\(s\\)"
+  },
+  "pcc": {
+    "args": [
+      "90112",
+      "165"
+    ],
+    "regex": "(?:GEMM: |Extract upper triangle: )([0-9.e+-]+)"
+  },
+  "mlp": {
+    "args": [
+      "3",
+      "128",
+      "784",
+      "512",
+      "10",
+      "0",
+      "0",
+      "100"
+    ],
+    "regex": "Average execution time of MLP: ([0-9.]+)"
+  },
+  "qkv": {
+    "args": [
+      "1"
+    ],
+    "regex": "time ([0-9.]+) ms"
+  },
+  "sparkler": {
+    "args": [
+      "--num_vector",
+      "4000",
+      "--num_field",
+      "90000",
+      "--num_iterations",
+      "10"
+    ],
+    "regex": "GEMM time ([0-9.]+) \\(s\\)"
+  },
+  "scan3": {
+    "args": [
+      "1000",
+      "33554432"
+    ],
+    "regex": "Average execution time of CUDA \\w+ exclusive scan: ([0-9.e+-]+) \\(us\\)"
+  },
+  "radixsort2": {
+    "args": [
+      "-float",
+      "-keysonly",
+      "-n=536870912"
+    ],
+    "regex": "Time = ([0-9.]+) s"
+  },
+  "norm2": {
+    "args": [
+      "100"
+    ],
+    "regex": "average cublasSnrm2 execution time = ([0-9.]+) \\(us\\)"
+  },
+  "spsort": {
+    "args": [
+      "20082",
+      "20082",
+      "150616",
+      "1000"
+    ],
+    "regex": "Average execution time of CSR sort: ([0-9.e+-]+) us"
+  },
+  "attentionMultiHead": {
+    "args": [
+      "100000"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+) \\(us\\)"
+  },
+  "bgmv": {
+    "args": [
+      "--op",
+      "bgmv_shrink",
+      "--tokens",
+      "1",
+      "--hidden",
+      "4096",
+      "--rank",
+      "16",
+      "--loras",
+      "4",
+      "--repeat",
+      "200"
+    ],
+    "regex": "avg latency: ([0-9.]+) us"
+  },
+  "softmax-online": {
+    "args": [
+      "1"
+    ],
+    "regex": "block_size\\s+\\d+ \\| time ([0-9.]+) ms"
+  },
+  "triad": {
+    "args": [
+      "--passes",
+      "100",
+      "-v"
+    ],
+    "regex": "Average TriadBdwth ([0-9.e+]+) GB/s",
+    "higher_is_better": true
   }
 }
