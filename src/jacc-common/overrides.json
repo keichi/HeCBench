@@ -962,5 +962,98 @@
       "10000000"
     ],
     "regex": "kernel execution time: ([0-9.]+) \\(s\\)"
+  },
+  "geam": {
+    "args": [
+      "16384",
+      "16384",
+      "200"
+    ],
+    "regex": "(?:Device: average matrix transpose time = )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "blas-gemm": {
+    "args": [
+      "79",
+      "91",
+      "83",
+      "1000"
+    ],
+    "regex": "(?:Average GEMM execution time: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "blas-dot": {
+    "args": [
+      "268435456",
+      "1000"
+    ],
+    "regex": "(?:Average cublasDotEx execution time )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "determinant": {
+    "args": [
+      "1000"
+    ],
+    "regex": "(?:Average execution time: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "coordinates": {
+    "args": [
+      "10000000",
+      "1000"
+    ],
+    "regex": "(?:Average execution time of device transform: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "kurtosis": {
+    "args": [
+      "100000000",
+      "100"
+    ],
+    "regex": "(?:Total device compute time: )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "adjacent": {
+    "args": [
+      "100000000",
+      "1000"
+    ],
+    "regex": "(?:Average execution time of the kernels \\(thread block size = +\\d+\\): )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "scatterThrust": {
+    "args": [
+      "10000000",
+      "100"
+    ],
+    "regex": "(?:Average execution time of thrust::scatter: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "minmax": {
+    "args": [
+      "100000",
+      "1000"
+    ],
+    "regex": "Average execution time of thrust:.*: ([\\d.]+) \\(us\\)"
+  },
+  "sortKV": {
+    "args": [
+      "1000000",
+      "100"
+    ],
+    "regex": "Average sort time ([\\d.]+)"
+  },
+  "remap": {
+    "args": [
+      "10000000",
+      "1000"
+    ],
+    "regex": "Average offload time: ([\\d.]+)"
+  },
+  "nonzero": {
+    "args": [
+      "2048",
+      "2048",
+      "100"
+    ],
+    "regex": "Average time for (?:sum reduction|write index operations): ([\\d.]+)"
+  },
+  "stsg": {
+    "args": [
+      "../../build/stsg-data/example.txt"
+    ],
+    "regex": "Total kernel time: ([0-9.e+-]+) s"
   }
 }
