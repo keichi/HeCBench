@@ -1,13 +1,14 @@
 import JACC
 JACC.@init_backend
 using Printf
+using LinearAlgebra: mul!
 using Base.Cartesian: @nexprs
 include(joinpath(@__DIR__, "..", "jacc-common", "HeCBenchJACC.jl"))
 using .HeCBenchJACC
 
 # MACE pipeline (HydraGNN SC26): neighbor-list reconstruction plus four MACE
 # interaction layers. Ported from mace-omp; arguments, output and checks follow
-# mace-cuda. The cuBLAS SGEMM calls are a register-blocked JACC kernel.
+# mace-cuda. The cuBLAS SGEMM calls are LinearAlgebra.mul! on the device arrays.
 
 const kChannels = 128
 const kSpecies = 118
@@ -760,68 +761,6 @@ end
     return nothing
 end
 
-# GEMM replacing cublasSgemm(N, N, out, rows, in, 1, W, ldA=out, X, ldB=in, 0,
-# Y, ldC=out), i.e. row-major Y[rows, out] = X[rows, in] * W[in, out]. No
-# shared-memory tiling: each work item computes a TM x TN register block, W
-# rows are read as float4 and X as KU-wide vectors along k (KU = 2 when K is
-# even, else 1). A warp covers CBS column blocks x 32/CBS row blocks.
-# Sweep on the edge MLP shapes: TM=8, KU=2, CBS=8 was best (16/4 tiles and
-# float4 X loads were slower).
-const TM = 8
-const TN = 8
-const F4 = NTuple{4,VecElement{Float32}}
-
-for KU in (1, 2)
-    fname = Symbol(:matmul_kernel_, KU)
-    @eval @inline function $fname(i, xv, w4, y, rows::Int32, K::Int32, N::Int32, NB::Int32, CBS::Int32)
-        @inbounds begin
-            g, lane = divrem((i - 1) % Int32, Int32(32))
-            gr, gc = divrem(g, NB ÷ CBS)
-            rbl, cbl = divrem(lane, CBS)
-            rb = gr * (Int32(32) ÷ CBS) + rbl
-            cb = gc * CBS + cbl
-            r0 = rb * Int32(TM)
-            c0 = cb * Int32(TN)
-            N4 = N >> 2
-            KV = K ÷ Int32($KU)
-            @nexprs 8 a -> (xo_a = min(r0 + Int32(a - 1), rows - Int32(1)) * KV + Int32(1))
-            @nexprs 8 a -> @nexprs 8 b -> (acc_a_b = 0.0f0)
-            wo = cb * Int32(2) + Int32(1)
-            for kk in Int32(0):(KV - Int32(1))
-                @nexprs 8 a -> (xv_a = xv[xo_a + kk])
-                @nexprs $KU u -> begin
-                    p = w4[wo]; q = w4[wo + Int32(1)]
-                    wo += N4
-                    wv_1 = p[1].value; wv_2 = p[2].value; wv_3 = p[3].value; wv_4 = p[4].value
-                    wv_5 = q[1].value; wv_6 = q[2].value; wv_7 = q[3].value; wv_8 = q[4].value
-                    $(KU == 1 ? :(@nexprs 8 a -> (xs_a = xv_a)) : :(@nexprs 8 a -> (xs_a = xv_a[u].value)))
-                    @nexprs 8 a -> @nexprs 8 b -> (acc_a_b = muladd(xs_a, wv_b, acc_a_b))
-                end
-            end
-            @nexprs 8 a -> begin
-                if r0 + Int32(a - 1) < rows
-                    yo = (r0 + Int32(a - 1)) * N + c0
-                    @nexprs 8 b -> (y[yo + Int32(b)] = acc_a_b)
-                end
-            end
-        end
-        return nothing
-    end
-end
-
-# Fallback for output widths that are not a multiple of TN (unused by the fixture).
-@inline function matmul_simple_kernel(i, x, w, y, K, N)
-    @inbounds begin
-        row, out = divrem(i - 1, N)
-        sum = 0.0f0
-        for k in 0:(K - 1)
-            sum = muladd(x[row * K + k + 1], w[k * N + out + 1], sum)
-        end
-        y[i] = sum
-    end
-    return nothing
-end
-
 # ---------------------------------------------------------------------------
 # Pipeline
 
@@ -965,25 +904,16 @@ function validate_topology(p::Pipeline)
     return (remap = remap, canonical_hash = topology_hash(canonical))
 end
 
+# cublasSgemm(N, N, out, rows, in, 1, W, ldA=out, X, ldB=in, 0, Y, ldC=out):
+# column-major C[out, rows] = A[out, in] * B[in, rows]. The buffers can be
+# longer than rows * width, so take the leading part (a contiguous view stays a
+# device array). mul! on device arrays is the vendor GEMM (cuBLAS, rocBLAS).
 function matmul(p::Pipeline, x::DF32, name::String, y::DF32, rows::Int)
     m = at(p.host, name)
     K = Int(m.shape[1]); N = Int(m.shape[2])
-    (rows > typemax(Int32) || rows * max(K, N) > typemax(Int32)) && error("GEMM $name exceeds the index type")
-    w = p.f32[name]
-    if N % TN == 0
-        NB = N ÷ TN
-        CBS = NB % 8 == 0 ? 8 : NB % 4 == 0 ? 4 : NB % 2 == 0 ? 2 : 1
-        groups = cld(cld(rows, TM), 32 ÷ CBS) * (NB ÷ CBS)
-        if K % 2 == 0
-            launch(groups * 32, matmul_kernel_2, reinterpret(NTuple{2,VecElement{Float32}}, x),
-                   reinterpret(F4, w), y, Int32(rows), Int32(K), Int32(N), Int32(NB), Int32(CBS))
-        else
-            launch(groups * 32, matmul_kernel_1, x, reinterpret(F4, w), y,
-                   Int32(rows), Int32(K), Int32(N), Int32(NB), Int32(CBS))
-        end
-    else
-        launch(rows * N, matmul_simple_kernel, x, w, y, K, N)
-    end
+    (rows > typemax(Int32) || max(K, N) > typemax(Int32)) && error("GEMM $name exceeds the index type")
+    lead(a, r, c) = reshape(view(a, 1:(r * c)), r, c)
+    mul!(lead(y, N, rows), lead(p.f32[name], N, K), lead(x, K, rows))
 end
 
 mutable struct Validation
