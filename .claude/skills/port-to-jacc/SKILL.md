@@ -140,7 +140,9 @@ If you were given a batch and told other agents work at the same time:
 - The GPU is shared, so your timings are noisy: use them only to spot gross
   slowdowns (> 2x). The final ratio is measured later, one at a time.
 - Finish with one line per benchmark:
-  `<name> | status | tier (corrected) | ratio | note`, then a list of
+  `<name> | status | tier (corrected) | ratio | note | args | regex`
+  (args and regex when they differ from `subset.json`; mark a throughput
+  regex), then a list of
   anything in this skill that was wrong, missing or unclear.
 
 ## Rules
@@ -162,9 +164,10 @@ If you were given a batch and told other agents work at the same time:
   the original's read loop does: `fread` leaves the rest unset (zero-fill,
   mriQ; then also test with a synthetic full input), a failing `fscanf`
   leaves the variable at its last value (myocyte params).
-  `std::shuffle`: copy `cpp_shuffle!` from `src/present-jacc` (includes
-  libstdc++'s two-swaps-per-draw path, taken by wide-range engines on short
-  arrays). `uniform_real_distribution<double>` (two draws): copy
+  `std::shuffle`: copy `cpp_shuffle!` from `src/segment-reduce2-jacc`
+  (both libstdc++ paths: two swaps per draw when n*n fits the engine's
+  range, n <= 65535 for mt19937, else one `uniform_int(g, 0, i)` per swap;
+  present-jacc's copy has only the first). `uniform_real_distribution<double>` (two draws): copy
   `uniform_double` from `src/lci-jacc`.
   - C's argument order is unspecified: gcc evaluates `f(rand(), rand())`
     right to left, and nvcc does too in `make_float4(...)` and `T(a, b, c)`
@@ -265,7 +268,9 @@ If you were given a batch and told other agents work at the same time:
   unconditionally, e.g. chemv, tqs, entropy; comparisons where most values
   are Inf on both sides, multimaterial): port them as they are, check
   the port another way in a scratch script (e.g. one repetition, a correct
-  reference), and say so in the note. The same holds for checks that
+  reference), and say so in the note. Weak checks too: block/warp exchange
+  checks that only test adjacency (verify the whole permutation), segment
+  sums that are all equal (random run lengths). The same holds for checks that
   compare two device kernels with each other (pnpoly, interleave): they
   cannot catch wrong inputs, so compare a printed checksum or count with
   the CUDA output. Likewise a kernel whose check runs on a buffer an
@@ -432,7 +437,11 @@ If you were given a batch and told other agents work at the same time:
 Time-box tuning: when a port is > 2x, try the notes below and at most about
 three experiments, then record the ratio and the suspected cause.
 
-**Measuring.** The GPU switches clock states (about 2x on this machine),
+**Measuring.** ncu works here, but its default `--clock-control base`
+locks the SM clock (~1.33 GHz) with memory at full speed, which hides
+latency-bound gaps (hmm 1.02x there, 1.5x at boost): use
+`--clock-control none --cache-control none --launch-skip 50
+--launch-count 1`. The GPU switches clock states (about 2x on this machine),
 and with several porters on it the checker's ratio swings 2-3x, sometimes
 far more (bfs: 17x). Before
 calling a port slow, rerun the checker, or compare kernel times only:
@@ -463,7 +472,8 @@ means spills to local memory; `call` means a helper was not inlined.
 - Launch overhead: `JACC.parallel_for` (JACC 1.5.1) is not specialized on
   `f` or the arguments, so each launch dispatches dynamically and allocates:
   3.5-6.3 us per launch vs 1.9 us in CUDA C (CUDA.jl itself matches CUDA C).
-  Launch-bound benchmarks (overlay, bspline-vgh, pointwise) are 1.3-2.2x
+  Launch-bound benchmarks (overlay, bspline-vgh, pointwise, inversek2j:
+  100000 launches of a 2.7 us kernel, kernel time 1.04x, wall 1.9x) are 1.3-2.2x
   slower for this reason; keep the original's argument layout (do not pack
   arguments into a tuple to work around it) and cite this in the note.
   Exception: more than about 32 launch arguments fail to compile
@@ -532,7 +542,10 @@ means spills to local memory; `call` means a helper was not inlined.
   constant indices), and a load-latency-bound inner loop with a constant
   trip count, which can gain from a 4x `@nexprs` unroll (meanshift 1.8x;
   measure kernel time before keeping it; nvcc also unrolls run-time trip
-  counts 4x, extrema 1.4x), and a constant-trip loop of
+  counts 4x, extrema 1.4x; hmm's latency-bound row scan with 8 warps/SM
+  needed nvcc's 16x: LLVM's 2x and a hand 8x stayed 1.5x, 16x `@nexprs`
+  loads-first reached 1.0x: count the loads per iteration in
+  `cuobjdump -sass`), and a constant-trip loop of
   uniform loads with a carried value (pnpoly: 4x `@nexprs`, previous vertex
   kept in registers, `ifelse` instead of a branch, 1.5x).
 - Setup that depends only on literals (affine's sin/cos and divisions of
@@ -637,11 +650,31 @@ call maps to which Julia call, and that other backends are untested.
   neutral element (kurtosis: count 0 gave 0/0). Prefer `mapreduce` to
   `JACC.parallel_reduce` for a one-shot reduction replacing a library
   call (174 vs 17 us at 1e6), whose default `init` is Float64 and which
-  returns a 1-element array for tuple inits.
+  returns a 1-element array for tuple inits. `mapreduce(f, op, A, B;
+  init)` takes several arrays (thrust::inner_product over shifted views,
+  wordcount). `sum` of Int32 widens to Int64: `reduce(+, a)` where C
+  relies on int wraparound. `reduce`/`accumulate!` take other kernel paths
+  at small sizes: JIT-warm up at full size (nosync: 860 ms left in the
+  timed loop). `findfirst` is an ordered mapreduce (~120 us) and is
+  ambiguous for Int8/UInt8 (Base memchr): for many small searches use a
+  JACC kernel with an atomic min (mtf, 5x).
 - Trivial thrust/cub uses (`transform`, `scatter`, block primitives like
-  BlockAdjacentDifference) become plain JACC kernels: re-tier A/B, no
-  nsys vendor check. An in-place cub block primitive (load tile, then
-  store) races as independent items: use a scratch output (adjacent).
+  BlockAdjacentDifference, local copies of cub-style exchange code with no
+  library linked) become plain JACC kernels: tier A, no nsys vendor check.
+  An in-place cub block primitive (load tile, then store) races as
+  independent items: use a scratch output (adjacent).
+- `cub::BlockReduce`/ArgMax: tier B, lanes write strided partials, then a
+  fold launch (softmax-jacc impl 1 pattern; scel, quantVLLM, moe). If the
+  block's result updates per-block state its own items read earlier
+  (adamw's scales), write it to a ping-pong copy.
+- Segmented reduce / `reduce_by_key`: one item per contiguous chunk (about
+  a 32-byte sector, adjacent lanes sharing lines), binary search over the
+  offsets for the first segment, fold, atomics for segments crossing
+  chunks (beat cub on skewed segments, segment-reduce2). Adjacent chunks on
+  one long run serialise atomics: interleave chunk groups (segment-reduce).
+- `std::async`/host threads become `Threads.@spawn`, which runs on its own
+  CUDA.jl task-local stream: synchronize before handing a device array
+  written on another task.
 - **cuFFT** via `using AbstractFFTs`: `fft`, `plan_fft!`, `plan_rfft` etc.
   on JACC arrays (CPU would need FFTW, not installed).
 - **cuSPARSE** via `using SparseArrays, Adapt`: build a `SparseMatrixCSC`
