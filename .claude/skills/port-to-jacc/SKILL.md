@@ -130,6 +130,7 @@ If you were given a batch and told other agents work at the same time:
 - Touch only `src/<name>-jacc/` for your benchmarks. Do not edit
   `progress.csv`, `jacc-common/`, the skill, or anything else, and do not commit.
   If a shared helper is missing, write it locally in your `main.jl` and say so.
+  Keep scratch files in your own subdirectory of the scratch folder.
 - Before reporting, make sure none of your background commands is still
   running. Never leave a `tail -f` running, and never wait with
   `pgrep -f '<pattern>'`: it matches its own command line and loops forever.
@@ -155,7 +156,9 @@ If you were given a batch and told other agents work at the same time:
   `std::default_random_engine`, `uniform_float(g, a, b)` with either
   engine for `uniform_real_distribution<float>`, `d = NormalFloat()`,
   `d(g)` or `d(g, mean, stddev)` for `normal_distribution<float>`, and
-  `uniform_int(g, a, b)` for `uniform_int_distribution<int>`. For other
+  `uniform_int(g, a, b)` for `uniform_int_distribution<int>` (a full
+  32-bit range overflows it; libstdc++ then returns the raw draw: use
+  `g()`, radixsort2). For other
   distributions add a clone to `HeCBenchJACC` only if it is short; otherwise
   use Julia's RNG when the port's own check is self-contained (CPU reference
   in the port), and say so in the note. Keep the original's generation order
@@ -192,6 +195,9 @@ If you were given a batch and told other agents work at the same time:
   - Copy integer and hex constants (LCG multipliers, masks) from the source
     text; do not convert them by hand (henry: a wrong multiplier was caught
     only by comparing CUDA's output).
+  - C's `float < int` is a float compare; Julia's `Float32 < Int32`
+    promotes to Float64: convert the int to Float32 once
+    (attentionMultiHead 2.4x).
   - Float32 literals are `1.0f-6`; `1e-6f0` parses as `1e-6 * f0` (and
     hex `0x1.0p-24f0` as `0x1.0p-24 * f0`: write `Float32(0x1.0p-24)`). A C
     float literal with many digits must round straight to Float32
@@ -270,7 +276,9 @@ If you were given a batch and told other agents work at the same time:
   the port another way in a scratch script (e.g. one repetition, a correct
   reference), and say so in the note. Weak checks too: block/warp exchange
   checks that only test adjacency (verify the whole permutation), segment
-  sums that are all equal (random run lengths). The same holds for checks that
+  sums that are all equal (random run lengths), absolute tolerances above
+  the typical value (softmax-online: 1e-4 vs ~2e-5; measure the relative
+  error). The same holds for checks that
   compare two device kernels with each other (pnpoly, interleave): they
   cannot catch wrong inputs, so compare a printed checksum or count with
   the CUDA output. Likewise a kernel whose check runs on a buffer an
@@ -430,7 +438,8 @@ If you were given a batch and told other agents work at the same time:
     warm up untimed (JIT compilation would dominate) and say so in the note.
     If CUDA's first timed region also includes context creation (md5hash:
     ~250 ms; any timed region with the first `cudaMalloc`, easyWave
-    ~90 ms), the ratio favours the port; say so.
+    ~90 ms; cuBLAS lazy loading in the first timed GEMM, pcc), the ratio
+    favours the port; say so.
 
 ## Performance notes (RTX 3060, JACC 1.5.1)
 
@@ -468,7 +477,12 @@ means spills to local memory; `call` means a helper was not inlined.
   JACC's default block is the maximum threads per block, which can leave
   most SMs idle. Pass the original's block size
   (`threads = 256, shmem_size = 0`) and make sure it also gives the
-  original block count, or the items pack onto a few SMs (asta 2.3x).
+  original block count, or the items pack onto a few SMs (asta 2.3x). In a
+  tier-B rewrite with no original block shape, pick `threads` so the
+  launch has about 2x the SM count in blocks (bgmv 8.5 -> 5.4 us).
+- Launch arguments read from a `Dict{Symbol,Any}` of options, or a
+  Union-typed argument (`cond ? reinterpret(V, a) : a`), dispatch
+  dynamically (+4 us per launch): bind typed locals first.
 - Launch overhead: `JACC.parallel_for` (JACC 1.5.1) is not specialized on
   `f` or the arguments, so each launch dispatches dynamically and allocates:
   3.5-6.3 us per launch vs 1.9 us in CUDA C (CUDA.jl itself matches CUDA C).
@@ -632,8 +646,14 @@ call maps to which Julia call, and that other backends are untested.
   small n shows as `getrf_wo_pivot` in nsys), `eigen(Symmetric(A))`/
   `LAPACK.syevd!`, `svd!`. No batched forms.
 - **No vendor equivalent** (generic portable kernels, AcceleratedKernels):
-  `sort!`/`sortperm` (stable merge sort, not radix: ~11x CUB radix at 10M
-  Int32 keys, 26 vs 2.4 ms, so sort-bound ports are >= 2x; remap),
+  `sort!` (AcceleratedKernels picks radix sort for long bit-type arrays
+  with the default order, bitonic for short ones: 4-5x CUB, radixsort2),
+  `sortperm!` (always merge sort: ~11x CUB radix at 10M Int32 keys, 26 vs
+  2.4 ms; remap). sort_by_key is `sortperm!` + gathers (random gathers are
+  costly and need ~2.5x thrust's memory: radixsort2's 512M pairs do not
+  fit in 12 GB). Sort-bound ports are >= 2x. Segmented sorts (cuSPARSE
+  csrsort): one item per short segment with insertion sort beat cuSPARSE;
+  `sortperm!` on a composite key for long ones (spsort).
   `accumulate!` (scan), `findall`, `count`, `unique`, `findmin`/`findmax`
   (ties to the lowest index, like thrust/std; thrust::minmax_element
   returns the last maximum). If the benchmark measures thrust/cub itself,
@@ -653,18 +673,29 @@ call maps to which Julia call, and that other backends are untested.
   returns a 1-element array for tuple inits. `mapreduce(f, op, A, B;
   init)` takes several arrays (thrust::inner_product over shifted views,
   wordcount). `sum` of Int32 widens to Int64: `reduce(+, a)` where C
-  relies on int wraparound. `reduce`/`accumulate!` take other kernel paths
+  relies on int wraparound. `reduce`/`accumulate!`/`norm` take other kernel paths
   at small sizes: JIT-warm up at full size (nosync: 860 ms left in the
   timed loop). `findfirst` is an ordered mapreduce (~120 us) and is
   ambiguous for Int8/UInt8 (Base memchr): for many small searches use a
   JACC kernel with an atomic min (mtf, 5x).
+- The progress table's heuristic puts every cub user in D; a benchmark
+  whose only "library" is a cub block or warp primitive (BlockReduce,
+  WarpReduce, cg::reduce) is B or C. cuBLASLt epilogues (BIAS, RELU,
+  GELU_BIAS) become `mul!` + a JACC epilogue kernel, not fused (~2 us per
+  GEMM; mlp, qkv). Warm `mul!` on strided views up at a padded
+  (non-contiguous) size (sparkler: 1 s compiled in the first timed GEMM).
 - Trivial thrust/cub uses (`transform`, `scatter`, block primitives like
   BlockAdjacentDifference, local copies of cub-style exchange code with no
   library linked) become plain JACC kernels: tier A, no nsys vendor check.
   An in-place cub block primitive (load tile, then store) races as
   independent items: use a scratch output (adjacent).
 - `cub::BlockReduce`/ArgMax: tier B, lanes write strided partials, then a
-  fold launch (softmax-jacc impl 1 pattern; scel, quantVLLM, moe). If the
+  fold launch (softmax-jacc impl 1 pattern; scel, quantVLLM, moe). Each item
+  re-folding its row's partials only works for ~32 lanes; with block-size
+  lanes (up to 1024) use a separate fold launch (softmax-online). With
+  atomics instead of a fold, choose lanes per output from the output count:
+  128 lanes on 8192 outputs contended (4.7x), few lanes on 16 outputs were
+  latency-bound (bgmv). If the
   block's result updates per-block state its own items read earlier
   (adamw's scales), write it to a ping-pong copy.
 - Segmented reduce / `reduce_by_key`: one item per contiguous chunk (about
