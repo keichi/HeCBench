@@ -57,16 +57,16 @@ bitpacking,B,yes,shared,cuda,yes,verified,0.51,"no args (overrides.json); shared
 bitpermute,B,no,shared,cuda,no,todo,,
 black-scholes,A,yes,,omp,yes,verified,0.56,"no verdict; subset regex matches neither binary, overrides.json has the CUDA text; nsys kernel time equal to CUDA"
 blas-dot,D,no,lib,cuda,no,todo,,
-blas-fp4gemm,D,no,hw lib,cuda,no,todo,,
-blas-fp8gemm,D,no,hw lib,cuda,no,todo,,
+blas-fp4gemm,D,yes,hw lib,cuda,no,not-expressible,-,"measures cuBLASLt FP4 (E2M1) block-scaled GEMM: no FP4 type or block-scaled matmul in JACC/LinearAlgebra, and FP4 needs sm_100 (this GPU is sm_86); not ported"
+blas-fp8gemm,D,yes,hw lib,cuda,no,not-expressible,-,"measures cuBLASLt FP8 (E4M3) GEMM: no FP8 matmul through LinearAlgebra, and FP8 tensor cores need sm_89+ (this GPU is sm_86); not ported"
 blas-gemm,D,no,lib,omp,no,todo,,
 blas-gemmBatched,D,no,lib,cuda,no,todo,,
 blas-gemmEx,D,no,lib,cuda,no,todo,,
 blas-gemmEx2,D,no,lib,cuda,no,todo,,
 blas-gemmStridedBatched,D,no,lib,cuda,no,todo,,
 blas-groupgemm,D,no,lib,cuda,no,todo,,
-blas-mxfp6gemm,D,no,hw lib,cuda,no,todo,,
-blas-mxfp8gemm,D,no,hw lib,cuda,no,todo,,
+blas-mxfp6gemm,D,yes,hw lib,cuda,no,not-expressible,-,"measures cuBLASLt MX FP6 GEMM with VEC32_UE8M0 block scales: no MX formats in JACC/LinearAlgebra; needs sm_100, not built here; not ported"
+blas-mxfp8gemm,D,yes,hw lib,cuda,no,not-expressible,-,measures cuBLASLt MX FP8 block-scaled GEMM: no MX formats in JACC/LinearAlgebra; needs sm_100; not ported
 blockAccess,B,no,shared,cuda,no,todo,,
 blockScan,B,no,shared,cuda,no,todo,,
 blockexchange,D,no,lib shared,cuda,no,todo,,
@@ -86,7 +86,7 @@ bwt,A,yes,,omp,yes,verified,0.34,Device time includes allocation and copies as i
 car,A,yes,,omp,no,verified,0.99,"Int32 index math with sdiv_int/srem_int; reference shares car_point, threaded over batch; RMSE <= 0.1 unchanged"
 cbsfil,A,yes,,omp,yes,verified,0.86,NormalFloat inputs; original 16-thread blocks with shmem_size=0 (4.8x without)
 cc,C,no,atomic hw shared,cuda,no,todo,,
-ccl,D,no,hw lib,cuda,no,todo,,
+ccl,D,yes,hw lib,cuda,no,not-expressible,-,measures NCCL AllReduce (FP32/BF16) across GPUs with MPI: JACC has no collective communication or multi-process support; not built here; not ported
 ccs,B,no,shared,omp,no,todo,,
 ccsd-trpdrv,B,yes,atomic lib shared,omp,yes,verified,1.15,"was D; CUDA uses cub::BlockReduce + atomicAdd: per-item sums of 8, :monotonic atomics into 64 bins summed on the host. The original check is tight (serial CPU reference 7e-7 off exact vs tolerance 1e-6); bins keep the GPU result 7e-8 from exact. Reference shares tengy_terms with the kernel"
 ced,B,no,shared,cuda,no,todo,,
@@ -346,7 +346,7 @@ morphology,B,no,shared,omp,no,todo,,
 mpc,C,no,hw shared,cuda,no,todo,,
 mr,B,yes,atomic,omp,yes,verified,0.53,one :monotonic atomic add per item instead of three; urem_int for C 64-bit modulo; args 100 (Makefile)
 mrc,A,yes,,omp,yes,verified,1.00,ported from -cuda (omp lacks MRCGradient3); float4/int4 loads via reinterpret to VecElement tuples
-mrg32k3a,D,no,lib,cuda,no,todo,,
+mrg32k3a,D,yes,lib,cuda,no,not-expressible,-,measures the cuRAND MRG32k3a host and device generators themselves: Random.rand! on a device array is XORWOW with no generator choice; reimplementing MRG32k3a would be a different benchmark; not ported
 mriQ,A,yes,,omp,no,verified,0.41,"no verdict; dataset holds 6 of 8 arrays (phiR/phiI missing), so Q is all zero in CUDA too: short reads zero-filled, output byte-identical; synthetic full inputs match CUDA to 1.6e-7; @fastmath (-use_fast_math); per-tile copyto! for cudaMemcpyToSymbol; odd numK reads ck[1024] past the constant array (UB), port reads the next tile's first entry; CUDA's computePhiMag time includes its cold first launch"
 msm,C,no,atomic hw shared,cuda,no,todo,,
 mt,A,yes,,omp,no,verified,0.96,"per-thread mt[19] (local memory in CUDA) as 19 scalars, loop unrolled by MT_NN with constant indices; reference (genmtrand/MT_gold, MersenneTwister.raw) shares to_float and boxmuller_trans with the kernel; L1 1.58e-8 PASS; CUDA times its cold first launch, port warms up"
@@ -388,7 +388,7 @@ permutate,B,no,atomic,omp,no,todo,,
 permute,A,yes,,omp,yes,verified,1.16,"no verdict, like the original; all six block sizes via threads=; regex sums the six timings"
 perplexity,A,yes,,omp,yes,verified,1.35,@fastmath for __expf/__fdividef/__logf; threads=256. Remaining gap likely nvcc read-only (ld.global.nc) loads
 phmm,B,no,shared,omp,no,todo,,
-pingpong,D,no,hw lib,cuda,no,todo,,
+pingpong,D,yes,hw lib,cuda,no,not-expressible,-,measures NCCL send/recv and GPU-aware MPI between processes and GPUs: not expressible in JACC; not ported
 pitch,A,yes,,cuda,no,verified,0.84,"no verdict; JACC has no cudaMallocPitch/cudaMalloc3D: padded plain allocation with the pitch fixed at the 512 bytes both calls return on this RTX 3060 (shortcut comment); sigmoid reaches every element, padding untouched (scratch check); 256 items per CUDA block tile; CUDA's idle z-padding threads dropped; smallest sizes launch-bound; regex sums pitched and simple values"
 pnpoly,A,yes,,omp,no,verified,1.07,"checksum 3904695 as CUDA (check compares GPU kernels only); pnpoly_opt launches only blocks with work; vertex loop 4x @nexprs, previous vertex in registers, branchless select (1.5x otherwise); host sinf/cosf via libm.so.6 (bare ccall(:sinf) returns its argument)"
 pns,B,yes,shared,omp,yes,verified,0.58,no verdict; each __syncthreads phase is its own launch; MT state in global scratch; racy byte updates kept non-atomic as in CUDA
@@ -545,7 +545,7 @@ trimul,D,no,hw lib shared,cuda,no,todo,,
 tsa,B,no,shared,omp,no,todo,,
 tsne,D,no,atomic lib,cuda,no,todo,,
 tsp,B,no,atomic shared,omp,no,todo,,
-twell,D,no,atomic hw lib shared,cuda,no,todo,,
+twell,D,yes,atomic hw lib shared,cuda,no,not-expressible,-,"measures Hopper wgmma (sm_90 inline PTX, BF16) against cuBLAS: tensor-core instructions are not expressible in JACC, and this GPU is sm_86; not ported"
 unfold,A,yes,,omp,no,verified,1.01,"one item per element (CUDA thread does 4, 64 apart); warm-up on scratch output since result depends on launch count"
 upsample,A,yes,,omp,no,verified,0.98,ported from -cuda; 1D kernels threads=block_size; 2D-block kernels (8/16/32) as one item per input with threads=bs*bs and float2 accesses (2D block shape not expressible); serial rand() inputs (no -fopenmp); forward check covers the first B*C*(H/2)*(W/2) as the original
 urng,B,no,shared,omp,no,todo,,
