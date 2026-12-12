@@ -1636,5 +1636,56 @@
       "../gd-cuda/gisette_scale"
     ],
     "regex": "Average kernel matrix offload time: ([0-9.]+)"
+  },
+  "rayleighBenardConvection": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Total compute time: ([0-9.]+)"
+  },
+  "miniFE": {
+    "args": [
+      "-nx",
+      "128",
+      "-ny",
+      "128",
+      "-nz",
+      "128"
+    ],
+    "regex": "Average time per iteration: ([0-9.eE+-]+)"
+  },
+  "stencil-tc": {
+    "args": [
+      "0",
+      "1",
+      "2",
+      "1024",
+      "100",
+      "1"
+    ],
+    "regex": "baseline     time\\(ms/iter\\): ([0-9.e+-]+)"
+  },
+  "trimul": {
+    "args": [
+      "1",
+      "256",
+      "128",
+      "100"
+    ],
+    "regex": "Average execution time of trimul \\((?:outgoing|incoming)\\): ([0-9.]+)"
+  },
+  "hpl": {
+    "args": [],
+    "regex": "WR\\S+\\s+\\d+\\s+\\d+\\s+\\d+\\s+\\d+\\s+([\\d.]+)"
+  },
+  "gerbil": {
+    "args": [
+      "-i",
+      "-g",
+      "ERR164407.fastq.gz",
+      "tmp",
+      "out"
+    ],
+    "regex": "time \\(real\\) total \\(1 \\+ 2\\) :\\s+([\\d.]+)"
   }
 }
