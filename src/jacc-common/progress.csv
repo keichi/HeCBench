@@ -539,7 +539,7 @@ tonemapping,A,yes,,omp,no,verified,1.21,"256 items per 16x16 block; luminance he
 topk,D,no,atomic hw lib shared,cuda,no,todo,,
 tpacf,C,no,hw shared,cuda,no,todo,,
 tqs,B,yes,atomic shared,omp,yes,verified,1.01,"block task queue becomes (task, lane) units with :monotonic atomics; the original prints Test Passed unconditionally (ported as is)"
-triad,D,no,hw lib,omp,no,todo,,
+triad,A,yes,hw lib,omp,no,not-expressible,-,"was D (no library at all): measures overlapped transfer bandwidth with pinned host memory (cudaMallocHost) and cudaMemcpyAsync on 2 streams; JACC has no pinned memory or async copies (copyto! is synchronous on the default stream), so the same copy/kernel sequence runs serially from pageable memory (~2.2x slower, not like for like); the original's crtIdx-outside-the-pass-loop bug is replicated; scratch check: results equal A + 1.75*B to 1 ulp (device FMA); drand48/srand48 via libc ccall"
 tridiagonal,B,yes,shared,omp,yes,verified,1.77,"no verdict; PCR/CR without shared memory: 2 levels fused per launch in registers (neighbour cone recomputed). Kernels PCR 1.3 vs 0.56 ms, CR 2.3 vs 0.42 ms; PCR err differs from CUDA (printed diagnostic only)"
 trimul,D,no,hw lib shared,cuda,no,todo,,
 tsa,B,no,shared,omp,no,todo,,
