@@ -382,7 +382,7 @@ particle-diffusion,A,yes,,omp,yes,verified,1.57,"kernel ~0.3 ms, launch-bound; d
 particlefilter,B,yes,shared,omp,yes,verified,0.58,"no check in the original (output.txt matches CUDA at -z 2, 5); block reduction as extra launches; normalize_weights split into 3 launches to remove a cross-block race; subset args give NaN on both"
 particles,B,no,shared,omp,no,todo,,
 pathfinder,B,yes,shared,omp,yes,verified,1.66,portable: no block cooperation; each item advances its column K=8 rows per launch in registers (@nexprs). CUDA-only shared tiling would be 0.39 vs 0.80 ms at 1000x1000
-pcc,D,no,lib,cuda,no,todo,,
+pcc,D,yes,lib,cuda,no,verified,0.95,"cublasSgemm(T,N) on column blocks of the normalised data -> mul!(C, transpose(A), B) on reshaped contiguous views (cuBLAS ampere_sgemm_128x64_tn, nsys); cublasSetMatrix (lda == ldb) -> plain copy; ker/ker2 -> one JACC kernel; no verdict: checksum 204.331 equals CUDA's at full size (1058.82 at 20000x165 single pass), corrs.txt at 90x50 byte-identical; mul! and kernel warmed up untimed, CUDA's first timed GEMM includes cuBLAS lazy loading (favours the port slightly); regex sums GEMM and extract times; other backends untested"
 perlin,C,no,hw,cuda,no,todo,,
 permutate,B,no,atomic,omp,no,todo,,
 permute,A,yes,,omp,yes,verified,1.16,"no verdict, like the original; all six block sizes via threads=; regex sums the six timings"
