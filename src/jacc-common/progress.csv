@@ -486,7 +486,7 @@ sort,D,no,lib shared,omp,no,todo,,
 sortKV,D,yes,lib,cuda,no,verified,1.86,"thrust::sort_by_key -> sortperm + two gathers: AcceleratedKernels stable merge sort (gpu_merge_pass/tile), not CUB radix, so the port measures the generic sort; host thrust::shuffle(default_random_engine(123)) -> shuffle!(Xoshiro(123)): a different permutation, the check (keys[i]==i, vals[i]==i%256) passes for any; the original's warm-up-and-verify pass is the JIT warm-up"
 sosfil,B,no,shared,omp,no,todo,,
 sparkler,D,yes,hw lib,cuda,no,verified,1.07,"cublasSgemm(N,T) with ld = padded rows -> mul!(C, A, transpose(B), 1, 0) on strided views of the padded matrices (cuBLAS cutlass_80_simt_sgemm_256x128_8x4_nt, nsys); MPI not ported (single rank, as the CUDA run); hash equals CUDA's at full size (10899998267745320) and at a padded size; spot-check asserts ported; JIT warm-up at a padded (non-contiguous) size (a contiguous one left ~1 s of compilation in the first timed GEMM); CUDA's GEMM time includes cuBLAS lazy load; unused pinned buffers not allocated; other backends untested"
-spaxpby,D,no,lib,cuda,no,todo,,
+spaxpby,D,yes,lib,cuda,no,verified,0.94,"cusparseAxpby has no generic call (axpby!/axpy! on a sparse vector fall back to scalar indexing) -> JACC kernels: Y *= beta skipped when beta == 1 as cuSPARSE does (nsys: only axpby_kernel), then a scatter over the nonzeros; measures these kernels, not cuSPARSE; shuffle computed once for both identical init_matrix calls; CPU reference loops interchanged and threaded (independent updates), 1e-2 check unchanged"
 spd2s,D,no,lib,cuda,no,todo,,
 spgeam,D,no,lib,cuda,no,todo,,
 spgemm,D,no,lib,cuda,no,todo,,
