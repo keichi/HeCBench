@@ -453,7 +453,7 @@ scan2,B,no,shared,omp,no,todo,,
 scan3,D,no,lib,cuda,no,todo,,
 scatter,B,no,atomic,cuda,no,todo,,
 scatterAdd,B,no,atomic shared,omp,no,todo,,
-scatterThrust,D,no,lib,cuda,no,todo,,
+scatterThrust,A,yes,lib,cuda,no,verified,0.99,was D: thrust::scatter becomes a JACC kernel out[idx[i]+1] = src[i]; int8/int16 wrap like C's implicit conversion; exact check unchanged; timed closure warmed up through elapsed_ns (otherwise 3 ms of compilation in the first timed call)
 scel,D,no,lib shared,omp,no,todo,,
 schur-complement,A,yes,,omp,no,verified,1.00,"256 items map to one 32x8 block, j fastest; muladd as nvcc; 1e-10 relative tolerance kept; reference a separate port of reference.h, threaded over rows; untimed correctness launch is the warm-up, as in the original"
 score,C,no,atomic hw shared,cuda,no,todo,,
