@@ -325,6 +325,14 @@ If you were given a batch and told other agents work at the same time:
   which stayed much closer to CUDA (0.1% vs 3.5% of pixels differing).
 - **Tier from keywords is often wrong**: read the CMake build too (ising's
   `#ifdef CURAND` and su3's `-DMILC_COMPLEX` turn the library off).
+  Commented-out includes (ans) and type-only uses (`thrust::tuple` as a
+  return type, rotary) do not count.
+- Julia's `break` inside `for i in a, j in b` leaves both loops; a C
+  inner-loop `break` needs two nested `for` statements.
+- Threads that all do identical work and race on identical writes (ans
+  phase 2: 128 per block): one item per block. Blocks that read values a
+  neighbour block rewrites in the same launch: snapshot them before the
+  launch for a deterministic order, and say so.
 - **Whole applications with one GPU stage** (diamond: the DIAMOND aligner
   with one masking kernel): port the input path that feeds the kernel, the
   kernel and its check; say on stderr and in the note what is not ported.
@@ -388,7 +396,8 @@ If you were given a batch and told other agents work at the same time:
   - `copyto!(dev, off, reinterpret(...), off, n)` falls back to scalar
     indexing; `collect` the reinterpreted host array first.
   - A variable captured by a closure and reassigned becomes a `Core.Box`.
-    Inside a kernel (`ntuple(...) do`, comprehensions) it fails to compile:
+    Inside a kernel (`ntuple(...) do`, comprehensions) it fails to compile
+    ("unsupported dynamic function invocation", `reduce_empty`):
     use a differently named local or a helper function. In a timed closure
     (`a, b = b, a` inside `elapsed_ns() do`) every launch dispatches
     dynamically (~100 us, laplace3d): swap locals declared inside the
@@ -631,7 +640,9 @@ call maps to which Julia call, and that other backends are untested.
 - **cuBLAS** via `using LinearAlgebra`: `mul!` (gemm, gemv; gemmEx for
   Float16 into Float32, Int8 into Int32 only when m, n, k are multiples of
   4, else a slow fallback), `dot` (Float16 uses cublasDotEx with FP32
-  compute), `axpy!`, `axpby!`, `rmul!`, `transpose!` (geam). Map a
+  compute; Float16 x Float16 into Float16 uses FP16 compute, so for FP32
+  compute with half output `mul!` into Float32 and convert), `axpy!`,
+  `axpby!`, `rmul!`, `transpose!` (geam). Map a
   column-major cublas call literally:
   `reshape(view(buf, 1:r*c), r, c)` per operand (a contiguous view stays a
   device array), `transpose(...)` for op T, `mul!(C, A, B, α, β)`.
@@ -644,7 +655,9 @@ call maps to which Julia call, and that other backends are untested.
 - **cuSOLVER**: `lu!` (getrf), `qr!` (geqrf), `cholesky!(Hermitian(A))`
   (potrf; `check=false` for an unchecked potrf without a devInfo sync;
   small n shows as `getrf_wo_pivot` in nsys), `eigen(Symmetric(A))`/
-  `LAPACK.syevd!`, `svd!`. No batched forms.
+  `LAPACK.syevd!`, `svd!`. No batched forms: per-matrix calls on tiny
+  matrices are ~8x slower (launches, host syncs); one JACC item per matrix
+  matched cuBLAS (gels: Householder QR in a kernel).
 - **No vendor equivalent** (generic portable kernels, AcceleratedKernels):
   `sort!` (AcceleratedKernels picks radix sort for long bit-type arrays
   with the default order, bitonic for short ones: 4-5x CUB, radixsort2),
@@ -711,18 +724,35 @@ call maps to which Julia call, and that other backends are untested.
 - **cuSPARSE** via `using SparseArrays, Adapt`: build a `SparseMatrixCSC`
   on the host, `adapt(Base.typename(typeof(x)).wrapper, S)` with `x` any
   JACC array gives the backend's CSC matrix; `mul!(y, dS, v)` runs SpMV.
-  CSR operands: store the transpose as CSC and use `transpose(dS)`. ILU,
-  sparse triangular solves and SpGEMM have no generic call: hand-written
-  kernels (say the port no longer measures cuSPARSE) or `todo` if too large.
+  CSR operands: store the transpose as CSC and use `transpose(dS)`
+  (csrmv kernel, spmv). Indices become Int32 whatever the input. Sparse to
+  dense: `W(dS)` with `W` the array type (cusparseSparseToDense, allocates;
+  `copyto!(D, dS)` falls back to scalar indexing). Per-column counts:
+  `count!(pred, r, A)`. No generic call (hand-written kernels; say the port
+  no longer measures cuSPARSE, or `todo` if too large): COO (no COO type:
+  groups of 32 items take lane-strided tiles and add row runs with
+  atomics; contiguous chunks per item were 4-8x slower), sparse-vector
+  `axpby!` (scalar indexing), ILU, sparse triangular solves, SpGEMM.
+  Check with nsys whether the library skips work the call implies
+  (Axpby skips the scale when beta == 1) before porting it literally.
+  Several sp* benchmarks share `spd2s-cuda/utils.h`'s generator
+  (`rand() % i` shuffle, `drand48`): copy it from `src/spaxpby-jacc`.
 - **Batched or grouped GEMM**: a loop of `mul!` over views only when the
-  matrices are large (launch count); many tiny ones need a JACC kernel.
+  matrices are large (launch count); grouped GEMM with small m but large
+  k, n (MoE, blas-groupgemm) qualifies: cuBLAS's grouped call launches one
+  kernel per group too. Many tiny ones need a JACC kernel
+  (blas-gemmBatched: one item per batch and row).
 - **BF16**: `UInt16` storage with own rounding helpers (see the bf16 rule).
   FP8/FP4/MX formats, TF32 math modes, tensor cores (WMMA, wgmma), NCCL:
   `not-expressible`.
 - **cuRAND streams**: reproduce the generator in Julia (Philox4x32-10,
   XORWOW with its skip-ahead) when results must match; otherwise a
   self-contained check with Julia RNG and say so. `Random.rand!` on a
-  device array is XORWOW with an unspecified layout.
+  device array is XORWOW with an unspecified layout. Bit-exact Philox
+  reference: `src/dropout-jacc` (curand_init's offset becomes
+  `STATE = offset & 3` plus a counter skip and shifts curand4's output
+  words; skipahead_sequence increments only ctr.z/ctr.w;
+  `_curand_uniform` is contracted into an FMA by nvcc).
 - When the library is what the benchmark measures (blas-gemm, sort), the
   ratio compares the vendor library via the Julia wrapper (or the generic
   kernel): say so in the note.
