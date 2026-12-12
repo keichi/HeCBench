@@ -450,7 +450,7 @@ saxpy-ompt,A,yes,,cuda,no,verified,1.02,"throughput regex (0.99x CUDA's MB/s). T
 sc,B,yes,atomic shared,cuda,yes,verified,1.24,"collaborative CPU-GPU (Chai) like pad: host part serial, device part an ordered out-of-place compaction (tile masks + level scan). Does not reproduce the collaboration; time dominated by host copies"
 scan,B,no,shared,omp,no,todo,,
 scan2,B,no,shared,omp,no,todo,,
-scan3,D,no,lib,cuda,no,todo,,
+scan3,D,yes,lib,cuda,no,verified,1.25,"thrust::exclusive_scan and cub::DeviceScan::ExclusiveScan both -> accumulate!(+, view(out,2:n), view(in,1:n-1)) with out[1]=0: AcceleratedKernels generic scan (gpu_scan_tile + tile_aggregates, 1.2 vs cub's 0.88 ms per scan), so the port measures the generic scan, not thrust/cub; cub's per-iteration temporary allocation is inside accumulate!; both 1e-3 relative-norm checks against the sequential CPU scan kept; regex sums both lines; other backends untested"
 scatter,B,no,atomic,cuda,no,todo,,
 scatterAdd,B,no,atomic shared,omp,no,todo,,
 scatterThrust,A,yes,lib,cuda,no,verified,0.99,was D: thrust::scatter becomes a JACC kernel out[idx[i]+1] = src[i]; int8/int16 wrap like C's implicit conversion; exact check unchanged; timed closure warmed up through elapsed_ns (otherwise 3 ms of compilation in the first timed call)
