@@ -564,7 +564,7 @@ winograd,A,yes,,omp,yes,verified,1.01,"no args; CUDA build has no -fopenmp, so t
 wlcpow,B,no,shared,omp,no,todo,,
 wmma,C,no,hw,cuda,no,todo,,
 word2vec,B,no,shared,cuda,no,todo,,
-wordcount,D,no,lib,omp,no,todo,,
+wordcount,D,yes,lib,omp,no,verified,0.92,"follows -cuda (wc.cu + ../wordcount-sycl/main.cpp); thrust::inner_product(plus, is_word_start) -> mapreduce(is_word_start, +, view(d,1:n-1), view(d,2:n); init=Int32(0)): GPUArrays' generic gpu_mapreduce_1d_kernel, not cub, so the port measures the generic reduction; the timed word_count includes the 256 MB host-to-device copy as in CUDA (dominates); CRand input; output identical to CUDA apart from timing; other backends untested"
 wsm5,A,yes,,omp,no,verified,1.10,"no verdict, checksum line equal to CUDA; one column's th/q/qc/qi/qr/qs/rain/sr/rainncv bit-identical to a scratch CUDA dump; Float32 locals keep the FP64 #define and constants.h promotion; sqrtf via sqrt_llvm (DomainError otherwise); [MKX] arrays as 4-tuples; 18 int bounds passed as one tuple (34 launch arguments do not compile)"
 wyllie,B,no,shared,omp,no,todo,,
 xlqc,B,no,shared,omp,no,todo,,
