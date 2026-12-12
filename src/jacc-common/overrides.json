@@ -1437,5 +1437,111 @@
       "100"
     ],
     "regex": "RowwiseMoments kernel: (\\d+\\.\\d+)"
+  },
+  "shampoo": {
+    "args": [
+      "1024",
+      "1024",
+      "1",
+      "1",
+      "both"
+    ],
+    "regex": "Average shampoo step time \\(\\S+\\) ([0-9.]+)"
+  },
+  "vdi": {
+    "args": [
+      "--frames",
+      "101",
+      "--heads",
+      "7",
+      "--tokens",
+      "1008",
+      "--d",
+      "128",
+      "--repeat",
+      "100",
+      "--beta-scale",
+      "1"
+    ],
+    "regex": "cuda (?:fused|libraries): ([0-9.]+) ms/call"
+  },
+  "heun": {
+    "args": [
+      "100",
+      "1",
+      "99",
+      "512",
+      "640",
+      "18"
+    ],
+    "regex": "Average sampling time: ([0-9.]+) s"
+  },
+  "sort": {
+    "args": [
+      "3",
+      "100"
+    ],
+    "regex": "Average elapsed time of sort: ([0-9.]+)"
+  },
+  "sundials": {
+    "args": [
+      "32",
+      "20000",
+      "6",
+      "1000",
+      "3"
+    ],
+    "regex": "Total step-loop time: ([0-9.]+)"
+  },
+  "ssm": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Average execution time of \\S+ kernel ([0-9.]+)"
+  },
+  "topk": {
+    "args": [
+      "3072",
+      "1000"
+    ],
+    "regex": "Average execution time of topk : ([0-9.]+)"
+  },
+  "blas-gemmEx": {
+    "args": [
+      "4096",
+      "4096",
+      "4096",
+      "20"
+    ],
+    "regex": "algo -1: ([0-9.]+) ms"
+  },
+  "blas-gemmEx2": {
+    "args": [
+      "4096",
+      "4096",
+      "4096",
+      "20"
+    ],
+    "regex": "([0-9.]+) TFLOP/s",
+    "higher_is_better": true
+  },
+  "megablocks": {
+    "args": [
+      "100",
+      "8",
+      "4096",
+      "14336",
+      "32"
+    ],
+    "regex": "time: ([0-9.]+) us"
+  },
+  "muon": {
+    "args": [
+      "3072",
+      "768",
+      "10000",
+      "0"
+    ],
+    "regex": "Average step execution time ([0-9.]+) \\(ms\\)"
   }
 }
