@@ -314,7 +314,7 @@ md5hash,A,yes,,omp,no,verified,0.65,"found indices, keys and digests equal CUDA'
 mdh,B,no,shared,omp,no,todo,,
 meanshift,B,yes,shared,omp,yes,verified,1.35,tiled kernel runs the global-memory kernel (same visit order); 4x @nexprs unroll; gap is the shared tile
 medianfilter,B,yes,shared,omp,yes,verified,1.50,3x3 neighbourhood from global memory instead of the shared apron. Reference shares median3x3 with the kernel
-megablocks,D,no,lib,cuda,no,todo,,
+megablocks,D,yes,lib,cuda,no,verified,1.04,"per-expert cublasGemmEx BF16 with FP32 compute -> mul! on Core.BFloat16 reshaped views of UInt16 storage (transpose for op T): same cuBLAS kernels (nsys); CUDA-only (BFloat16s arithmetic loaded by CUDA.jl); cublasGemmGroupedBatchedEx has no generic call: the grouped section is the same mul! loop; printed max abs errors equal CUDA's in all three modes; the first Makefile run skips host verification on both sides, runs 2 and 3 PASS (1.17x, 1.11x); threaded CPU reference body in a function (captured offsets boxed otherwise)"
 memcpy,A,yes,,omp,no,verified,1.02,"no verdict; original copies pageable host memory, so copyto! on the default stream is equivalent"
 memtest,B,no,atomic,omp,no,todo,,
 merge,B,yes,shared,omp,yes,verified,1.30,"plain merge path: each item binary-searches its diagonal in global memory, merges 4 elements; the original checks only the first half sorted (full output verified in a scratch run)"
