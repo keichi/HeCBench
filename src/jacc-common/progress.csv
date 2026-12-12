@@ -503,7 +503,7 @@ sptrsv,B,no,shared,omp,no,todo,,
 srad,B,no,shared,omp,no,todo,,
 ss,B,no,atomic shared,omp,no,todo,,
 ssim,D,yes,hw lib,cuda,no,verified,0.64,"per-batch thrust::reduce -> sum(view(out, 1:count)) (GPUArrays generic mapreduce instead of cub DeviceReduce, ~1.5% of the time); compute_ssim one item per voxel, x fastest, Int32 index math, UInt32 gidx as in CUDA; no PASS/FAIL: printed SSIM equals CUDA's (0.921831); CRand input; timing sums elapsed_ns per batch (launch + reduce) after one JIT warm-up batch; other backends untested; CUDA's kernel 1.63 vs port 1.03 ms per batch (nsys)"
-ssm,D,no,hw lib shared,cuda,no,todo,,
+ssm,B,yes,hw lib shared,cuda,no,verified,0.97,"was D (cub::BlockScan only): base kernel one item per (b, d), errors identical to CUDA's; vllm-style kernel's BlockScan over (a, b) pairs -> 3 launches: 32-position segment aggregates, a serial scan per (b, d, n) writing per-chunk carries and the final state, then a recompute pass from each segment's incoming state (float4 u/delta/z/y, uniform B/C loads); the original's chunk-1-reads-chunk-0-carry race (depends on block dispatch order) made deterministic in CUDA's order; carry buffers allocated and zeroed per repetition as the original (JACC pool); __expf/__logf as @fastmath on those expressions; nsys kernel time base 84 vs 92 ms, vllm 26 vs 20 ms; regex sums base and vllm"
 ssm2,C,no,hw shared,cuda,no,todo,,
 sss,C,no,hw shared,cuda,no,todo,,
 sssp,B,no,atomic shared,cuda,no,todo,,
