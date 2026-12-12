@@ -59,7 +59,7 @@ black-scholes,A,yes,,omp,yes,verified,0.56,"no verdict; subset regex matches nei
 blas-dot,D,no,lib,cuda,no,todo,,
 blas-fp4gemm,D,yes,hw lib,cuda,no,not-expressible,-,"measures cuBLASLt FP4 (E2M1) block-scaled GEMM: no FP4 type or block-scaled matmul in JACC/LinearAlgebra, and FP4 needs sm_100 (this GPU is sm_86); not ported"
 blas-fp8gemm,D,yes,hw lib,cuda,no,not-expressible,-,"measures cuBLASLt FP8 (E4M3) GEMM: no FP8 matmul through LinearAlgebra, and FP8 tensor cores need sm_89+ (this GPU is sm_86); not ported"
-blas-gemm,D,no,lib,omp,no,todo,,
+blas-gemm,D,yes,lib,omp,no,verified,1.38,"follows -cuda (-omp has no check); cublasH/S/Dgemm -> mul!(reshape(C), reshape(B), reshape(A), α, β) (Float16 -> gemmEx with COMPUTE_16F as Hgemm): same cuBLAS kernels and kernel times as CUDA (nsys), so it measures cuBLAS through the wrapper; the gap is the wrapper's per-call cost (α/β CuRefs: 2 allocs + 2 copies, ~8 us) on these small 79x91x83 GEMMs (fp16 13 vs 4 us); check against an untimed simple JACC GEMM is bitwise (0/1 inputs); 4096^3 x100 passes too; other backends untested"
 blas-gemmBatched,D,no,lib,cuda,no,todo,,
 blas-gemmEx,D,no,lib,cuda,no,todo,,
 blas-gemmEx2,D,no,lib,cuda,no,todo,,
