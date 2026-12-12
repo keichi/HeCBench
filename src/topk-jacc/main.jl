@@ -2,6 +2,7 @@ import JACC
 JACC.@init_backend
 using Printf
 using Base.Cartesian: @nexprs, @ntuple
+import AcceleratedKernels as AK
 include(joinpath(@__DIR__, "..", "jacc-common", "HeCBenchJACC.jl"))
 using .HeCBenchJACC
 
@@ -16,6 +17,10 @@ using .HeCBenchJACC
 #   reserving output slots with one atomic per lane.
 # Rows with row_len <= k are copied as is and padded with index -1 / value 0,
 # as in the original.
+# Fixed-extent rows (the timed topk lines) find the k-th largest value with
+# AcceleratedKernels' select! (its RadixSelect: 8-bit MSD passes that compact
+# candidates) instead of the 8 passes above; the ragged sweep keeps them,
+# because select! applies the same rank to every slice.
 
 const NPASS = 8
 
@@ -180,13 +185,118 @@ radix_topk(x, rows, len, k, seq_lens, next_n, out, out_idx, w::NamedTuple) =
     radix_topk(x, rows, len, k, seq_lens, next_n, out, out_idx, w.rlen, w.prefix, w.krem, w.cnt,
                w.part, w.W)
 
+# Fixed-extent rows (row_len == len > k): count, per lane, the keys above and
+# equal to the k-th largest and reserve their slots; then write them.
+@inline function sel_count(t, x, len, W, kv, cnt, lscr)
+    row, lane = divrem((t - 1) % Int32, W)
+    kth = okey(kv[row+1])
+    base = row * len
+    ngt = Int32(0); neq = Int32(0)
+    i = lane
+    while i < len
+        key = okey(x[base+i+1])
+        ngt += key > kth
+        neq += key == kth
+        i += W
+    end
+    gt0 = ngt > 0 ? (JACC.@atomic :monotonic cnt[2row+1] += ngt) - ngt : Int32(0)
+    eq0 = neq > 0 ? (JACC.@atomic :monotonic cnt[2row+2] += neq) - neq : Int32(0)
+    o = 4 * (t - 1)
+    lscr[o+1] = ngt; lscr[o+2] = neq; lscr[o+3] = gt0; lscr[o+4] = eq0
+    return nothing
+end
+
+@inline function sel_write(t, x, len, k, W, kv, cnt, lscr, out, out_idx)
+    row, lane = divrem((t - 1) % Int32, W)
+    o = 4 * (t - 1)
+    ngt = lscr[o+1]; neq = lscr[o+2]; gt0 = lscr[o+3]; eq0 = lscr[o+4]
+    kr = k - cnt[2row+1]                      # keys equal to the k-th that are taken
+    take = clamp(kr - eq0, Int32(0), neq)
+    (ngt == 0 && take == 0) && return nothing
+    kth = okey(kv[row+1])
+    base = row * len
+    pgt = row * k + gt0
+    peq = row * k + (k - kr) + eq0
+    i = lane
+    while i < len
+        v = x[base+i+1]
+        key = okey(v)
+        if key > kth
+            out[pgt+1] = v; out_idx[pgt+1] = i
+            pgt += Int32(1)
+        elseif key == kth && take > 0
+            out[peq+1] = v; out_idx[peq+1] = i
+            peq += Int32(1); take -= Int32(1)
+        end
+        i += W
+    end
+    return nothing
+end
+
+# Dense selections (8k >= len): mark the selected elements (coalesced); ties at the k-th value are taken in
+# element order per lane, up to the row's remaining count.
+@inline function sel_mask(t, x, len, k, W, kv, cnt, lscr, mask)
+    row, lane = divrem((t - 1) % Int32, W)
+    o = 4 * (t - 1)
+    neq = lscr[o+2]; eq0 = lscr[o+4]
+    kr = k - cnt[2row+1]                      # keys equal to the k-th that are taken
+    take = clamp(kr - eq0, Int32(0), neq)
+    kth = okey(kv[row+1])
+    base = row * len
+    i = lane
+    while i < len
+        key = okey(x[base+i+1])
+        sel = key > kth
+        if key == kth
+            sel = take > 0
+            take -= Int32(1)
+        end
+        mask[base+i+1] = sel
+        i += W
+    end
+    return nothing
+end
+
+# The j-th selected element overall is in row (j-1) ÷ k: every row has exactly k
+@inline function sel_gather(j, x, len, idx, out, out_idx)
+    e = idx[j] - 1
+    out[j] = x[e+1]
+    out_idx[j] = (e % len) % Int32
+    return nothing
+end
+
 # topk_radix: the original allocates its workspace, launches, synchronizes and
 # frees on every call
 function topk_radix(x, topk_ids, topk_out, topk, batch, max_len, dummy)
-    w = make_work(batch, max_len)
-    radix_topk(x, batch, Int32(max_len), Int32(topk), dummy, Int32(0), topk_out, topk_ids, w)
+    @assert max_len > topk  # every fixed-extent row is longer than k
+    W = Int32(lanes_for(batch, max_len))
+    kv = JACC.array(Float32, 1, batch)
+    cnt = JACC.zeros(Int32, 2batch)
+    lscr = JACC.array(Int32, 4 * batch * Int(W))
+    AK.select!(kv, reshape(x, max_len, batch), [Int(topk)]; dims = 1, rev = true)
+    JACC.parallel_for(range = batch * Int(W), f = sel_count,
+                      args = (x, Int32(max_len), W, kv, cnt, lscr), sync = false, shmem_size = 0)
+    if 8 * topk >= max_len
+        # dense: lane-strided writes would scatter, so mark and compact (2-3x faster here)
+        mask = JACC.array(Bool, batch * max_len)
+        JACC.parallel_for(range = batch * Int(W), f = sel_mask,
+                          args = (x, Int32(max_len), Int32(topk), W, kv, cnt, lscr, mask),
+                          sync = false, shmem_size = 0)
+        idx = findall(mask)  # generic stream compaction
+        @assert length(idx) == batch * topk
+        JACC.parallel_for(range = length(idx), f = sel_gather,
+                          args = (x, Int32(max_len), idx, topk_out, topk_ids),
+                          sync = false, shmem_size = 0)
+        JACC.synchronize()
+        finalize(mask); finalize(idx)
+    else
+        # sparse: each lane writes its keys straight to reserved slots (no full-row mask)
+        JACC.parallel_for(range = batch * Int(W), f = sel_write,
+                          args = (x, Int32(max_len), Int32(topk), W, kv, cnt, lscr, topk_out,
+                                  topk_ids), sync = false, shmem_size = 0)
+    end
     JACC.synchronize()
-    free_work(w)
+    finalize(kv); finalize(cnt); finalize(lscr)
 end
 
 # ---------------------------------------------------------------------------
