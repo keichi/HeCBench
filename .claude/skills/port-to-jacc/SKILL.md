@@ -59,9 +59,10 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    smallest fix and say so in the note. If only `-sycl` exists and no SYCL
    compiler is installed (dwt2d), verify against a serial simulation of
    the work-group (phase by phase between barriers). If CMake skips the
-   benchmark for a missing system library (stsg: GDAL), or it exists only
-   as a Python/PyTorch extension (braycurtis), stop and report it as todo:
-   do not install libraries or packages.
+   benchmark for a missing system library, or it exists only as a
+   Python/PyTorch extension (braycurtis), stop and report it as todo: do
+   not install libraries or packages. (stsg: GDAL 3.4 is installed but has
+   no CMake config, so CMake still skips it: built by hand with `-lgdal`.)
    If `time=None` because the regex in `subset.json` does not match the CUDA
    output, keep the CUDA output text and report it (the lead adds the right
    regex to `src/jacc-common/overrides.json`; `--regex` tries one out).
@@ -84,7 +85,9 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    `tools/sanitize_jacc.py OUTDIR --tool memcheck <name>`: it must finish,
    which exposes wave-level deadlocks a plain NVIDIA run hides (bh).
    On the shared GPU, out-of-memory errors (a crash, or `cuda=FAIL`) are
-   usually other agents: wait a minute and retry before changing anything.
+   usually other agents: wait a minute and retry before changing anything
+   (also intermittent CUDA-binary crashes such as thrust's
+   `cudaErrorInvalidDevice`).
    If the subset arguments do not fit in GPU memory even alone (the CUDA
    binary fails too), verify at the largest arguments that fit, report them
    for `overrides.json`, and say so in the note. If the size is hard-coded
@@ -130,6 +133,8 @@ If you were given a batch and told other agents work at the same time:
 - Before reporting, make sure none of your background commands is still
   running. Never leave a `tail -f` running, and never wait with
   `pgrep -f '<pattern>'`: it matches its own command line and loops forever.
+  Take the PID from the backgrounded command itself (`$!`), not from
+  `pgrep` (`tail --pid=$(pgrep -f ...)` matches its own shell too).
   Wait on the PID (`timeout N tail --pid=PID -f /dev/null`) or on a line
   in the log instead.
 - The GPU is shared, so your timings are noisy: use them only to spot gross
@@ -371,7 +376,9 @@ If you were given a batch and told other agents work at the same time:
     use a differently named local or a helper function. In a timed closure
     (`a, b = b, a` inside `elapsed_ns() do`) every launch dispatches
     dynamically (~100 us, laplace3d): swap locals declared inside the
-    closure.
+    closure. A result assigned inside `elapsed_ns() do` is boxed too and
+    slows host code after it (nonzero's check loop ran >10 min): store it
+    in a `Ref`.
   - A helper closure defined inside a kernel body may not be inlined
     (tonemapping: a real call, 2.3x): make it a top-level `@inline`
     function.
@@ -394,7 +401,10 @@ If you were given a batch and told other agents work at the same time:
     constants, so the small call compiles the same kernels), then time the
     full call. Release device arrays inside it with `finalize(a)`.
   - If the original times a region inside each iteration with host work in
-    between, sum `elapsed_ns` over the iterations.
+    between, sum `elapsed_ns` over the iterations. `elapsed_ns` compiles
+    once per closure type: bind the timed work to a named local closure
+    and call `elapsed_ns(work)` once untimed (warming up the kernel alone
+    left 3 ms of compilation in scatterThrust's first timed call).
   - If the original's timer does not synchronize after the work (ring: a
     device-to-device `cudaMemcpy` returns before the copy ends, so CUDA
     times the enqueue), copy its synchronization, not `elapsed_ns`
@@ -596,14 +606,39 @@ call maps to which Julia call, and that other backends are untested.
   `reshape(view(buf, 1:r*c), r, c)` per operand (a contiguous view stays a
   device array), `transpose(...)` for op T, `mul!(C, A, B, α, β)`.
   Float32/Float64 `norm` is GPUArrays' generic reduction, not nrm2.
-  `dot`, `sum`, `mapreduce` return host scalars and synchronize.
+  `dot`, `sum`, `mapreduce` return host scalars and synchronize: against a
+  CUDA loop in device pointer mode (blas-dot) say so in the note. Each
+  `mul!`/`dot` call also allocates and copies α and β (~8 us), which
+  decides the ratio of small GEMMs (blas-gemm 79x91x83: 13 vs 4 us).
+  `transpose!(C, A)` needs two non-aliasing matrices of one element type.
 - **cuSOLVER**: `lu!` (getrf), `qr!` (geqrf), `cholesky!(Hermitian(A))`
-  (potrf), `eigen(Symmetric(A))`/`LAPACK.syevd!`, `svd!`. No batched forms.
+  (potrf; `check=false` for an unchecked potrf without a devInfo sync;
+  small n shows as `getrf_wo_pivot` in nsys), `eigen(Symmetric(A))`/
+  `LAPACK.syevd!`, `svd!`. No batched forms.
 - **No vendor equivalent** (generic portable kernels, AcceleratedKernels):
-  `sort!`/`sortperm` (stable merge sort, not radix), `accumulate!`
-  (scan), `findall`, `findmin`/`findmax`, `count`, `unique`, `mapreduce`
-  (matched cub::DeviceReduce's error rate in f16sp). If the benchmark
-  measures thrust/cub itself, say the port measures the generic kernel.
+  `sort!`/`sortperm` (stable merge sort, not radix: ~11x CUB radix at 10M
+  Int32 keys, 26 vs 2.4 ms, so sort-bound ports are >= 2x; remap),
+  `accumulate!` (scan), `findall`, `count`, `unique`, `findmin`/`findmax`
+  (ties to the lowest index, like thrust/std; thrust::minmax_element
+  returns the last maximum). If the benchmark measures thrust/cub itself,
+  say the port measures the generic kernel.
+- **`mapreduce`** (`gpu_mapreduce_1d_kernel`) matched cub::DeviceReduce's
+  error rate in f16sp. Only ops GPUArrays knows to commute (`+ * min max
+  & | xor`, extrema/findmin internals) take this fast path; a custom op
+  (tuple with index, struct combine) takes `gpu_ordered_kernel`, 2.7x
+  slower. Pack value and index into one orderable integer key and use
+  min/max (minmax). For an expensive custom combine (kurtosis), a JACC
+  kernel folding strided chunks per item on cub's grid, then `mapreduce`
+  over the partials, was as fast as cub and more accurate. `mapreduce`
+  with `init` also combines `init` with `init`: guard the op for the
+  neutral element (kurtosis: count 0 gave 0/0). Prefer `mapreduce` to
+  `JACC.parallel_reduce` for a one-shot reduction replacing a library
+  call (174 vs 17 us at 1e6), whose default `init` is Float64 and which
+  returns a 1-element array for tuple inits.
+- Trivial thrust/cub uses (`transform`, `scatter`, block primitives like
+  BlockAdjacentDifference) become plain JACC kernels: re-tier A/B, no
+  nsys vendor check. An in-place cub block primitive (load tile, then
+  store) races as independent items: use a scratch output (adjacent).
 - **cuFFT** via `using AbstractFFTs`: `fft`, `plan_fft!`, `plan_rfft` etc.
   on JACC arrays (CPU would need FFTW, not installed).
 - **cuSPARSE** via `using SparseArrays, Adapt`: build a `SparseMatrixCSC`
