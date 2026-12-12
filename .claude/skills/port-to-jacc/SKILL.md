@@ -182,6 +182,8 @@ If you were given a batch and told other agents work at the same time:
     constructor calls; brace-init is left to right.
   - C `qsort` is not stable: where sort keys can tie, the order may differ
     from Julia's `sort!`; check that the keys are distinct (xsbench).
+    `std::sort` with tied keys: replay libstdc++'s introsort (`cpp_sort!`
+    in `src/gsplat3d-jacc`, ~2000 ties there, seen only in a checksum).
   - `rand()` in static/global constructors runs before `main`'s `srand`
     (seed 1).
   - `drand48`/`srand48`: call libc with `ccall`.
@@ -241,7 +243,10 @@ If you were given a batch and told other agents work at the same time:
 - **Asserts.** The CMake Release build defines `NDEBUG`, so `assert()` is
   compiled out of the CUDA binary; the Makefile build keeps it. Port the
   asserts (`@assert`) as in the Makefile build and note any behaviour
-  difference this causes against the CMake binary.
+  difference this causes against the CMake binary. Other macros that become
+  empty under `NDEBUG` can change control flow (bicgstab: `if (verbose)
+  PRINT_INFO(x)` then guards the next statement): treat it as a broken
+  CMake reference and install a fixed build (see the toolchain rule).
 - **All implementations.** If the CUDA binary selects among kernels by an
   argument, port each. If one cannot be expressed, exit 1 with a message on
   stderr naming it, and record it in the note.
@@ -313,7 +318,9 @@ If you were given a batch and told other agents work at the same time:
   never commit it). Data downloaded from a URL goes under
   `build/data/<name>/` (argument `../../build/data/<name>/<file>` resolves
   from both `-jacc` and `-cuda`) and is
-  reported (ask before anything over ~1 GB, stsg's 1.8 GB of GeoTIFFs;
+  reported (datasets made by a sibling C++ generator, si: build it in
+  scratch with stubs for unused headers and cxxopts/fmt from
+  `build/cuda-sm80/_deps`; ask before anything over ~1 GB, stsg's 1.8 GB of GeoTIFFs;
   dwt2d's rgb.bmp came from the HPC-FAIR rodinia_3.1 mirror); do not write
   into other models' dirs. Outputs written next to
   tracked input data (dxtc2's `.dds`) must be restored with `git checkout`
@@ -332,8 +339,9 @@ If you were given a batch and told other agents work at the same time:
   which stayed much closer to CUDA (0.1% vs 3.5% of pixels differing).
 - **Tier from keywords is often wrong**: read the CMake build too (ising's
   `#ifdef CURAND` and su3's `-DMILC_COMPLEX` turn the library off).
-  Commented-out includes (ans) and type-only uses (`thrust::tuple` as a
-  return type, rotary) do not count.
+  Commented-out includes and calls (ans, tsne's cufftExec) and type-only
+  uses (`thrust::tuple` as a return type, rotary) do not count: grep for
+  live calls and check the CMake `LINK_LIBRARIES`.
 - Julia's `break` inside `for i in a, j in b` leaves both loops; a C
   inner-loop `break` needs two nested `for` statements.
 - Threads that all do identical work and race on identical writes (ans
@@ -343,7 +351,11 @@ If you were given a batch and told other agents work at the same time:
 - **Whole applications with one GPU stage** (diamond: the DIAMOND aligner
   with one masking kernel): port the input path that feeds the kernel, the
   kernel and its check; say on stderr and in the note what is not ported.
-  That is `verified` when the check passes and the counts match CUDA.
+  That is `verified` when the check passes and the counts match CUDA. A
+  printed result computed by a large host library after the GPU stage
+  (kmc: libsvm's cross-validation %) needs that library's path ported; its
+  `#ifdef DEBUG` trace behind `DEBUG=yes`, diffed against a `-DDEBUG`
+  scratch CUDA build, is far stronger evidence than the one result line.
 - **Generated code**: a large set of kernels may be generated from the C
   sources by a script; commit the script in `src/<name>-jacc/` next to the
   generated file. Julia rejects `f (x)`, strip the space. Convert C float
@@ -548,6 +560,12 @@ and compare nsys kernel times.
   points nvcc contracts, or block fusion on the device. To match nvcc's
   contraction bit for bit, read the order from `cuobjdump -sass` (it does
   not always contract left to right).
+- `@fastmath` rewrites local variables named like Base functions (`inv`,
+  `angle`) into `*_fast` calls ("unsupported call"): rename them. Float32
+  `hypot` computes in Float64 (slow on consumer GPUs).
+- `@eval` loops that generate a kernel per constant must interpolate every
+  use of the loop variable (a bare name is a non-const global:
+  InvalidIRError).
 - `@fastmath` is lexical: it does not reach into a helper shared with the
   reference. Pass the fast function (`Base.FastMath.exp_fast`) as an
   argument to the shared helper instead, or, when a whole function is
@@ -681,7 +699,8 @@ call maps to which Julia call, and that other backends are untested.
   info < 0, so a positive info, no convergence or not positive definite,
   is silent and an original's `info != 0` check cannot be ported: say
   so), `eigen(Symmetric(A))`/
-  `LAPACK.syevd!`, `svd!`. No batched forms: per-matrix calls on tiny
+  `LAPACK.syevd!`; cusolverDn?gesvd is `LAPACK.gesvd!(jobu, jobvt, A)`
+  (`svd!` defaults to gesvdj, Jacobi, tgvnn). No batched forms: per-matrix calls on tiny
   matrices are ~8x slower (launches, host syncs); one JACC item per matrix
   matched cuBLAS (gels: Householder QR in a kernel) for tiny matrices; at
   48x48 x 10000 (ludb) it needed an interleaved layout (vectorized 32-byte
@@ -764,7 +783,10 @@ call maps to which Julia call, and that other backends are untested.
   CUDA.jl task-local stream: synchronize before handing a device array
   written on another task.
 - **cuFFT** via `using AbstractFFTs`: `fft`, `plan_fft!`, `plan_rfft` etc.
-  on JACC arrays (CPU would need FFTW, not installed).
+  on JACC arrays (CPU would need FFTW, not installed). `cufftPlanMany`
+  with `inembed = NULL` ignores istride/idist (contiguous batches, tgvnn).
+  An out-of-place plan applied as `mul!(y, p, x)` with `y === x` throws:
+  use `plan_fft!` for in-place transforms.
 - **cuSPARSE** via `using SparseArrays, Adapt`: build a `SparseMatrixCSC`
   on the host, `adapt(Base.typename(typeof(x)).wrapper, S)` with `x` any
   JACC array gives the backend's CSC matrix; `mul!(y, dS, v)` runs SpMV.
@@ -780,7 +802,17 @@ call maps to which Julia call, and that other backends are untested.
   no longer measures cuSPARSE, or `todo` if too large): COO (no COO type:
   groups of 32 items take lane-strided tiles and add row runs with
   atomics; contiguous chunks per item were 4-8x slower), sparse-vector
-  `axpby!` (scalar indexing), ILU, sparse triangular solves, SpGEMM.
+  `axpby!` (scalar indexing), ILU, sparse triangular solves, SpGEMM
+  (spmm: one item per row merging a sorted list, dense accumulator for
+  long rows). Triangular solves and ILU: with few levels (spsm, 37) one
+  launch per level beat cuSPARSE; with many (bicgstab, 1363) launches cost
+  3x, so a sync-free persistent kernel (about SMs x 128 items, rows in
+  level order from an atomic ticket, per-row epoch flags read
+  `:acquire`/written `:release`, one flat loop consuming only ready
+  entries, dependencies walked in the order they become ready; see the
+  spin-wait rule and run memcheck by hand while the args are not yet in
+  overrides). SuiteSparse matrices: `sparse.tamu.edu/MM/<group>/<name>.tar.gz`
+  into `build/data/<name>/`.
   Check with nsys whether the library skips work the call implies
   (Axpby skips the scale when beta == 1) before porting it literally.
   Several sp* benchmarks share `spd2s-cuda/utils.h`'s generator
@@ -808,7 +840,12 @@ call maps to which Julia call, and that other backends are untested.
   reference: `src/dropout-jacc` (curand_init's offset becomes
   `STATE = offset & 3` plus a counter skip and shifts curand4's output
   words; skipahead_sequence increments only ctr.z/ctr.w;
-  `_curand_uniform` is contracted into an FMA by nvcc).
+  `_curand_uniform` is contracted into an FMA by nvcc). Bit-exact XORWOW
+  reference: `src/gibbs-jacc` (curand_init's subsequence skip-ahead as
+  2^67-step powers of the 160x160 GF(2) step matrix by repeated squaring
+  on the host; Box-Muller returns the sine first and caches the cosine,
+  accurate logf/sqrtf, `__sincosf` as `@fastmath sin/cos`). The device API
+  is header-only, but keep such benchmarks in D.
 - When the library is what the benchmark measures (blas-gemm, sort), the
   ratio compares the vendor library via the Julia wrapper (or the generic
   kernel): say so in the note.
@@ -886,6 +923,8 @@ call maps to which Julia call, and that other backends are untested.
   evaluate its warp's 32 addresses, but that is compute-bound when an address
   costs a division; when the address is an affine/modular function of the
   lane, leader and count have closed forms (atomicAggregate). Say which.
+- Atomic loads and stores: `JACC.@atomic :acquire a[i]` (load) and
+  `JACC.@atomic :release a[i] = v` (store).
 - Spin-waits between work items (persistent-thread kernels, "wait until the
   producer is done", locks): take the work index from an atomic ticket
   counter in dependency order, so no dispatch order can deadlock. A lane
