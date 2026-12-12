@@ -1,11 +1,14 @@
 # f16sp: dot product of two half2 vectors with FP16 and FP32 accumulation, for
 # several grid sizes. Ported from f16sp-omp; the kernels, constants (input
 # value from the half2 count) and output text follow f16sp-cuda, which
-# compares against cublasDotEx and cub::DeviceReduce as well.
+# compares against cublasDotEx (here LinearAlgebra.dot: cublasDotEx with the
+# same FP16 in/out and FP32 compute types on CUDA) and cub::DeviceReduce (here
+# mapreduce: GPUArrays' generic reduction, not a vendor library) as well.
 # Usage: julia --project=../jacc-common main.jl <repeat>
 import JACC
 JACC.@init_backend
 using Printf
+using LinearAlgebra: dot
 include(joinpath(@__DIR__, "..", "jacc-common", "HeCBenchJACC.jl"))
 using .HeCBenchJACC
 
@@ -22,22 +25,20 @@ const H2 = NTuple{2, VecElement{Float16}}
 # tree from the 32 partials, in the same order, and adds atomically.
 # Modes: 1 FP16 hfma2 + FP16 tree (kernel1), 2 FP32 float2 + tree (kernel2),
 # 3 FP32 per-thread x+y + tree (kernel3: cub::BlockReduce, its order not
-# reproduced), 4 FP32 x*x+y*y (cublasDotEx stand-in), 5 FP16 hmul2 summed in
-# FP32 (cub::DeviceReduce stand-in).
+# reproduced).
 
 @inline f32(v) = Float32(v.value)
+
+# Half2Mul: __hmul2, then low + high in FP32
+@inline half2_mul(p, q) = Float32(p[1].value * q[1].value) + Float32(p[2].value * q[2].value)
 
 # per-element update of one thread's accumulator (vx, vy) in mode M
 @inline function update(::Val{M}, p, q, vx, vy) where {M}
     if M == 1
         return (Float32(fma(p[1].value, q[1].value, Float16(vx))),
                 Float32(fma(p[2].value, q[2].value, Float16(vy))))
-    elseif M == 2 || M == 3
-        return (muladd(f32(p[1]), f32(q[1]), vx), muladd(f32(p[2]), f32(q[2]), vy))
-    elseif M == 4
-        return (vx + muladd(f32(p[1]), f32(q[1]), f32(p[2]) * f32(q[2])), vy)
     else
-        return (vx + (Float32(p[1].value * q[1].value) + Float32(p[2].value * q[2].value)), vy)
+        return (muladd(f32(p[1]), f32(q[1]), vx), muladd(f32(p[2]), f32(q[2]), vy))
     end
 end
 
@@ -90,8 +91,6 @@ end
     return nothing
 end
 
-@inline to_half_kernel(i, r2, r) = (@inbounds r2[1] = Float16(r[1]); nothing)
-
 function scalar_product!(m, d_r, s, a, b, size::Int, grid::Int)
     fill!(d_r, 0.0f0)  # cudaMemset(d_r, 0, result_bytes)
     JACC.parallel_for(range = grid * 32, f = partial_kernel, args = (m, s.x, s.y, a, b, size, Int32(grid)),
@@ -127,7 +126,6 @@ function main(args)
     a = reinterpret(H2, d_a)
     b = reinterpret(H2, d_b)
     d_r = JACC.zeros(Float32, 1)
-    d_r2 = JACC.zeros(Float16, 1)
     s = (x = JACC.zeros(Float32, NUM_OF_BLOCKS * 32), y = JACC.zeros(Float32, NUM_OF_BLOCKS * 32))
 
     @printf("\nNumber of elements in the vectors is %d\n", size * 2)
@@ -146,18 +144,20 @@ function main(args)
 
     println()
     # library-based dot product (cublasDotEx_64, FP16 result, FP32 compute)
-    t = timed(repeat) do
-        scalar_product!(Val(4), d_r, s, a, b, size, NUM_OF_BLOCKS ÷ 16)
-        JACC.parallel_for(range = 1, f = to_half_kernel, args = (d_r2, d_r), sync = false, shmem_size = 0)
-    end
+    # dot returns the value to the host, so each call also synchronizes (CUDA
+    # keeps it on the device, CUBLAS_POINTER_MODE_DEVICE)
+    r2 = Ref(Float16(0))
+    t = timed(() -> (r2[] = dot(d_a, d_b)), repeat)
     @printf("Average cublasDotEx_64 execution time %f (us)\n", Float32(t * 1.0f-3) / repeat)
-    @printf("Error rate: %e\n", error_rate(Array(d_r2)[1]))
+    @printf("Error rate: %e\n", error_rate(r2[]))
 
     println()
     # cub::DeviceReduce::Sum over the FP16 products
-    t = timed(() -> scalar_product!(Val(5), d_r, s, a, b, size, NUM_OF_BLOCKS ÷ 16), repeat)
+    # (returns the sum to the host: synchronizes like CUDA's per-call cudaFree)
+    r = Ref(0.0f0)
+    t = timed(() -> (r[] = mapreduce(half2_mul, +, a, b; init = 0.0f0)), repeat)
     @printf("Average cub::DeviceReduce::Sum execution time: %f (us)\n", Float32(t * 1.0f-3) / repeat)
-    @printf("Error rate: %e\n", error_rate(Array(d_r)[1]))
+    @printf("Error rate: %e\n", error_rate(r[]))
 end
 
 main(ARGS)
