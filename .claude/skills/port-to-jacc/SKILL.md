@@ -49,7 +49,8 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    print `jacc=PASS`. Investigate if `ratio` > 2.0 (marked `slow`). Large
    benchmarks run for minutes with no output: run the checker with
    `run_in_background` and wait for its completion notice (a foreground
-   command is moved to the background after ~2 min; `sleep` is blocked). `cuda=-` is expected when the CUDA binary
+   command is moved to the background after ~2 min and then loses piped
+   output: redirect to a scratch file; `sleep` is blocked). `cuda=-` is expected when the CUDA binary
    prints no PASS/FAIL (e.g. a check behind a Makefile-only `-DVERIFY`).
    No CUDA binary: if `-cuda` has no CMake target (logic-resim), build it
    with the Makefile's flags into `build/cuda-sm80/bin/cuda/<name>` and
@@ -305,7 +306,9 @@ If you were given a batch and told other agents work at the same time:
   that form for `overrides.json`. Output files a run writes (affine's
   `result.raw`, che's `out/`) land in both `-jacc` and `-cuda`: delete them
   afterwards. Porters may do this outside their own directory (data only;
-  never commit it). Data downloaded from a URL goes under `build/` and is
+  never commit it). Data downloaded from a URL goes under
+  `build/data/<name>/` (argument `../../build/data/<name>/<file>` resolves
+  from both `-jacc` and `-cuda`) and is
   reported (ask before anything over ~1 GB, stsg's 1.8 GB of GeoTIFFs;
   dwt2d's rgb.bmp came from the HPC-FAIR rodinia_3.1 mirror); do not write
   into other models' dirs. Outputs written next to
@@ -471,8 +474,14 @@ code, in a scratch script (not in `main.jl`) add `using CUDA` and wrap a
 launch in `CUDA.@device_code_ptx` (or `@device_code_llvm`), or dump all
 kernels with `CUDA.@device_code dir="..." main(ARGS)` (it writes `.asm`
 files; `include` the port by absolute path and pass it its own
-arguments, not the script's `ARGS`). `.local` in the PTX
-means spills to local memory; `call` means a helper was not inlined.
+arguments, not the script's `ARGS`; strip the port's trailing
+`main(ARGS)` line, e.g. `include_string` of the edited source). `.local`
+in the PTX means spills to local memory; `call` means a helper was not
+inlined. Large unrolled `@nexprs` nests can spill in ptxas without any
+`.local` in the PTX (ludb: 255 registers, 10 KB stack): run `ptxas -v`
+on the dumped `.asm`. On a shared GPU short-kernel wall times reflect
+switching between processes: check `nvidia-smi --query-compute-apps`
+and compare nsys kernel times.
 
 ### Launch configuration
 
@@ -510,7 +519,9 @@ means spills to local memory; `call` means a helper was not inlined.
 - Int32 `÷`, `%`, `divrem` check for zero and overflow; in a hot kernel that
   cost 1.35x (mask). Where the divisor is known nonzero, use
   `Core.Intrinsics.sdiv_int`/`srem_int` (`udiv_int`/`urem_int` unsigned),
-  which have C semantics.
+  which have C semantics. A run-time divisor inside a ~128-trip per-item
+  loop still cost a tiny launch 9 us (moe-align): use a power-of-two mask
+  where the original's values allow it (assert it on the host).
 - An Int64 accumulator in a loop with an Int32 counter can make LLVM widen
   the counter (64-bit `mul.hi` for `%`/`÷` by constants, 2x slower):
   accumulate Int32 partials in chunks, or check the PTX.
@@ -657,7 +668,9 @@ call maps to which Julia call, and that other backends are untested.
   small n shows as `getrf_wo_pivot` in nsys), `eigen(Symmetric(A))`/
   `LAPACK.syevd!`, `svd!`. No batched forms: per-matrix calls on tiny
   matrices are ~8x slower (launches, host syncs); one JACC item per matrix
-  matched cuBLAS (gels: Householder QR in a kernel).
+  matched cuBLAS (gels: Householder QR in a kernel) for tiny matrices; at
+  48x48 x 10000 (ludb) it needed an interleaved layout (vectorized 32-byte
+  transposes) and multi-column Crout, and stayed 2x.
 - **No vendor equivalent** (generic portable kernels, AcceleratedKernels):
   `sort!` (AcceleratedKernels picks radix sort for long bit-type arrays
   with the default order, bitonic for short ones: 4-5x CUB, radixsort2),
@@ -690,7 +703,12 @@ call maps to which Julia call, and that other backends are untested.
   at small sizes: JIT-warm up at full size (nosync: 860 ms left in the
   timed loop). `findfirst` is an ordered mapreduce (~120 us) and is
   ambiguous for Int8/UInt8 (Base memchr): for many small searches use a
-  JACC kernel with an atomic min (mtf, 5x).
+  JACC kernel with an atomic min (mtf, 5x). `maximum!(abs, r, A)` and
+  other `mapreducedim` calls replace row/column block reductions (oziMMU).
+  `sortperm(view(keys, 1:len))` works on views and is stable (sa). cub
+  device-wide primitives with no generic call (RunLengthEncode): a few
+  consecutive items per work item; a 32-item bitmask tile per item was
+  L1-transaction-bound (rle).
 - The progress table's heuristic puts every cub user in D; a benchmark
   whose only "library" is a cub block or warp primitive (BlockReduce,
   WarpReduce, cg::reduce) is B or C. cuBLASLt epilogues (BIAS, RELU,
@@ -725,7 +743,11 @@ call maps to which Julia call, and that other backends are untested.
   on the host, `adapt(Base.typename(typeof(x)).wrapper, S)` with `x` any
   JACC array gives the backend's CSC matrix; `mul!(y, dS, v)` runs SpMV.
   CSR operands: store the transpose as CSC and use `transpose(dS)`
-  (csrmv kernel, spmv). Indices become Int32 whatever the input. Sparse to
+  (csrmv kernel, spmv); row-major dense x sparse SpMM is `mul!(Ct, Bt, dS)`
+  (spgemm, which is really SpMM). Indices become Int32 whatever the input.
+  Dense to sparse: `sparse(dAt)` (cusparseDenseToSparse, but it redoes the
+  analysis every call, ~2x a convert-only loop, spd2s). CSR to CSC:
+  `copy(transpose(dS))` (csr2cscEx2, allocates; spgeam). Sparse to
   dense: `W(dS)` with `W` the array type (cusparseSparseToDense, allocates;
   `copyto!(D, dS)` falls back to scalar indexing). Per-column counts:
   `count!(pred, r, A)`. No generic call (hand-written kernels; say the port
@@ -736,7 +758,10 @@ call maps to which Julia call, and that other backends are untested.
   Check with nsys whether the library skips work the call implies
   (Axpby skips the scale when beta == 1) before porting it literally.
   Several sp* benchmarks share `spd2s-cuda/utils.h`'s generator
-  (`rand() % i` shuffle, `drand48`): copy it from `src/spaxpby-jacc`.
+  (`rand() % i` shuffle, `drand48`): copy it from `src/spaxpby-jacc`. Only
+  spaxpby/spd2s's header calls `srand48(123)`; spgemm, spgeam and
+  sddmm-batch never seed drand48, so do not call `srand48` there (spgeam's
+  CMake uses `../spgeam-sycl/utils.h`: read the CMake build).
 - **Batched or grouped GEMM**: a loop of `mul!` over views only when the
   matrices are large (launch count); grouped GEMM with small m but large
   k, n (MoE, blas-groupgemm) qualifies: cuBLAS's grouped call launches one
@@ -798,7 +823,8 @@ call maps to which Julia call, and that other backends are untested.
   add atomically, consecutive items on different addresses.
 - Shuffle reductions turned into per-item atomics on sparse data (cutoffs):
   skip the atomic when nothing was accumulated (nbnxm 1.95x -> 0.9x).
-- Float16 atomic add serialises badly under contention (100x); accumulate in
+- Float16 atomic add serialises badly under heavy contention (100x; at
+  128-way contention per address it was 1.2x, lut-gemm); accumulate in
   Float32 where the original's result allows it, and note it.
 - `JACC.parallel_reduce` allocates, synchronises and copies to the host
   (~150 us per call): never inside timed loops. A block reduction becomes
