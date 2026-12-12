@@ -556,7 +556,7 @@ vmc,B,no,shared,omp,no,todo,,
 vol2col,A,yes,,omp,yes,verified,0.99,exact memcmp-style check; unwritten reference entries zero (malloc in the original)
 vote,C,yes,,cuda,no,not-expressible,-,"measures the __any_sync/__all_sync instructions, which JACC lacks: kernels 1-2 have each item evaluate its warp's 32 inputs (correct, ~5x slower), kernel 3's lane-only predicate is a closed form hoisted out of the repeat loop (~0 s); all three checks print OK; tier C"
 voxelization,B,no,atomic,cuda,no,todo,,
-warpexchange,D,no,hw lib shared,cuda,no,todo,,
+warpexchange,A,yes,hw lib shared,cuda,no,verified,0.93,"was D: no library, only a local copy of cub::WarpExchange plus BlockLoad/BlockStore (shared memory + __syncwarp, 32x4 tiles per warp): one item per output element, o[t*4+j] = d[j*32+t] inside each 128-item tile; same partial-tile zero fill, grid-stride handling and scratch whole-permutation check as blockexchange"
 warpsort,C,no,hw,cuda,no,todo,,
 wedford,C,no,hw shared,omp,no,todo,,
 wenofv,A,yes,,omp,no,verified,0.93,max rel error 0 as CUDA; the CUDA build has -fmad=false but device Julia contracts a*b+c to FMA (83 elements failed): nc() blocks fusion with an integer OR of a run-time zero; reference runs the same functions as the kernels (the original shares kernels.h); WENO polynomials generated from kernels.h; acoustic/advect x/y/z as one function by stride; 100 warm-up steps as the original
