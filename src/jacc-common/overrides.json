@@ -1055,5 +1055,93 @@
       "../../build/stsg-data/example.txt"
     ],
     "regex": "Total kernel time: ([0-9.e+-]+) s"
+  },
+  "blockexchange": {
+    "args": [
+      "8192",
+      "8192",
+      "100"
+    ],
+    "regex": "Average execution time of kernel: ([0-9.]+) \\(us\\)"
+  },
+  "warpexchange": {
+    "args": [
+      "8192",
+      "8192",
+      "100"
+    ],
+    "regex": "Average execution time of kernel: ([0-9.]+) \\(us\\)"
+  },
+  "wordcount": {
+    "args": [
+      "10"
+    ],
+    "regex": "Average time of word count: ([0-9.e+-]+) \\(s\\)"
+  },
+  "ssim": {
+    "args": [],
+    "regex": "Total kernel execution time \\(s\\): ([0-9.]+)"
+  },
+  "nosync": {
+    "args": [
+      "268435456",
+      "100"
+    ],
+    "regex": "Average execution time: ([0-9.e+-]+) \\(us\\)"
+  },
+  "quantVLLM": {
+    "args": [
+      "4096",
+      "5137",
+      "1000"
+    ],
+    "regex": "Average execution time of \\w+ kernel: ([0-9.e+-]+) \\(us\\)"
+  },
+  "moe": {
+    "args": [
+      "32768",
+      "384",
+      "1",
+      "1000"
+    ],
+    "regex": "Average execution time of kernels: ([0-9.e+-]+) \\(us\\)"
+  },
+  "adamw": {
+    "args": [
+      "1000000",
+      "100"
+    ],
+    "regex": "Average kernel execution time ([0-9.e+-]+) \\(ms\\)"
+  },
+  "segment-reduce": {
+    "args": [
+      "16384",
+      "100"
+    ],
+    "regex": "Throughput = ([0-9.]+) \\(G/s\\)",
+    "higher_is_better": true
+  },
+  "segment-reduce2": {
+    "args": [
+      "16384",
+      "100"
+    ],
+    "regex": "throughput = ([0-9.]+) \\(G/s\\)",
+    "higher_is_better": true
+  },
+  "scel": {
+    "args": [
+      "2048",
+      "50176",
+      "100"
+    ],
+    "regex": "Average execution time of SigmoidCrossEntropyWithLogits kernel: ([0-9.]+) \\(us\\)"
+  },
+  "mtf": {
+    "args": [
+      "1024",
+      "100"
+    ],
+    "regex": "Average execution time: ([0-9.e+-]+) \\(s\\)"
   }
 }
