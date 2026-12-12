@@ -1248,5 +1248,90 @@
     ],
     "regex": "Average TriadBdwth ([0-9.e+]+) GB/s",
     "higher_is_better": true
+  },
+  "blas-gemmBatched": {
+    "args": [],
+    "regex": "size \\d+ average execution time: ([0-9.e+-]+) us"
+  },
+  "blas-gemmStridedBatched": {
+    "args": [],
+    "regex": "size \\d+ average execution time: ([0-9.e+-]+) us"
+  },
+  "blas-groupgemm": {
+    "args": [
+      "100",
+      "8",
+      "4096",
+      "14336",
+      "32"
+    ],
+    "regex": "Average execution time: ([0-9.]+) \\(us\\)"
+  },
+  "gels": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Average kernel execution time : ([0-9.]+) \\(us\\)"
+  },
+  "dp4a": {
+    "args": [
+      "268435456",
+      "1000"
+    ],
+    "regex": "(?:Average kernel execution time )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "dropout": {
+    "args": [
+      "16777216",
+      "1000"
+    ],
+    "regex": "(?:Total kernel execution time \\(VEC\\d\\) )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "ans": {
+    "args": [
+      "10"
+    ],
+    "regex": "(?:Total elapsed time )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "rotary": {
+    "args": [
+      "1000"
+    ],
+    "regex": "(?:Average execution time: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "spmv": {
+    "args": [
+      "16777216",
+      "10240",
+      "100"
+    ],
+    "regex": "Average kernel \\((?:CSR|COO)\\) execution time \\(ms\\): ([0-9.]+)"
+  },
+  "spnnz": {
+    "args": [
+      "20082",
+      "20082",
+      "150616",
+      "1000"
+    ],
+    "regex": "Average execution time of cusparseSnnz : ([0-9.]+)"
+  },
+  "sps2d": {
+    "args": [
+      "20082",
+      "20082",
+      "150616",
+      "1000"
+    ],
+    "regex": "Average execution time of SparseToDense_convert : ([0-9.]+)"
+  },
+  "spaxpby": {
+    "args": [
+      "20082",
+      "20082",
+      "150616",
+      "1000"
+    ],
+    "regex": "Average execution time of SPAXPBY : ([0-9.]+)"
   }
 }
