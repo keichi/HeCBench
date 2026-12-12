@@ -223,7 +223,7 @@ heat,A,yes,,omp,yes,verified,1.02,"no verdict (L2 norm only); muladd as nvcc; ""
 heat2d,A,yes,,omp,yes,verified,1.06,Int32 index math + 1D range; N-D range was 1.4x slower
 hellinger,A,yes,,omp,no,verified,1.09,"ported from -cuda; Makefile VERIFY check always on (PASS), CMake CUDA binary prints none; 1D index maps each 256 items to one 16x16 block; reference threaded over rows"
 henry,A,yes,,omp,no,verified,0.97,"no verdict; Henry constant 2.506131e-04 as CUDA at 10 cycles; x^6 for pow, muladd where nvcc contracts; data from dvc pull src/henry-cuda/data.tar.gz.dvc; per-cycle elapsed_ns sum after an untimed JIT warm-up"
-heun,D,no,lib,cuda,no,todo,,
+heun,D,yes,lib,cuda,no,verified,1.93,"cudnnConvolutionForward (3x3, pad 1, FMA math) -> JACC im2col kernel + mul! (cuBLAS sgemm, no TF32) with a 1.1 GiB im2col scratch; cuDNN picks Winograd (algo 6: 2.25x fewer FLOPs, no im2col matrix): per conv cuDNN 6.5 ms vs port 14.4 ms sgemm + 6.1 ms im2col (sgemm ~10 ms in 4 operand orientations), so ~2x is inherent without a generic conv (NNlib not available); elementwise kernels and CPU reference as written (libm expf/powf); CUDA itself FAILs its check at some intermediate sizes and the port prints the same errors there; CMake TEST_ARGS pass too"
 hexciton,B,no,shared,omp,no,todo,,
 hisparse,C,no,atomic hw shared,omp,no,todo,,
 histogram,B,yes,atomic shared,omp,yes,verified,1.61,shared-atomics variant runs the global-atomics kernel (CUDA smem kernels 3-8x faster; not expressible portably). Reference shares decode with the kernel
