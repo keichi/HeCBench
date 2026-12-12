@@ -28,8 +28,10 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    include(joinpath(@__DIR__, "..", "jacc-common", "HeCBenchJACC.jl"))
    using .HeCBenchJACC
    ```
-   One file unless the original is large. Only `JACC`, `Printf` and other
-   stdlibs; do not add packages to `src/jacc-common/Project.toml` without asking.
+   One file unless the original is large. Only `JACC`, `Printf`, other
+   stdlibs, `AbstractFFTs` and `Adapt` (see Vendor libraries); do not add
+   packages to `src/jacc-common/Project.toml` without asking. Never
+   `using CUDA` in `main.jl`.
    `ccall` into a system library the original links (`libz.so.1` for gzip
    input, diamond) is fine; name it in the note.
    Launch form:
@@ -348,9 +350,10 @@ If you were given a batch and told other agents work at the same time:
   (the port can then beat an oversized CUDA grid; that is fine), unless
   per-thread state carries along the loop (kiss's RNG): then keep one item
   per CUDA thread.
-- **GEMM** (cuBLAS/oneMKL): a JACC kernel without shared memory, 8x8 register
-  block per item, float4 loads of B and float2 loads of A along k, a warp
-  covering 8 column x 4 row blocks; expect about 50% of cuBLAS (mace).
+- **GEMM** (cuBLAS/oneMKL): `LinearAlgebra.mul!` (see Vendor libraries);
+  it matched cuBLAS in mace. Only where no `mul!` form fits (many tiny
+  batched GEMMs): a JACC kernel, 8x8 register block per item, about 50% of
+  cuBLAS.
 - **Julia pitfalls.**
   - `JACC.zeros(T, n)` needs `zero(T)`: for tuple element types (half2) use
     `reinterpret(T, JACC.zeros(UInt8, n * sizeof(T)))`.
@@ -574,6 +577,53 @@ means spills to local memory; `call` means a helper was not inlined.
 - Cooperative tree/level algorithms (PCR, CR): fuse k levels per launch in
   registers, recomputing the neighbour cone with a `Val`-recursive helper;
   cost grows as 3^k, k = 2 was best (tridiagonal).
+
+## Vendor libraries (tier D)
+
+`JACC.array` returns the backend's own array type (`CuArray`, `ROCArray`,
+`Array`), so generic Julia calls on it reach the vendor library of each
+backend. Prefer them to hand-written kernels where the original calls a
+library, and confirm with nsys which kernel ran (vendor names like
+`ampere_sgemm_*`, `dot_kernel`, `csrmv`, `vector_fft`; a Julia-named
+`gpu_*` kernel means the generic fallback). Say in the note which library
+call maps to which Julia call, and that other backends are untested.
+
+- **cuBLAS** via `using LinearAlgebra`: `mul!` (gemm, gemv; gemmEx for
+  Float16 into Float32, Int8 into Int32 only when m, n, k are multiples of
+  4, else a slow fallback), `dot` (Float16 uses cublasDotEx with FP32
+  compute), `axpy!`, `axpby!`, `rmul!`, `transpose!` (geam). Map a
+  column-major cublas call literally:
+  `reshape(view(buf, 1:r*c), r, c)` per operand (a contiguous view stays a
+  device array), `transpose(...)` for op T, `mul!(C, A, B, α, β)`.
+  Float32/Float64 `norm` is GPUArrays' generic reduction, not nrm2.
+  `dot`, `sum`, `mapreduce` return host scalars and synchronize.
+- **cuSOLVER**: `lu!` (getrf), `qr!` (geqrf), `cholesky!(Hermitian(A))`
+  (potrf), `eigen(Symmetric(A))`/`LAPACK.syevd!`, `svd!`. No batched forms.
+- **No vendor equivalent** (generic portable kernels, AcceleratedKernels):
+  `sort!`/`sortperm` (stable merge sort, not radix), `accumulate!`
+  (scan), `findall`, `findmin`/`findmax`, `count`, `unique`, `mapreduce`
+  (matched cub::DeviceReduce's error rate in f16sp). If the benchmark
+  measures thrust/cub itself, say the port measures the generic kernel.
+- **cuFFT** via `using AbstractFFTs`: `fft`, `plan_fft!`, `plan_rfft` etc.
+  on JACC arrays (CPU would need FFTW, not installed).
+- **cuSPARSE** via `using SparseArrays, Adapt`: build a `SparseMatrixCSC`
+  on the host, `adapt(Base.typename(typeof(x)).wrapper, S)` with `x` any
+  JACC array gives the backend's CSC matrix; `mul!(y, dS, v)` runs SpMV.
+  CSR operands: store the transpose as CSC and use `transpose(dS)`. ILU,
+  sparse triangular solves and SpGEMM have no generic call: hand-written
+  kernels (say the port no longer measures cuSPARSE) or `todo` if too large.
+- **Batched or grouped GEMM**: a loop of `mul!` over views only when the
+  matrices are large (launch count); many tiny ones need a JACC kernel.
+- **BF16**: `UInt16` storage with own rounding helpers (see the bf16 rule).
+  FP8/FP4/MX formats, TF32 math modes, tensor cores (WMMA, wgmma), NCCL:
+  `not-expressible`.
+- **cuRAND streams**: reproduce the generator in Julia (Philox4x32-10,
+  XORWOW with its skip-ahead) when results must match; otherwise a
+  self-contained check with Julia RNG and say so. `Random.rand!` on a
+  device array is XORWOW with an unspecified layout.
+- When the library is what the benchmark measures (blas-gemm, sort), the
+  ratio compares the vendor library via the Julia wrapper (or the generic
+  kernel): say so in the note.
 
 ## Atomics, reductions and shared memory (tier B)
 
