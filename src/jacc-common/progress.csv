@@ -190,7 +190,7 @@ gaussian,A,yes,,omp,yes,verified,0.97,timed region includes alloc and copies; wa
 gc,C,no,atomic hw,omp,no,todo,,
 gd,B,yes,atomic lib shared,omp,yes,verified,1.11,"was D; CUDA uses cub::BlockReduce for l2_norm, here float atomics (tolerance check). Data gisette_scale is not in the repo or dvc: download it from the URL in the README into src/gd-cuda/ (subset.json args then work)"
 ge-spmm,B,no,shared,cuda,no,todo,,
-geam,D,no,lib,cuda,no,todo,,
+geam,D,yes,lib,cuda,no,verified,1.00,"cublasS/Dgeam (op T) -> LinearAlgebra.transpose!(C, A) on reshaped JACC arrays: runs cuBLAS geam_kernel (nsys), so the port measures cuBLAS geam through the Julia wrapper; other backends untested; exact check; CRand(1) inputs without reseed between FP32 and FP64"
 geglu,A,yes,,omp,no,verified,0.96,"Base has no erf: kernel uses erf_f32 (within 1 ulp of glibc erff), reference ccalls erff; one item per element instead of 8-wide chunks; for_loop/DISPATCH_DIM_LAST validations kept; MinStdRand0(123) inputs in original order"
 gels,D,no,lib,cuda,no,todo,,
 gelu,A,yes,,omp,yes,verified,1.02,"Float16; half2 via NTuple{2,VecElement{Float16}}; both kernels checked and timed as in -cuda (regex in overrides.json)"
