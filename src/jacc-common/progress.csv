@@ -461,7 +461,7 @@ sddmm-batch,D,no,lib,cuda,no,todo,,
 sdma,A,yes,,cuda,no,verified,1.00,copyto! between device arrays is the timed cudaMemcpyDeviceToDevice; device line prints the JACC backend and asyncEngineCount=- (no device attributes); regex sums all 23 sizes
 seam-carving,B,no,shared,cuda,no,todo,,
 secp256k1,A,yes,,omp,no,verified,1.09,"single work item like <<<1,1>>>; field elements NTuple{10,UInt32}, fe_sqr/fe_mul translated mechanically from C; 512 precomputed points parsed from the SC(...) table in main.cu; full 32-byte hash equals the expected string; CUDA times its first launch, port warms up"
-segment-reduce,D,no,lib,cuda,no,todo,,
+segment-reduce,D,yes,lib,cuda,no,verified,1.69,"thrust::reduce_by_key -> generic run reduction not relying on the key layout: per-8-int-chunk head-count kernel, accumulate! over chunk counts (AcceleratedKernels scan, not thrust/cub), then a chunk-walk kernel storing runs inside a chunk and adding boundary-crossing runs atomically; measures generic kernels, not thrust; reads keys twice (3 GB vs 2 GB), so ~1.5x is inherent; warps take 8 groups of 4 adjacent chunks spaced apart (adjacent chunks serialised atomics on long runs, scattered chunks lost locality); the original's check is weak (all segment sums equal, keys_out unchecked): a scratch test with random run lengths/keys/values matched the CPU for sums and keys_out; no verdict, as the original; throughput regex"
 segment-reduce2,D,no,lib,cuda,no,todo,,
 segsort,C,no,atomic hw shared,cuda,no,todo,,
 shampoo,D,no,hw lib shared,cuda,no,todo,,
