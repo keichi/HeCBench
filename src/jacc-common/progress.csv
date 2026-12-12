@@ -502,7 +502,7 @@ spsort,D,no,lib,cuda,no,todo,,
 sptrsv,B,no,shared,omp,no,todo,,
 srad,B,no,shared,omp,no,todo,,
 ss,B,no,atomic shared,omp,no,todo,,
-ssim,D,no,hw lib,cuda,no,todo,,
+ssim,D,yes,hw lib,cuda,no,verified,0.64,"per-batch thrust::reduce -> sum(view(out, 1:count)) (GPUArrays generic mapreduce instead of cub DeviceReduce, ~1.5% of the time); compute_ssim one item per voxel, x fastest, Int32 index math, UInt32 gidx as in CUDA; no PASS/FAIL: printed SSIM equals CUDA's (0.921831); CRand input; timing sums elapsed_ns per batch (launch + reduce) after one JIT warm-up batch; other backends untested; CUDA's kernel 1.63 vs port 1.03 ms per batch (nsys)"
 ssm,D,no,hw lib shared,cuda,no,todo,,
 ssm2,C,no,hw shared,cuda,no,todo,,
 sss,C,no,hw shared,cuda,no,todo,,
