@@ -494,7 +494,7 @@ sph,B,no,shared,omp,no,todo,,
 split,B,no,shared,omp,no,todo,,
 spm,A,yes,,omp,no,verified,0.40,"no verdict; Device count = Host count = 9932334 and max difference 4, as CUDA; grid-stride loop (256x128 threads) as one item per point; reference shares interp, spm_point with the kernel"
 spmm,D,no,lib,cuda,no,todo,,
-spmv,D,no,lib,cuda,no,todo,,
+spmv,D,yes,lib,cuda,no,verified,0.86,"CSR: cusparseSpMV -> mul!(y, transpose(dS), x) with dS = adapt(array type, SparseMatrixCSC of A^T) (CSR arrays = CSC of A^T): cusparse::csrmv_v3_kernel (nsys); Int32 indices instead of 64-bit (cuSPARSE.jl CSC); COO has no generic call -> JACC kernel, groups of 32 items take lane-strided tiles of 32*16 nonzeros (coalesced) and add row runs with :monotonic atomics (~1.0 vs cuSPARSE 1.02 ms; per-lane contiguous chunks were 3.8-8 ms), so COO measures this kernel; dense reference mv_dense a JACC kernel run repeat times as the original; inputs (CRand + libc drand48) checked against utils.cpp; no verdict (error-rate lines ~0); other backends untested"
 spnnz,D,no,lib,cuda,no,todo,,
 sps2d,D,no,lib,cuda,no,todo,,
 spsm,D,no,lib,cuda,no,todo,,
