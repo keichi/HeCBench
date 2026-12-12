@@ -518,7 +518,7 @@ streamOrderedAllocation,C,no,hw,cuda,no,todo,,
 streamPriority,C,no,hw,cuda,no,todo,,
 streamUM,D,no,hw lib,cuda,no,todo,,
 streamcluster,B,no,shared,omp,no,todo,,
-stsg,A,no,,cuda,no,todo,,
+stsg,A,yes,,cuda,no,verified,0.54,"from -cuda; CMake skips it (GDAL 3.4.1 has no GDALConfig.cmake): CUDA binary built by hand with CMake's flags and -lgdal; data (1.7 GB TestData from github.com/HPSCIL/cuSTSG) and a config with relative paths under build/stsg-data/; minimal uncompressed little-endian strip TIFF reader (anything else errors); memory cap 4 GB (STSG_MEM), STSG_DUMP writes the output array; no verdict: output bit-identical to a patched CUDA dump build on a 200x200 crop (1 and 4 chunks); full data 1,438,474 of 1,440,000 pixels identical — Generate_NDVI_reference overruns its per-pixel scratch into the neighbour's (race in CUDA: its own runs differ, checksum 0.469766/0.469768, port 0.46975); Generate split into two launches to reproduce the in-warp ordering (zero padding differed on 3.5%); differing pixels cluster at 16x16 block edges; Compute_d_res mirror writes for sj==0 are an identical-value race, skipped; CUDA time varies 370-700 s"
 su3,A,yes,lib,omp,yes,verified,0.73,"was D; follows -cuda: single precision with MILC_COMPLEX (no thrust); no verdict like -cuda, the assert becomes exit(1); CUDA launches 128 threads per site but 36 work"
 sundials,D,no,atomic hw lib shared,omp,no,todo,,
 surfel,B,no,shared,omp,no,todo,,
