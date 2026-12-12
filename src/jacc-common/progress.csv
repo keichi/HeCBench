@@ -483,7 +483,7 @@ softmax,C,yes,hw,omp,yes,verified,0.97,impl 1 (warp) as 3 launches: 1.44x of CUD
 softmax-fused,C,no,hw,cuda,no,todo,,
 softmax-online,D,no,hw lib shared,omp,no,todo,,
 sort,D,no,lib shared,omp,no,todo,,
-sortKV,D,no,lib,cuda,no,todo,,
+sortKV,D,yes,lib,cuda,no,verified,1.86,"thrust::sort_by_key -> sortperm + two gathers: AcceleratedKernels stable merge sort (gpu_merge_pass/tile), not CUB radix, so the port measures the generic sort; host thrust::shuffle(default_random_engine(123)) -> shuffle!(Xoshiro(123)): a different permutation, the check (keys[i]==i, vals[i]==i%256) passes for any; the original's warm-up-and-verify pass is the JIT warm-up"
 sosfil,B,no,shared,omp,no,todo,,
 sparkler,D,no,hw lib,cuda,no,todo,,
 spaxpby,D,no,lib,cuda,no,todo,,
