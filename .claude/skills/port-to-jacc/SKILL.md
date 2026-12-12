@@ -306,7 +306,10 @@ If you were given a batch and told other agents work at the same time:
   count). For undefined behaviour (e.g. reading past a buffer, or nqueen's
   host search reading `vertice[-1]` on its last iteration), pick a
   defined equivalent (zero padding), keep the check self-consistent, and say
-  so in the note.
+  so in the note. Exception: an overrun into another thread's live data
+  (stsg's per-pixel scratch) is a race, not padding: follow the races rule
+  (reproduce the ordering CUDA gives inside a warp, here two launches),
+  which stayed much closer to CUDA (0.1% vs 3.5% of pixels differing).
 - **Tier from keywords is often wrong**: read the CMake build too (ising's
   `#ifdef CURAND` and su3's `-DMILC_COMPLEX` turn the library off).
 - **Whole applications with one GPU stage** (diamond: the DIAMOND aligner
