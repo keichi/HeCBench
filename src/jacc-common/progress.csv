@@ -409,7 +409,7 @@ qtclustering,B,no,shared,omp,no,todo,,
 quant3MatMul,B,no,atomic shared,cuda,no,todo,,
 quantAQLM,C,no,hw shared,cuda,no,todo,,
 quantBnB,B,no,shared,omp,no,todo,,
-quantVLLM,D,no,lib shared,cuda,no,todo,,
+quantVLLM,B,yes,lib shared,cuda,no,verified,1.13,"was D (only cub::BlockReduce): each per-token block reduction (absmax, or max and min for azp) becomes 3 launches: 128 lanes per token write strided partials, one item per token folds them and computes scale/azp, one item per element quantizes; max/min exact in any order so int8 output exact; BF16 as UInt16 with RNE; reference shares float_to_int8_rn, float_to_int32_rn, int32_to_int8, tofloat with the kernels; also passes at 7x100 and 5x1500; regex sums 12 lines"
 quicksort,B,no,atomic shared,omp,no,todo,,
 radixsort,B,no,shared,omp,no,todo,,
 radixsort2,D,no,lib,cuda,no,todo,,
