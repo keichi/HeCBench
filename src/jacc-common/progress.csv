@@ -119,7 +119,7 @@ convolution3D,A,yes,lib,omp,yes,verified,1.28,"was D; kernels s1-s3 ported, cuDN
 convolutionDeformable,C,no,atomic hw,cuda,no,todo,,
 convolutionSeparable,B,yes,shared,omp,yes,verified,2.72,"tiling not expressible portably; JACC.shared is not inlined (local memory, ~7x slower). A CUDA-only tiling workaround reached 1.61x"
 cooling,A,yes,,omp,yes,verified,1.03,C sqrt/pow/log NaN semantics via local helpers (Julia throws DomainError); threads=256
-coordinates,D,no,lib,cuda,no,todo,,
+coordinates,A,yes,lib,cuda,no,verified,1.04,was D: thrust::transform becomes a plain JACC kernel; float version computes in double like C and rounds to T; reference shares to_cartesian/lon_to_x/lat_to_y/midpoint with the kernel; 1e-3 check unchanged; regex sums FP64 and FP32 lines
 crc64,A,yes,,omp,no,verified,0.95,"throughput regex (higher is better; 1.06x CUDA's MB/s); CRC, interleaved and x^2^n tables generated from the polynomial and checked equal to CRC64.cu's, plus a byte-wise CRC check value; kernel and host check share one crc64 routine; all lengths and pass/fail lines equal CUDA (lowercase, so the checker shows -); wall clock instead of CLOCK_THREAD_CPUTIME_ID; all nthreads chunks launched (CUDA's nthreads/64 blocks skip a tail under 24 MiB); drand48 via libc"
 cross,A,yes,,omp,yes,verified,1.00,"local uniform_real<double> clone (two minstd draws); CUDA times its cold first launch, the port warms up"
 crossEntropy,A,yes,,cuda,yes,verified,1.00,was B; FP16/FP32/FP64; hexp as Float16(@fastmath exp(Float32)); error count carried across types as in the original
