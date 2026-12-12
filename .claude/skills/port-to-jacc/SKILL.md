@@ -29,7 +29,8 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    using .HeCBenchJACC
    ```
    One file unless the original is large. Only `JACC`, `Printf`, other
-   stdlibs, `AbstractFFTs` and `Adapt` (see Vendor libraries); do not add
+   stdlibs, `AbstractFFTs`, `Adapt` and `AcceleratedKernels` (see Vendor
+   libraries); do not add
    packages to `src/jacc-common/Project.toml` without asking. Never
    `using CUDA` in `main.jl`.
    `ccall` into a system library the original links (`libz.so.1` for gzip
@@ -741,7 +742,17 @@ call maps to which Julia call, and that other backends are untested.
   `accumulate!` (scan), `findall`, `count`, `unique`, `findmin`/`findmax`
   (ties to the lowest index, like thrust/std; thrust::minmax_element
   returns the last maximum). If the benchmark measures thrust/cub itself,
-  say the port measures the generic kernel.
+  say the port measures the generic kernel. CUB/thrust are header-only
+  templates with no library to call; GPUArrays' sort/scan/findall run
+  AcceleratedKernels, which `import AcceleratedKernels as AK` also
+  exposes directly (portable across JACC's GPU backends): `AK.select!(dst,
+  src, [k]; dims, rev)` (RadixSelect, 8-bit MSD passes with candidate
+  compaction) finds per-slice k-th values far faster than hand-written
+  4-bit passes (topk: select! 0.4 ms vs 5.3 ms whole call at 3072x3072),
+  and `alg = AK.RadixSort(...)` etc. tune `sort!`. Writing a dense
+  selection (k >= len/8) through a coalesced Bool mask + `findall` beat
+  lane-strided scattered writes 2-3x; for sparse selections the direct
+  writes won (topk).
 - **`mapreduce`** (`gpu_mapreduce_1d_kernel`) matched cub::DeviceReduce's
   error rate in f16sp. Only ops GPUArrays knows to commute (`+ * min max
   & | xor`, extrema/findmin internals) take this fast path; a custom op
