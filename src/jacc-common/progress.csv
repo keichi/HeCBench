@@ -481,7 +481,7 @@ sobel,A,yes,,omp,no,verified,1.26,"ported from -cuda; SDKBitMap loader rewritten
 sobol,B,no,shared,omp,no,todo,,
 softmax,C,yes,hw,omp,yes,verified,0.97,impl 1 (warp) as 3 launches: 1.44x of CUDA impl 1
 softmax-fused,C,no,hw,cuda,no,todo,,
-softmax-online,D,no,hw lib shared,omp,no,todo,,
+softmax-online,C,yes,hw lib shared,omp,no,verified,1.10,"was D (cub::WarpReduce, cg::reduce, shfl, smem tree); from -cuda (all 4 kernels, block sizes 32..1024; -omp is a different design): reductions become 3 launches (5 for baseline): L lanes per row write strided partials, one item per row folds them in tree order, L lanes write outputs; the 1e-4 absolute check is weak against probabilities ~2e-5, so a scratch run measured max relative error 3.9e-5 for every kernel and block size; verdict 'All results match' (checker -); assert as @assert; Makefile runs 2-4 checked too"
 sort,D,no,lib shared,omp,no,todo,,
 sortKV,D,yes,lib,cuda,no,verified,1.86,"thrust::sort_by_key -> sortperm + two gathers: AcceleratedKernels stable merge sort (gpu_merge_pass/tile), not CUB radix, so the port measures the generic sort; host thrust::shuffle(default_random_engine(123)) -> shuffle!(Xoshiro(123)): a different permutation, the check (keys[i]==i, vals[i]==i%256) passes for any; the original's warm-up-and-verify pass is the JIT warm-up"
 sosfil,B,no,shared,omp,no,todo,,
