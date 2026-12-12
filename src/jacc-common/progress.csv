@@ -63,7 +63,7 @@ blas-gemm,D,yes,lib,omp,no,verified,1.38,"follows -cuda (-omp has no check); cub
 blas-gemmBatched,D,yes,lib,cuda,no,verified,1.01,"cublasXgemmBatched (n = 1: matrix times vector per batch) -> one JACC kernel, one item per (batch, row), pointer lists as per-batch Int32 offsets: the port measures this kernel, not cuBLAS; half accumulates in Float16 like Hgemm's FP16 compute; the original's FP64 Mismatch printout (1e-6) kept, no PASS/FAIL (checker -); a deliberately wrong kernel printed one Mismatch per batch as the original; reference independent, threaded over batches; regex sums 297 lines"
 blas-gemmEx,D,no,lib,cuda,no,todo,,
 blas-gemmEx2,D,no,lib,cuda,no,todo,,
-blas-gemmStridedBatched,D,no,lib,cuda,no,todo,,
+blas-gemmStridedBatched,D,yes,lib,cuda,no,verified,1.01,"same kernel as blas-gemmBatched with strides instead of offset arrays; measures the JACC kernel, not cuBLAS; same Mismatch check, none printed"
 blas-groupgemm,D,no,lib,cuda,no,todo,,
 blas-mxfp6gemm,D,yes,hw lib,cuda,no,not-expressible,-,"measures cuBLASLt MX FP6 GEMM with VEC32_UE8M0 block scales: no MX formats in JACC/LinearAlgebra; needs sm_100, not built here; not ported"
 blas-mxfp8gemm,D,yes,hw lib,cuda,no,not-expressible,-,measures cuBLASLt MX FP8 block-scaled GEMM: no MX formats in JACC/LinearAlgebra; needs sm_100; not ported
