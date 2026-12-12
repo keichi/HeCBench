@@ -260,7 +260,7 @@ kiss,A,yes,,cuda,no,verified,1.00,"from -cuda; no verdict; the 10 printed number
 kmc,D,no,lib,cuda,no,todo,,
 kmeans,A,yes,,omp,no,verified,1.08,"no check; output identical to CUDA for -n 5 -m 5 -l 2 -o, -n 3 -m 6 -l 3 and -n 4 -m 4 -l 1 -o; input parsed with libc atof (a line holds 'tcp http SF'); int rmse truncation kept; small untimed cluster() warm-up; data from dvc pull src/data/kmeans/kdd_cup.tar.bz"
 knn,B,yes,shared,omp,yes,verified,0.53,distance tile from global memory; timed region includes alloc/copies; regex fixed in overrides.json (subset says by iteration)
-kurtosis,D,no,lib,cuda,no,todo,,
+kurtosis,D,yes,lib,cuda,no,verified,1.02,"thrust::transform_reduce -> JACC kernel (700x256 items as cub's grid, each folding a strided chunk with the original combine op) + mapreduce over the partials (generic kernel); plain mapreduce was 2.6x slower and less accurate; op gets an identity guard for count 0 (mapreduce combines init with init: 0/0); C int count products kept as wrapping Int32; no verdict: moments differ from CUDA's in the last digits (reduction tree), vs a Float64 reference the port is as close as CUDA or closer (M3 79.1052 vs exact 79.1054, CUDA 79.1066); CUDA times its cold first thrust call, the port warms up untimed"
 laghos-force,B,no,shared,cuda,no,todo,,
 lanczos,B,no,shared,omp,no,todo,,
 langevin,A,yes,,omp,no,verified,1.01,ported from -cuda; no verdict (error statistics only); @fastmath on k0/k1 (-use_fast_math); k1 statistic 10.964654 vs CUDA 10.953762 since nvcc's fast tanhf uses the approximate tanh instruction; k0/k2 match exactly; outputs zeroed (original leaves an n%256 tail unwritten)
