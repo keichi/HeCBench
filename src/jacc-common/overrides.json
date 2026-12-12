@@ -1543,5 +1543,98 @@
       "0"
     ],
     "regex": "Average step execution time ([0-9.]+) \\(ms\\)"
+  },
+  "mlaDecode": {
+    "args": [
+      "100"
+    ],
+    "regex": "\\] Average kernel time ([0-9.]+) ms"
+  },
+  "slit": {
+    "args": [
+      "1024",
+      "1000"
+    ],
+    "regex": "Average execution time of FFT: ([0-9.]+) ms"
+  },
+  "tsne": {
+    "args": [],
+    "regex": "tsne - total time for whole calculation: ([0-9.e+-]+) s"
+  },
+  "tgvnn": {
+    "args": [
+      "../tgvnn-cuda/data/pincat.ra",
+      "../tgvnn-cuda/data/pincat_mask.ra"
+    ],
+    "regex": "Total execution time of tgv: ([0-9.]+) \\(s\\)"
+  },
+  "bicgstab": {
+    "args": [
+      "../../build/data/bicgstab/TEM27623/TEM27623_M.mtx",
+      "100",
+      "0"
+    ],
+    "regex": "Total execution time of BiCGStab: ([0-9.]+) \\(s\\)"
+  },
+  "spmm": {
+    "args": [
+      "1024",
+      "1024",
+      "1024",
+      "1024",
+      "1024",
+      "1000",
+      "1"
+    ],
+    "regex": "Average execution time of SPMM compute: ([0-9.]+) \\(us\\)"
+  },
+  "spsm": {
+    "args": [
+      "20082",
+      "128",
+      "150616",
+      "100",
+      "1"
+    ],
+    "regex": "Average execution time of SpSM solve: ([0-9.]+) \\(us\\)"
+  },
+  "streamUM": {
+    "args": [
+      "4",
+      "1000",
+      "1"
+    ],
+    "regex": "Task execution time : ([0-9.]+) \\(s\\)"
+  },
+  "gibbs": {
+    "args": [
+      "../gibbs-cuda/data.csv",
+      "5000"
+    ],
+    "regex": "Average execution time of kernels: ([0-9.]+)"
+  },
+  "gsplat3d": {
+    "args": [
+      "4096",
+      "128",
+      "128",
+      "100"
+    ],
+    "regex": "Average execution time of the \\w+ kernel: ([0-9.]+)"
+  },
+  "si": {
+    "args": [
+      "--input",
+      "../../build/data/si/out_asc_uniform_1000_1000_100.bin"
+    ],
+    "regex": "Device offload\\s*\\|\\s*([0-9.]+)"
+  },
+  "kmc": {
+    "args": [
+      "-v",
+      "10",
+      "../gd-cuda/gisette_scale"
+    ],
+    "regex": "Average kernel matrix offload time: ([0-9.]+)"
   }
 }
