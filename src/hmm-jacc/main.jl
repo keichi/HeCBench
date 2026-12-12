@@ -42,17 +42,31 @@ function initHMM(g, initProb, mtState, mtObs, nState, nEmit)
     return 1
 end
 
-# find the most probable previous state leading to iState (0-based); shared by GPU and CPU
+# find the most probable previous state leading to iState (0-based); shared by GPU and CPU.
+# Unrolled 16x with the loads first (as nvcc does): the kernel is load-latency bound (8 warps per
+# SM), and LLVM's own 2x unroll left it 1.5x slower. Comparisons stay in sequential order, so the
+# result is the same.
 @inline function best_prev(maxProbOld, mtState, iState::Int32, nState::Int32)
     maxProb = 0.0f0
     maxState = Int32(-1)
     row = iState * nState
-    for preState in Int32(0):(nState - Int32(1))
+    preState = Int32(0)
+    while preState + Int32(16) <= nState
+        Base.Cartesian.@nexprs 16 k -> @inbounds p_k = maxProbOld[preState + Int32(k)] + mtState[row + preState + Int32(k)]
+        Base.Cartesian.@nexprs 16 k -> begin
+            better = p_k > maxProb
+            maxProb = ifelse(better, p_k, maxProb)
+            maxState = ifelse(better, preState + Int32(k - 1), maxState)
+        end
+        preState += Int32(16)
+    end
+    while preState < nState
         @inbounds p = maxProbOld[preState + Int32(1)] + mtState[row + preState + Int32(1)]
         if p > maxProb
             maxProb = p
             maxState = preState
         end
+        preState += Int32(1)
     end
     return maxProb, maxState
 end

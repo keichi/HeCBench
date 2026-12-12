@@ -227,7 +227,7 @@ heun,D,no,lib,cuda,no,todo,,
 hexciton,B,no,shared,omp,no,todo,,
 hisparse,C,no,atomic hw shared,omp,no,todo,,
 histogram,B,yes,atomic shared,omp,yes,verified,1.61,shared-atomics variant runs the global-atomics kernel (CUDA smem kernels 3-8x faster; not expressible portably). Reference shares decode with the kernel
-hmm,A,yes,,omp,yes,verified,1.63,"no args (Makefile run has none); prints Success/Fail like the original; uncoalesced row scans over 16 blocks, not tuned"
+hmm,A,yes,,omp,yes,verified,1.08,"no args (Makefile run has none); prints Success/Fail like the original; best_prev row scan unrolled 16x with @nexprs, loads first, compared in order with strict > (first maximum kept), scalar tail; nvcc unrolls this run-time-length loop 16x, LLVM's 2x was 1.5x slower (latency-bound, 8 warps/SM, ncu at boost clock); .nc loads worth ~8% are not expressible; reference shares best_prev with the kernel"
 hogbom,B,no,shared,omp,no,todo,,
 hotspot,B,no,shared,cuda,no,todo,,
 hotspot3D,A,yes,,omp,yes,verified,1.03,no verdict (RMS line); output buffer chosen by iteration parity as in the original; 64x4 tiles; muladd
