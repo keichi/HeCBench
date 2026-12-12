@@ -45,7 +45,7 @@ backprop,B,yes,shared,omp,yes,verified,-,"CUDA time includes context creation, s
 base64e,C,no,hw,cuda,no,todo,,
 bezier-surface,A,yes,,omp,yes,verified,0.88,getopt ported; reads ../bezier-surface-cuda/input/control.txt; time in whole ms
 bfs,A,yes,,omp,no,verified,1.28,Node struct array; JIT warm-up with an all-zero update mask (no change); exact cost check and check_graph kept; data from dvc pull src/data/bfs/graph1MW_6.txt.tar.bz.dvc. Not profiled
-bgmv,D,no,hw lib shared,omp,no,todo,,
+bgmv,B,yes,hw lib shared,omp,no,verified,1.73,"was D (only cub::BlockReduce): adaptive lanes per output (8..64, ~32K items) fold strided parts of the hidden dimension (4x loads-first; --vectorize via NTuple{4,VecElement{UInt32}} views) and add with a :monotonic atomic into the output (the original accumulates too); block-size template argument cannot be honoured (all 6 lines run the same launch); tokens=1 is launch-bound (Makefile run 2 --vectorize 2.06x, --tokens 512 0.59x, expand op 0.02x: one item per output vs CUDA's mostly idle blocks); half as Float16"
 bh,B,yes,atomic shared,cuda,yes,verified,2.00,"no verdict; block cooperation restructured: bounding box via Int32 atomic min/max on order-preserving keys, tree build with the CAS lock protocol, summarization/sort with ticket-ordered spin-waits, warp vote evaluated per item over its warp; DEBUG=yes output identical to a CUDA -DDEBUG build. Force kernel 210 vs 93 us"
 bicgstab,D,no,lib,cuda,no,todo,,
 bilateral,A,yes,,omp,yes,verified,1.04,radius as a compile-time Val (3/6/9); timing regex sums the three times
