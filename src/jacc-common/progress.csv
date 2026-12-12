@@ -64,7 +64,7 @@ blas-gemmBatched,D,yes,lib,cuda,no,verified,1.01,"cublasXgemmBatched (n = 1: mat
 blas-gemmEx,D,no,lib,cuda,no,todo,,
 blas-gemmEx2,D,no,lib,cuda,no,todo,,
 blas-gemmStridedBatched,D,yes,lib,cuda,no,verified,1.01,"same kernel as blas-gemmBatched with strides instead of offset arrays; measures the JACC kernel, not cuBLAS; same Mismatch check, none printed"
-blas-groupgemm,D,no,lib,cuda,no,todo,,
+blas-groupgemm,D,yes,lib,cuda,no,verified,1.04,"cublasGemmGroupedBatchedEx (half in/out, FP32 compute) -> 64 mul! calls Float16 x Float16 into a Float32 buffer (cuBLAS gemmEx with FP32 compute) + one JACC rounding launch to Float16: same single rounding (plain Float16 mul! would use FP16 compute); cuBLAS's grouped call itself launches 64 kernels, both sides run the same tensor-op kernels with equal median times (nsys); rounding launch ~42 us of 2.9 ms; tolerance 1.0 kept: max error 0.272 vs CUDA 0.276; default args pass too; other backends untested"
 blas-mxfp6gemm,D,yes,hw lib,cuda,no,not-expressible,-,"measures cuBLASLt MX FP6 GEMM with VEC32_UE8M0 block scales: no MX formats in JACC/LinearAlgebra; needs sm_100, not built here; not ported"
 blas-mxfp8gemm,D,yes,hw lib,cuda,no,not-expressible,-,measures cuBLASLt MX FP8 block-scaled GEMM: no MX formats in JACC/LinearAlgebra; needs sm_100; not ported
 blockAccess,B,no,shared,cuda,no,todo,,
