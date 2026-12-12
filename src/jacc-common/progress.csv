@@ -454,7 +454,7 @@ scan3,D,no,lib,cuda,no,todo,,
 scatter,B,no,atomic,cuda,no,todo,,
 scatterAdd,B,no,atomic shared,omp,no,todo,,
 scatterThrust,A,yes,lib,cuda,no,verified,0.99,was D: thrust::scatter becomes a JACC kernel out[idx[i]+1] = src[i]; int8/int16 wrap like C's implicit conversion; exact check unchanged; timed closure warmed up through elapsed_ns (otherwise 3 ms of compilation in the first timed call)
-scel,D,no,lib shared,omp,no,todo,,
+scel,B,yes,lib shared,omp,no,verified,1.05,"was D (only cub::BlockReduce<256>): two launches, one item per (row, thread) with a coalesced strided partial (threads=256), then one item per row summing its 256 partials; -use_fast_math: exp_fast/log_fast passed into helpers shared with the CPU reference (sigmoid_xent helpers shared); MinStdRand0(123) + NormalFloat inputs; from -cuda (-omp same kernel)"
 schur-complement,A,yes,,omp,no,verified,1.00,"256 items map to one 32x8 block, j fastest; muladd as nvcc; 1e-10 relative tolerance kept; reference a separate port of reference.h, threaded over rows; untimed correctness launch is the warm-up, as in the original"
 score,C,no,atomic hw shared,cuda,no,todo,,
 sddmm-batch,D,no,lib,cuda,no,todo,,
