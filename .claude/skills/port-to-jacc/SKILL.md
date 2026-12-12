@@ -56,8 +56,10 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    with the Makefile's flags into `build/cuda-sm80/bin/cuda/<name>` and
    report it; nvc++ OpenMP-offload "-cuda" codes (saxpy-ompt) build with
    `/opt/nvidia/hpc_sdk/Linux_x86_64/24.7` and `-mp=gpu -gpu=cc86`; if the
-   original crashes on this toolchain, build a scratch copy with the
-   smallest fix and say so in the note. If only `-sycl` exists and no SYCL
+   original crashes or fails on this toolchain (topk: an unchecked launch
+   out of resources prints FAIL), build a copy with the smallest fix and
+   CMake's flags, install it as `build/cuda-sm80/bin/cuda/<name>` (keep
+   the original as `<name>.orig-cmake`), and say so in the note. If only `-sycl` exists and no SYCL
    compiler is installed (dwt2d), verify against a serial simulation of
    the work-group (phase by phase between barriers). If CMake skips the
    benchmark for a missing system library, or it exists only as a
@@ -136,7 +138,9 @@ If you were given a batch and told other agents work at the same time:
   running. Never leave a `tail -f` running, and never wait with
   `pgrep -f '<pattern>'`: it matches its own command line and loops forever.
   Take the PID from the backgrounded command itself (`$!`), not from
-  `pgrep` (`tail --pid=$(pgrep -f ...)` matches its own shell too).
+  `pgrep` (`tail --pid=$(pgrep -f ...)` matches its own shell too). Never
+  `pkill -f` a pattern that could match another porter's process. Julia
+  may ignore SIGTERM inside threaded loops: kill your own PID with `-9`.
   Wait on the PID (`timeout N tail --pid=PID -f /dev/null`) or on a line
   in the log instead.
 - The GPU is shared, so your timings are noisy: use them only to spot gross
@@ -406,7 +410,9 @@ If you were given a batch and told other agents work at the same time:
     dynamically (~100 us, laplace3d): swap locals declared inside the
     closure. A result assigned inside `elapsed_ns() do` is boxed too and
     slows host code after it (nonzero's check loop ran >10 min): store it
-    in a `Ref`.
+    in a `Ref`. Threaded host loops (`Threads.@threads`) that capture
+    reassigned offsets box them too (megablocks' reference: 13 min, then
+    a GC segfault): move the body into a function taking the offsets.
   - A helper closure defined inside a kernel body may not be inlined
     (tonemapping: a real call, 2.3x): make it a top-level `@inline`
     function.
@@ -451,7 +457,8 @@ If you were given a batch and told other agents work at the same time:
     If CUDA's first timed region also includes context creation (md5hash:
     ~250 ms; any timed region with the first `cudaMalloc`, easyWave
     ~90 ms; cuBLAS lazy loading in the first timed GEMM, pcc), the ratio
-    favours the port; say so.
+    favours the port; say so. If the first Makefile arguments are so
+    small that lazy loading dominates (shampoo 0.17x), record a larger run.
 
 ## Performance notes (RTX 3060, JACC 1.5.1)
 
@@ -653,7 +660,12 @@ call maps to which Julia call, and that other backends are untested.
   4, else a slow fallback), `dot` (Float16 uses cublasDotEx with FP32
   compute; Float16 x Float16 into Float16 uses FP16 compute, so for FP32
   compute with half output `mul!` into Float32 and convert), `axpy!`,
-  `axpby!`, `rmul!`, `transpose!` (geam). Map a
+  `axpby!`, `rmul!`, `transpose!` (geam). `mul!(C, transpose(X), X)` with
+  the same object twice takes the XᵀX path plus a copytri kernel: pass
+  two distinct reshape wrappers of the memory. CUDA.jl's handle sets
+  DISALLOW_REDUCED_PRECISION_REDUCTION, which disables split-K for
+  fp16/bf16 output on small-output, large-k GEMMs (muon ~1.3x on that
+  GEMM; cannot be changed without `using CUDA`). Map a
   column-major cublas call literally:
   `reshape(view(buf, 1:r*c), r, c)` per operand (a contiguous view stays a
   device array), `transpose(...)` for op T, `mul!(C, A, B, α, β)`.
@@ -665,12 +677,20 @@ call maps to which Julia call, and that other backends are untested.
   `transpose!(C, A)` needs two non-aliasing matrices of one element type.
 - **cuSOLVER**: `lu!` (getrf), `qr!` (geqrf), `cholesky!(Hermitian(A))`
   (potrf; `check=false` for an unchecked potrf without a devInfo sync;
-  small n shows as `getrf_wo_pivot` in nsys), `eigen(Symmetric(A))`/
+  small n shows as `getrf_wo_pivot` in nsys; CUDA.jl throws only on
+  info < 0, so a positive info, no convergence or not positive definite,
+  is silent and an original's `info != 0` check cannot be ported: say
+  so), `eigen(Symmetric(A))`/
   `LAPACK.syevd!`, `svd!`. No batched forms: per-matrix calls on tiny
   matrices are ~8x slower (launches, host syncs); one JACC item per matrix
   matched cuBLAS (gels: Householder QR in a kernel) for tiny matrices; at
   48x48 x 10000 (ludb) it needed an interleaved layout (vectorized 32-byte
-  transposes) and multi-column Crout, and stayed 2x.
+  transposes) and multi-column Crout, and stayed 2x; at 707 x 128x128
+  (vdi, 0.9x) panel Cholesky in separate diagonal/panel/trailing launches,
+  a column-per-item triangular inverse with row tiles, and register-tiled
+  GEMMs (a per-matrix vendor loop was 24x slower).
+- **cuDNN convolution**: im2col JACC kernel + `mul!` costs ~2x against
+  cuDNN's Winograd for 3x3 FP32 (heun); NNlib is not available.
 - **No vendor equivalent** (generic portable kernels, AcceleratedKernels):
   `sort!` (AcceleratedKernels picks radix sort for long bit-type arrays
   with the default order, bitonic for short ones: 4-5x CUB, radixsort2),
@@ -720,6 +740,12 @@ call maps to which Julia call, and that other backends are untested.
   library linked) become plain JACC kernels: tier A, no nsys vendor check.
   An in-place cub block primitive (load tile, then store) races as
   independent items: use a scratch output (adjacent).
+- cub block scan/load/store/reduce/histogram users are B or C, not D.
+  BlockScan over a linear recurrence (ssm): segment aggregates, a serial
+  scan of the aggregates, then recompute from each segment's incoming
+  state. A block histogram with many items per bin and few rows (topk):
+  per-lane register counters and one atomic per nonzero bin beat
+  partials + fold 3x.
 - `cub::BlockReduce`/ArgMax: tier B, lanes write strided partials, then a
   fold launch (softmax-jacc impl 1 pattern; scel, quantVLLM, moe). Each item
   re-folding its row's partials only works for ~32 lanes; with block-size
@@ -768,8 +794,13 @@ call maps to which Julia call, and that other backends are untested.
   kernel per group too. Many tiny ones need a JACC kernel
   (blas-gemmBatched: one item per batch and row).
 - **BF16**: `UInt16` storage with own rounding helpers (see the bf16 rule).
+  For GEMMs reinterpret the arrays as `Core.BFloat16`: `mul!` reaches
+  cublasGemmEx with COMPUTE_32F (gemmEx, megablocks, muon). Its arithmetic
+  comes from BFloat16s, which only CUDA.jl loads: CUDA-only, say so.
   FP8/FP4/MX formats, TF32 math modes, tensor cores (WMMA, wgmma), NCCL:
-  `not-expressible`.
+  `not-expressible`. Check that the CUDA code really selects the mode:
+  blas-gemmEx's compute-type switch has no `break`, so every FP32 row runs
+  COMPUTE_32F.
 - **cuRAND streams**: reproduce the generator in Julia (Philox4x32-10,
   XORWOW with its skip-ahead) when results must match; otherwise a
   self-contained check with Julia RNG and say so. `Random.rand!` on a
@@ -839,7 +870,9 @@ call maps to which Julia call, and that other backends are untested.
   them in wrapping `Int32` like the device counter.
 - Stream compaction (count, reserve, write): give each item a 32-element
   tile bit mask and place it with `count_ones` of the earlier bits; per-item
-  chunks with scattered writes were 7x slower (filter).
+  chunks with scattered writes were 7x slower (filter). Plain streaming
+  reads with 64 contiguous elements per item thrash L1 (17 GB/s, sort):
+  read a tile with uniform loads shared by the tile's items.
 - A serial replay of a block's min/argmin tree (strict `<`, pairs
   (i, i+d), d halving) breaks ties by bit-reversed index, not lowest index;
   visit items in bit-reversed order to match (dxtc2).
