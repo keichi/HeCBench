@@ -1333,5 +1333,109 @@
       "1000"
     ],
     "regex": "Average execution time of SPAXPBY : ([0-9.]+)"
+  },
+  "spgemm": {
+    "args": [
+      "1024",
+      "1024",
+      "1024",
+      "1024",
+      "1000",
+      "1"
+    ],
+    "regex": "Average execution time of SPGEMM \\((?:COO|CSR)\\) compute: (\\d+\\.\\d+)"
+  },
+  "spd2s": {
+    "args": [
+      "20082",
+      "20082",
+      "150616",
+      "1000"
+    ],
+    "regex": "Average execution time of DenseToSparse_convert : (\\d+\\.\\d+)"
+  },
+  "spgeam": {
+    "args": [
+      "20082",
+      "20082",
+      "150616",
+      "1000",
+      "1"
+    ],
+    "regex": "Average execution time of cuSparse csr2cscEx2 : (\\d+\\.\\d+)"
+  },
+  "sddmm-batch": {
+    "args": [
+      "32",
+      "1024",
+      "1024",
+      "1024",
+      "1024",
+      "1000",
+      "1"
+    ],
+    "regex": "Average execution time of SDDMM: (\\d+\\.\\d+)"
+  },
+  "sa": {
+    "args": [
+      "../sa-cuda/genome.txt",
+      "1000000",
+      "100"
+    ],
+    "regex": "(?:construct time \\(input size = \\d+\\): )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "lzss": {
+    "args": [
+      "-i",
+      "../../build/data/lzss/QCLOUDf48.bin.f32.errctrl.1e-3",
+      "-n",
+      "100"
+    ],
+    "regex": "(?<!de)(?:compression e2e throughput: )([0-9.+-e]+)(?: GB/s)",
+    "higher_is_better": true
+  },
+  "lut-gemm": {
+    "args": [
+      "1",
+      "100"
+    ],
+    "regex": "(?:avg:)([0-9.+-e]+)"
+  },
+  "oziMMU": {
+    "args": [
+      "1024",
+      "8",
+      "100"
+    ],
+    "regex": "(?:Average execution time of emulated DGEMM: )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "rle": {
+    "args": [
+      "--i=1000"
+    ],
+    "regex": ", (\\d+\\.\\d+) avg ms"
+  },
+  "moe-align": {
+    "args": [
+      "100000"
+    ],
+    "regex": "\\): (\\d+\\.\\d+) \\(us\\)"
+  },
+  "ludb": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Average kernel execution time : (\\d+\\.\\d+)"
+  },
+  "rowwiseMoments": {
+    "args": [
+      "128",
+      "128",
+      "128",
+      "128",
+      "4",
+      "100"
+    ],
+    "regex": "RowwiseMoments kernel: (\\d+\\.\\d+)"
   }
 }
