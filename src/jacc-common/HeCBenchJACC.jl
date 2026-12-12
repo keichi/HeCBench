@@ -66,10 +66,21 @@ end
 function (g::MT19937)()
     mt = g.mt
     if g.idx > 624
-        for i in 1:624
-            y = (mt[i] & 0x80000000) | (mt[mod1(i + 1, 624)] & 0x7fffffff)
-            v = mt[mod1(i + 397, 624)] ⊻ (y >> 1)
+        # same recurrence as mod1 indexing, split so indices need no wraparound
+        @inbounds for i in 1:227
+            y = (mt[i] & 0x80000000) | (mt[i+1] & 0x7fffffff)
+            v = mt[i+397] ⊻ (y >> 1)
             mt[i] = isodd(y) ? v ⊻ 0x9908b0df : v
+        end
+        @inbounds for i in 228:623
+            y = (mt[i] & 0x80000000) | (mt[i+1] & 0x7fffffff)
+            v = mt[i-227] ⊻ (y >> 1)
+            mt[i] = isodd(y) ? v ⊻ 0x9908b0df : v
+        end
+        @inbounds begin
+            y = (mt[624] & 0x80000000) | (mt[1] & 0x7fffffff)
+            v = mt[397] ⊻ (y >> 1)
+            mt[624] = isodd(y) ? v ⊻ 0x9908b0df : v
         end
         g.idx = 1
     end
@@ -156,7 +167,7 @@ function (d::NormalFloat)(g, mean::Float32 = 0.0f0, stddev::Float32 = 1.0f0)
             r2 = x * x + y * y
             (r2 > 1.0f0 || r2 == 0.0f0) || break
         end
-        mult = sqrt(-2.0f0 * ccall(:logf, Float32, (Float32,), r2) / r2)
+        mult = sqrt(-2.0f0 * ccall((:logf, "libm.so.6"), Float32, (Float32,), r2) / r2)
         d.saved = x * mult
         d.available = true
         ret = y * mult
