@@ -508,7 +508,7 @@ ssm2,C,no,hw shared,cuda,no,todo,,
 sss,C,no,hw shared,cuda,no,todo,,
 sssp,B,no,atomic shared,cuda,no,todo,,
 stddev,B,yes,atomic shared,omp,yes,verified,1.00,shared-memory stage replaced by 16 row groups + JACC.@atomic
-stencil-tc,D,no,hw lib shared,cuda,no,todo,,
+stencil-tc,D,yes,hw lib shared,cuda,no,not-expressible,1.17,"tensor cores (WMMA fp16 16x16x16) are what the benchmark measures and are not expressible: the 'tensor-core' line runs the same banded-matrix decomposition (same bmat/active operands) with scalar FP32 FMAs; the 'baseline' line is a JACC stencil (32x32 tile, 4 rows per item as CUDA, nonzero-tap list compacted on the host in the same dz,dy,dx order); cuDNN (cross-correlation N=C=K=1 over the dense weight cube, fp16 in/out, fp32 compute, cudnnFind: Winograd 2D, implicit GEMM 3D) -> a direct dense-tap JACC conv kernel with fp16 output, so that line no longer measures cuDNN (im2col + mul! would only feed a GEMV through a 1.4 GB buffer); all three exact checks pass on all four Makefile runs; stderr says what the TC and cuDNN lines measure; regex on the baseline line only; the build/cuda-sm80 binary was stale (built without cuDNN although build.ninja has -DUSE_CUDNN=1) and was rebuilt"
 stencil1d,B,no,shared,omp,no,todo,,
 stencil3d,B,no,shared,omp,no,todo,,
 stiff-ode,C,no,atomic hw shared,omp,no,todo,,
