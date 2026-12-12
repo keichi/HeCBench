@@ -419,7 +419,7 @@ rayleighBenardConvection,D,no,lib,cuda,no,todo,,
 reaction,B,no,shared,omp,no,todo,,
 recursiveGaussian,B,no,shared,omp,no,todo,,
 relu,A,yes,,omp,no,verified,1.01,"ported from -cuda; 4 kernels; __vmaxs4 has no JACC equivalent, impl2 uses per-byte code; uniform_int_distribution<unsigned char> via uniform_int; impl2/Relu_impl2 checks run on buffers already filled by impl1: a scratch run clearing them passed at counts 1000003, 1000005, 17"
-remap,D,no,lib,cuda,no,todo,,
+remap,D,yes,lib,cuda,no,verified,2.19,"no verdict; checksum 7250533 528441 equals CUDA's (also at 100k and 500k); thrust::sequence -> JACC kernel, sort_by_key -> sortperm + gathers, unique_by_key -> run-head flags + findall (compacted keys unused, not written), remap_kernel as is (256 threads); output independent of equal-key order; the gap is the sort: generic merge sort 26.5 ms vs thrust radix 2.4 ms per repeat; unique and remap on par"
 reshapeKVCache,C,no,hw,cuda,no,todo,,
 resize,A,yes,,omp,no,verified,0.98,"no check in the original; grid-stride loops as one item per iteration; swapped (fy, fx) arguments kept; C integer promotion in bilinear; checked bit-identical against an independent CPU reference in a scratch script"
 resnet-kernels,B,no,shared,cuda,no,todo,,
