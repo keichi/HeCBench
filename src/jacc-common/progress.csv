@@ -363,7 +363,7 @@ ne,A,yes,,omp,no,verified,0.98,"no verdict; checksum line identical to CUDA; flo
 nlll,B,yes,shared,omp,yes,verified,1.69,"block reduction as one launch: atomic partial sums, last item (atomic counter) finalizes; summation order differs (tolerance check); FP16 partials accumulated in Float32 (half atomics serialize); launch-bound"
 nms,B,no,shared,omp,no,todo,,
 nn,A,yes,,omp,no,verified,2.13,"launch-bound: 10000 launches of a ~5 us kernel, JACC per-launch overhead (2.1-3.3x across runs); no verdict, the 5 nearest records equal CUDA's (incl. a 0.608275/0.608276 near-tie), top 200 at -lat 10 -lng 60 too; muladd as nvcc; findLowest's broken record swap replicated; untimed one-record warm-up; data from dvc pull src/data/nn/nn.tar.bz.dvc"
-nonzero,D,no,lib,cuda,no,todo,,
+nonzero,D,yes,lib,cuda,no,verified,1.62,"cub DeviceReduce::Sum over a NonZero iterator -> count(!iszero) (generic mapreduce, on par); DeviceSelect::Flagged -> findall(!iszero) (AcceleratedKernels compaction, 550 vs 350 us: the gap); write_indices as a JACC kernel into a separate output, dims loop with constant tuple indices (run-time index spilled the launch args, 5x); MT19937 + uniform_int(-1,1) inputs; I8/I16/I32/F32/F64; untimed JIT warm-up per type"
 norm2,D,no,lib,omp,no,todo,,
 nosync,D,no,hw lib,cuda,no,todo,,
 nqueen,A,yes,,omp,no,verified,1.42,"per-thread char vertice[20] as a global scratch array of Int32 (Int8 2x slower, UInt128 packing 5.6x); 128 threads as original; host prefix search reads vertice[-1] (UB) on its last iteration, port leaves the loop first. CUDA time varies 214-464 ms run to run"
