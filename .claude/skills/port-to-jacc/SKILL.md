@@ -59,7 +59,15 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    original crashes or fails on this toolchain (topk: an unchecked launch
    out of resources prints FAIL), build a copy with the smallest fix and
    CMake's flags, install it as `build/cuda-sm80/bin/cuda/<name>` (keep
-   the original as `<name>.orig-cmake`), and say so in the note. If only `-sycl` exists and no SYCL
+   the original as `<name>.orig-cmake`), and say so in the note. The
+   installed binary can be stale against `build.ninja`'s defines
+   (stencil-tc was built without `-DUSE_CUDNN=1`): check its output lines
+   or `ldd`, and rebuild the target. A benchmark with no CMake target (hpl,
+   gerbil) gets a scratch build (shims for a missing dev package whose
+   runtime `.so` exists, e.g. bzlib.h, boost::filesystem as
+   std::filesystem, are fine): report the recipe; the lead times both by
+   hand. If the reference's GPU path hangs (gerbil's spin lock), verify
+   against its CPU mode's output, record ratio `-`, and say so. If only `-sycl` exists and no SYCL
    compiler is installed (dwt2d), verify against a serial simulation of
    the work-group (phase by phase between barriers). If CMake skips the
    benchmark for a missing system library, or it exists only as a
@@ -79,7 +87,8 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    outputs, and report it. If the `run` arguments take far too long
    (maxFlops 5000: ~45 min per binary), verify and time with smaller ones
    and report those. A binary that crashes loses its buffered
-   stdout: run it under `stdbuf -o0` to see how far it got. A kernel
+   stdout: run it under `stdbuf -o0` to see how far it got (also for any
+   long run piped to `tail`, which shows nothing until it ends). A kernel
    exception's message can scroll out of `| tail`: grep the output for
    `ERROR`/`Error` rather than reading the last lines. `julia -g2` gives
    kernel exception locations but rebuilds every package's precompile cache
@@ -99,7 +108,10 @@ Plan and rationale: `JACC_PORTING_PLAN.md`. Worked examples to copy from:
    arrays or checksums, and say so in the note (`verified`, ratio `-` if
    nothing can be timed). Correctness-only scratch runs on the shared GPU
    should use small sizes. Between sub-runs that
-   allocate large arrays, `GC.gc()` returns the memory to the pool.
+   allocate large arrays, `GC.gc()` returns the memory to the pool (the pool
+   keeps freed memory until exit: a per-call offload port held 11 GB, hpl).
+   Original pinned host buffers (`cudaMallocHost`) for timed copies cannot
+   be expressed without `using CUDA`: say so.
    Free a device array with `finalize(a)`; `JACC.CUDA` is not defined, so
    catch allocation failures generically (`try ... catch`), not by the
    CUDA.jl error type. The checker runs the port with `julia -t auto`, so
@@ -678,7 +690,12 @@ call maps to which Julia call, and that other backends are untested.
   4, else a slow fallback), `dot` (Float16 uses cublasDotEx with FP32
   compute; Float16 x Float16 into Float16 uses FP16 compute, so for FP32
   compute with half output `mul!` into Float32 and convert), `axpy!`,
-  `axpby!`, `rmul!`, `transpose!` (geam). `mul!(C, transpose(X), X)` with
+  `axpby!`, `rmul!` (also on strided views: cuBLAS `*_ref` kernels, ~5.6 us
+  a call, about a JACC launch), `transpose!` (geam); `I?amax` as
+  `findmax(abs, x)` (GPUArrays, not cuBLAS); Scopy as `copyto!` (a D2D
+  memcpy, or a GPUArrays kernel for strided views); trsm as
+  `ldiv!(UnitLowerTriangular(view(dA, ...)), view(dB, ...))`, and `mul!`
+  on padded-ld views reaches gemm directly (hpl). `mul!(C, transpose(X), X)` with
   the same object twice takes the XᵀX path plus a copytri kernel: pass
   two distinct reshape wrappers of the memory. CUDA.jl's handle sets
   DISALLOW_REDUCED_PRECISION_REDUCTION, which disables split-K for
@@ -709,7 +726,9 @@ call maps to which Julia call, and that other backends are untested.
   a column-per-item triangular inverse with row tiles, and register-tiled
   GEMMs (a per-matrix vendor loop was 24x slower).
 - **cuDNN convolution**: im2col JACC kernel + `mul!` costs ~2x against
-  cuDNN's Winograd for 3x3 FP32 (heun); NNlib is not available.
+  cuDNN's Winograd for 3x3 FP32 (heun); NNlib is not available. A
+  single-channel conv (N=C=K=1, stencil-tc) is a plain stencil: a direct
+  JACC kernel (cudnnFind picks Winograd, FFT, implicit GEMM or GEMV).
 - **No vendor equivalent** (generic portable kernels, AcceleratedKernels):
   `sort!` (AcceleratedKernels picks radix sort for long bit-type arrays
   with the default order, bitonic for short ones: 4-5x CUB, radixsort2),
@@ -823,14 +842,18 @@ call maps to which Julia call, and that other backends are untested.
 - **Batched or grouped GEMM**: a loop of `mul!` over views only when the
   matrices are large (launch count); grouped GEMM with small m but large
   k, n (MoE, blas-groupgemm) qualifies: cuBLAS's grouped call launches one
-  kernel per group too. Many tiny ones need a JACC kernel
-  (blas-gemmBatched: one item per batch and row).
+  kernel per group too. Count the calls: each `mul!` costs ~17 us of host
+  time (BF16 ~27 us), so 128 x 256x256 per step was host-bound (3.4 vs
+  0.23 ms) and a register-tiled JACC kernel won (trimul). Many tiny ones
+  need a JACC kernel (blas-gemmBatched: one item per batch and row).
 - **BF16**: `UInt16` storage with own rounding helpers (see the bf16 rule).
   For GEMMs reinterpret the arrays as `Core.BFloat16`: `mul!` reaches
   cublasGemmEx with COMPUTE_32F (gemmEx, megablocks, muon). Its arithmetic
   comes from BFloat16s, which only CUDA.jl loads: CUDA-only, say so.
   FP8/FP4/MX formats, TF32 math modes, tensor cores (WMMA, wgmma), NCCL:
-  `not-expressible`. Check that the CUDA code really selects the mode:
+  `not-expressible`; such a port's line times an emulation of the same
+  decomposition (scalar FMAs), and the regex takes the comparable plain
+  line (stencil-tc's baseline). Check that the CUDA code really selects the mode:
   blas-gemmEx's compute-type switch has no `break`, so every FP32 row runs
   COMPUTE_32F.
 - **cuRAND streams**: reproduce the generator in Julia (Philox4x32-10,
