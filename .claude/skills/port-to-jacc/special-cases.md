@@ -40,6 +40,8 @@ Make them deterministic and say so in the note.
   tarball it fetched (`tar xf`) in the same directory; data may sit in a
   sibling model's directory (e.g. `-sycl`). A tarball tracked in git
   (`sptrsv-sycl/lp1.mtx.tgz`): extract it in place; never commit the result.
+  Extracted data that git does not ignore (lanczos-cuda/data) stays
+  untracked.
 - A Makefile `run` argument that is a bare filename in `-cuda` (henry,
   log2) or a subdirectory path (`data/x.raw`, affine) becomes
   `../<name>-cuda/<path>`, which resolves from both directories; report
@@ -130,6 +132,10 @@ ratio of per-block counters).
   `JACC.array(view(...))` is slow (1.48x).
 
 ## Multiple GPUs
+
+An MPI benchmark (moe-combine) is ported as the single-rank run the CUDA
+binary does without `mpirun`; drop the peer rendezvous, say so, and
+re-tier if its atomics were only in the multi-rank path.
 
 `JACC.Async`/`JACC.Multi` give the device count (`JACC.Async.ndev()`) and
 per-device arrays and launches, but no peer access or kernels reading

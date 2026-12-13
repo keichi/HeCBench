@@ -31,10 +31,14 @@ RTX 3060.
   without), tsp 1.35x (1.8x without), shmembench and sosfil at CUDA speed,
   bincount's shared histogram with shared atomics. `JACC.shared(a)` copies
   a template array into each block: for a buffer written before it is
-  read, or only zeroed, pass an isbits `AbstractVector` whose `getindex`
-  returns 0 (`ZeroTemplate` in `src/nw-jacc`; a `JACC.zeros` template made
+  read, or only zeroed, pass `SharedZeros{T,N}()` from `HeCBenchJACC`
+  (an isbits vector of zeros that reads no memory; older ports define a
+  local `ZeroTemplate`; a `JACC.zeros` template made
   bincount 2-7x slower); a per-block buffer CUDA fills with other values
-  needs a device template. Every `JACC.shared` call returns memory at
+  needs a device template. `JACC.shared` contains a workgroup barrier
+  (copy, then sync): every work item of the group must call it before any
+  early return. `reinterpret(T, sh)` gives typed views of one shared
+  buffer (float4 next to Int32 scratch, match). Every `JACC.shared` call returns memory at
   offset 0, so several arrays alias: pack them into one array and set
   `shmem_size` to its bytes. The call is not inlined in JACC 1.5.1 (the
   shared pointer is reloaded from local memory); early ports measured up
@@ -68,6 +72,9 @@ RTX 3060.
   value. The 3-argument form `JACC.@atomic a[i] f x` accepts any op and
   returns `old => new`: use it for fetch-old and for compare-and-swap (a
   callable struct op that returns `new` when `old == cmp`, else `old`).
+  That op always stores, even on a failed compare: where the value never
+  returns to `cmp` (a distance leaving INT_MAX, hbc; linearprobing, bh),
+  load first and skip the CAS when it differs.
   `@atomicreplace`/`@atomicswap` are not reachable through JACC. Atomic
   loads and stores: `JACC.@atomic :acquire a[i]` (load) and
   `JACC.@atomic :release a[i] = v` (store). Other orderings are spelled

@@ -23,7 +23,12 @@ three experiments, then record the ratio and the suspected cause.
   `nsys profile --trace=cuda --force-overwrite=true -o <scratch>/x <cmd>`
   then `nsys stats -r cuda_gpu_kern_sum --force-export=true
   <scratch>/x.nsys-rep` for both binaries (`--force-export` belongs to
-  `nsys stats`, `--force-overwrite` to `nsys profile`).
+  `nsys stats`, `--force-overwrite` to `nsys profile`). Kernel-name
+  filters (`--kernel-name`) must match JACC's wrapper
+  (`regex:_parallel_for_cuda`), not the port's function: a filter on
+  the port's name silently profiles nothing. Benchmarks that synchronise
+  often swing most under contention (hungarian's CUDA 0.16 -> 5.6 s;
+  match 1.60 shared vs 1.00 idle).
 - **ncu** works here, but its default `--clock-control base` locks the SM
   clock (~1.33 GHz) with memory at full speed, which hides latency-bound
   gaps (hmm 1.02x there, 1.5x at boost): use `--clock-control none
@@ -73,7 +78,17 @@ three experiments, then record the ratio and the suspected cause.
 
 - Use a 1D `range` and compute indices with `Int32`
   (`divrem((i - 1) % Int32, W)`). `Int` (64-bit) division and JACC's N-D
-  ranges (`range = (W, H)`) cost ~1.4-2x on index-heavy kernels.
+  ranges (`range = (W, H)`) cost ~1.4-2x on index-heavy kernels. An
+  `Int32` step range in a kernel (`for c in id:STRIDE:n`) computes its
+  length with a division at each loop entry (word2vec: 196M vs 124M
+  instructions): use a `while` loop.
+- A run-time index into an `NTuple` (`t[k]`) puts the whole tuple in local
+  memory (check the PTX for `.local`): select with an `ifelse` loop
+  (deredundancy).
+- Large per-thread arrays (deredundancy's 2x `short[3000]`) when only a
+  sparse subset of work items is active: compact the active ones first
+  (atomic counter list, launch over the list, scratch indexed by list
+  slot): 4x -> 1.5x.
 - Int32 `÷`, `%`, `divrem` check for zero and overflow; in a hot kernel that
   cost 1.35x (mask). Where the divisor is known nonzero, use
   `Core.Intrinsics.sdiv_int`/`srem_int` (`udiv_int`/`urem_int` unsigned),

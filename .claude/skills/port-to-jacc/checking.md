@@ -101,6 +101,12 @@ for `overrides.json` (the lead adds it).
   what follows the GPU line (mdh: `...\s+GPU Time`). A CUDA binary whose
   serial CPU reference takes minutes (mdh, no `-fopenmp` in CMake) makes
   every checker run slow; plan for it.
+- The checker appends stderr after stdout, and the port's stderr has
+  `[ Info: CUDA backend loaded`: a last-match regex needs a negative
+  lookahead (`(?s)X: ([0-9.]+)(?!.*X:)`), not `\Z`. A throughput regex
+  needs `higher_is_better` in `overrides.json` (no CLI flag): report it.
+- A benchmark whose only result is an output file shows `jacc=-` and
+  `cuda=-`: compare the files (srad, sph, deredundancy).
 - The checker sums all matches of the regex on each side, so a regex that
   matches several lines (block sizes, FP32 + FP64) compares totals; when
   the port prints fewer such lines than CUDA (a skipped section), narrow

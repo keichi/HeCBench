@@ -269,6 +269,10 @@ If you were given a batch and told other agents work at the same time:
   instead (JACC exposes no device name); say so in the note. Dates: C
   without `setlocale` prints in the C locale, `Libc.strftime` uses the
   user's (Japanese month names): format by hand (lebesgue).
+- `__managed__` scalars the host reads between kernels: a small device
+  array and `copyto!`; CUDA then pays page migration, which favours the
+  port (hungarian): say so. getopt leaves stray non-option arguments in
+  place (lanczos's `-d float`): ignore them, do not reject.
 - **Asserts.** The CMake Release build defines `NDEBUG`, so `assert()` is
   compiled out of the CUDA binary; the Makefile build keeps it. Port the
   asserts (`@assert`) as in the Makefile build and note any behaviour
