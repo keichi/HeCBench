@@ -162,6 +162,12 @@ ratio of per-block counters).
 
 ## Multiple GPUs
 
+**MPI and multi-GPU benchmarks are deferred**: do not port them in a
+batch; leave them `todo` with the note "MPI benchmark" or "multi-GPU
+benchmark: left todo by decision". MPI that is only behind an `#ifdef`
+the default build leaves off (mcmd, miniFE, xsbench) does not count. The
+rest of this section describes the earlier single-process ports.
+
 `JACC.Async` (per-device `zeros`, `parallel_for`, `synchronize`) runs
 per-GPU slices; its `parallel_for` takes no `threads`/`shmem_size`. H2D
 copies are pageable only, about 2x a pinned timed copy (simpleMultiDevice:
