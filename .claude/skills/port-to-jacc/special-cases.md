@@ -32,6 +32,11 @@ Make them deterministic and say so in the note.
 
 ## Data files
 
+- A C library shipped with the benchmark and used only outside the timed
+  region (slu's NICSLU, seam-carving's stb_image) may be built with `cc`
+  into `build/data/<name>/lib*.so` and called by `ccall`; say so.
+- An output file that is the only result may stay even when huge (frna:
+  6 GB); write it with a fast writer, delete it after checking.
 - Arguments with relative paths (`../data/...`, `../<name>-cuda/...`)
   resolve the same from `src/<name>-jacc/`. Files the program opens by a
   fixed name live in `src/<name>-omp/` or `-cuda/`: open them with
@@ -81,7 +86,9 @@ run under the checker: report it; the lead times both by hand.
 
 ## Generated code
 
-A large set of kernels may be generated from the C sources by a script;
+Long literal-heavy device functions (xlqc's Rys root tables, zmddft's
+Spiral kernels) are generated too: keep typed locals and C's float/double
+literals. A large set of kernels may be generated from the C sources by a script;
 commit the script in `src/<name>-jacc/` next to the generated file. Julia
 rejects `f (x)`, strip the space. Convert C float literals (`-2.f`) before
 stripping struct fields like `.f`, or they turn into integers. Mixed

@@ -181,7 +181,12 @@ three experiments, then record the ratio and the suspected cause.
 
 - nvcc keeps values read through `__restrict__` pointers in registers across
   loop iterations; Julia cannot rule out aliasing. Load into locals once and
-  store at the end (adam: 1.61x -> 1.02x).
+  store at the end (adam: 1.61x -> 1.02x; hexciton's in-place
+  `out[i] += ...` in loops 7x until accumulated in locals).
+- float4 loads without a second array:
+  `reinterpret(NTuple{4,VecElement{Float32}}, a)` on the same buffer.
+- Per-thread arrays (`G[7][7]`): an `NTuple` rebuilt with `ntuple`;
+  `Base.setindex` on a large tuple fails to compile on the GPU (xlqc).
 - nvcc's read-only cache loads (`ld.global.nc`) for `const __restrict__`
   inputs cannot be expressed; expect up to ~1.2x on uncoalesced loops.
 - CUDA vector loads (`float4`, `int4`):

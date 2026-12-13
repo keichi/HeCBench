@@ -60,6 +60,8 @@ end ([Reference files](#reference-files)).
    pass `shmem_size = 0` (JACC 1.5.1's default launches with 48 KB of
    dynamic shared memory per block, capping blocks per SM) and, for few or
    long-running work items, `threads = N` with the original's block size.
+   A kernel using `JACC.shared` needs `shmem_size` = its bytes (it is
+   dynamic shared memory; 0 throws a KernelException with no message).
    Use a 1D `range` and `Int32` index math. Measured effects of all three:
    [performance.md](performance.md). `JACC.array(T, n)` is an uninitialised
    device array (`cudaMalloc`); `JACC.zeros` adds a memset (see Timing).
@@ -129,7 +131,9 @@ If you were given a batch and told other agents work at the same time:
   `<name> | status | tier (corrected) | ratio | note | args | regex`
   (args and regex when they differ from `subset.json`, and always for a
   benchmark missing from it: args from the -cuda Makefile `run` target, a
-  regex you wrote against both outputs; mark a throughput regex), then a list of anything in this skill that was wrong, missing or
+  regex you wrote against both outputs; mark a throughput regex; the checker sums every line the regex
+  matches; installing a fixed CUDA binary under `build/` as checking.md
+  describes is allowed), then a list of anything in this skill that was wrong, missing or
   unclear.
 
 ## Core rules
@@ -157,7 +161,9 @@ If you were given a batch and told other agents work at the same time:
   is short; otherwise use Julia's RNG when the port's own check is
   self-contained (CPU reference in the port), and say so in the note. Keep
   the original's generation order (e.g. row-major loops). Use `zeros` where
-  the original reads uninitialized memory. Where a data file holds less
+  the original reads uninitialized memory, unless another value is
+  plainly meant (frna's wca: INF on the host, never copied): choose by the
+  effect on the result and confirm against CUDA's output. Where a data file holds less
   than the program reads, copy what the original's read loop does: `fread`
   leaves the rest unset (zero-fill, mriQ; then also test with a synthetic
   full input), a failing `fscanf` leaves the variable at its last value
@@ -191,6 +197,9 @@ If you were given a batch and told other agents work at the same time:
   - Int literals promote: `2 * x` with `x::UInt32` is Int64 in Julia
     (C keeps unsigned); `0x0` is UInt8. Write `UInt32(2)`, `0x00000000`.
     C's `time * 1e-3f` with an integer `time` is float, not double.
+  - `sqrtf(double_expr)` converts the argument to float, and
+    `sqrtf(...) / 3.0f` is a float division inside a double expression
+    (eikonal).
   - C's `float < int` is a float compare; Julia's `Float32 < Int32`
     promotes to Float64: convert the int to Float32 once
     (attentionMultiHead 2.4x).
@@ -244,7 +253,8 @@ If you were given a batch and told other agents work at the same time:
     device contracts: write `fma(a, b, c)` explicitly on both sides at the
     points nvcc contracts, or block fusion on the device. To match nvcc's
     contraction bit for bit, read the order from `cuobjdump -sass` (it does
-    not always contract left to right; `a * b * 2` became
+    not always contract left to right, and one `__device__` helper can be
+    contracted differently in each kernel that inlines it, eikonal; `a * b * 2` became
     `fma(a, b, a * b)` in cm's index). The reverse also happens: after
     full unrolling (`@nexprs`) LLVM fused a loop-carried product into later
     subtractions where nvcc's rolled loop did not (loopback, ~1 in 2000
@@ -410,6 +420,8 @@ If you were given a batch and told other agents work at the same time:
     differently named local or a helper function;
   - `ntuple(t -> a[j + t], Val(4))` inside a loop that reassigns `j`
     fails the same way (ccs): pass `j` through a helper function;
+  - a `::Type{T}` value captured by a timed closure also dispatches
+    every launch dynamically (xlqc ~30%): make T a type parameter;
   - in a timed closure (`a, b = b, a` inside `elapsed_ns() do`) every
     launch dispatches dynamically (~100 us, laplace3d): swap locals
     declared inside the closure;

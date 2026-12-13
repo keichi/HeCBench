@@ -46,7 +46,9 @@ values from the port (loopback: pinned to one expression in minutes).
   bzlib.h, boost::filesystem as std::filesystem, are fine): report the
   recipe; the lead times both by hand.
 - **Broken reference:** if the original crashes or fails on this toolchain
-  (topk: an unchecked launch out of resources prints FAIL; bicgstab, see
+  (b+tree: `__restrict__` on per-block state one thread writes and others
+  read after `__syncthreads` lets nvcc reuse stale loads, no results and
+  no sanitizer error; topk: an unchecked launch out of resources prints FAIL; bicgstab, see
   Asserts in SKILL.md), build a copy with the smallest fix and CMake's flags, install
   it as `build/cuda-sm80/bin/cuda/<name>` (keep the original as
   `<name>.orig-cmake`), and say so in the note. If left unfixed (blockScan:
@@ -96,7 +98,12 @@ for `overrides.json` (the lead adds it).
   long (maxFlops 5000: ~45 min per binary), verify and time with smaller
   ones, or fewer repeats (convolution1D: 10 instead of 1000), and report
   the args. A `run` target that is a test script (grep's `runtests.sh`):
-  time one case, compare all the script's cases by hand. Large downloaded inputs go under `build/data/<name>/` even if
+  time one case, compare all the script's cases by hand. A program that
+  needs an environment variable (frna/prna `DATAPATH`): overrides.json has
+  no env field, export it before running the checker and say so in the
+  note. A program that appends to output files in the current directory
+  (lsqt): delete them before each run. Where CUDA's timed region includes
+  context creation, record the nsys kernel-total ratio too (mmcsf). Large downloaded inputs go under `build/data/<name>/` even if
   the Makefile path differs (ge-spmm). Where the original prints timed lines of different scope
   (kernel only, and with allocation and copies: lud), match the kernel-only
   line. If the CPU reference prints the same text, anchor the regex on

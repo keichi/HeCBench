@@ -5,7 +5,8 @@ atomics, block reductions, cub block primitives, warp shuffles or votes, or
 spin-waits between work items. Numbers measured with JACC 1.5.1 on an
 RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
 `__shared__` used only as a cache needs no block cooperation at all (3 of
-4 in some batches).
+4 in some batches). `__syncthreads` ordering phases through global memory
+(heartwall) is still B.
 
 - [Shared memory](#shared-memory)
 - [Transposes](#transposes)
