@@ -99,6 +99,11 @@ for `overrides.json` (the lead adds it).
   ones, or fewer repeats (convolution1D: 10 instead of 1000), and report
   the args. A `run` target that is a test script (grep's `runtests.sh`):
   time one case, compare all the script's cases by hand. A program that
+  prints no timing line at all (prna): record the nsys kernel-total
+  ratio (no regex) and say so; do not patch the CUDA source. A program
+  that prints per-kernel times plus a total: match only the total. A check that
+  only prints a deviation (testSNAP): compare it with CUDA's at the same
+  arguments and with CUDA's own run-to-run spread. A program that
   needs an environment variable (frna/prna `DATAPATH`): overrides.json has
   no env field, export it before running the checker and say so in the
   note. A program that appends to output files in the current directory

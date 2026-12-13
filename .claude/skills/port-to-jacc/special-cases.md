@@ -22,7 +22,11 @@ Make them deterministic and say so in the note.
 
 - Races between blocks that decide the result (myocyte: two kernels write
   the same slots): try each ordering against CUDA's output and keep the
-  matching one.
+  matching one. The order CUDA shows can depend on idle warps (leukocyte:
+  warps with no element in a partial virtual block write back early);
+  when no simple ordering matches, dump each launch's output from a
+  patched CUDA build and compare per element, so race and arithmetic
+  differences show separately.
 - Lockstep warp code without `__syncthreads` (ddbp's racy in-warp scan):
   reproduce the lockstep result in the same addition order.
 - CUDA threads that all do identical work and race on identical writes
@@ -72,6 +76,8 @@ Make them deterministic and say so in the note.
 
 ## Whole applications with one GPU stage
 
+Several GPU stages linked by host code with no check (leukocyte): the
+evidence is a `-DOUTPUT` scratch CUDA build plus a per-launch output dump.
 diamond (the DIAMOND aligner with one masking kernel): port the input path
 that feeds the kernel, the kernel and its check; say on stderr and in the
 note what is not ported. That is `verified` when the check passes and the

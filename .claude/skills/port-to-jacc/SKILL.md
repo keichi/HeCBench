@@ -118,7 +118,9 @@ If you were given a batch and told other agents work at the same time:
   backgrounded command with output redirected and wait for its
   notification, rather than piling up `tail --pid` waits. A command the
   harness moved to the background has no `$!`: wait with an until-loop on
-  a sentinel line in its log.
+  a sentinel line in its log. For runs over ~20 min, start one
+  backgrounded command that does the whole run and ends with a sentinel
+  line, rather than re-arming waits.
 - Scratch checks: `include_string(Main, src, "/abs/path/main.jl")` (the
   path keeps `@__DIR__` right) on main.jl without its `main(ARGS)` call,
   then call its functions; put loops in functions (a global-scope loop
@@ -252,7 +254,7 @@ If you were given a batch and told other agents work at the same time:
     and reference, sharing the arithmetic is not enough, since only the
     device contracts: write `fma(a, b, c)` explicitly on both sides at the
     points nvcc contracts, or block fusion on the device. To match nvcc's
-    contraction bit for bit, read the order from `cuobjdump -sass` (it does
+    contraction bit for bit, read the order from `nvcc -ptx` (easier) or `cuobjdump -sass` (it does
     not always contract left to right, and one `__device__` helper can be
     contracted differently in each kernel that inlines it, eikonal; `a * b * 2` became
     `fma(a, b, a * b)` in cm's index). The reverse also happens: after
@@ -265,7 +267,9 @@ If you were given a batch and told other agents work at the same time:
   - **`@fastmath` pitfalls.** It rewrites local variables named like Base
     functions (`inv`, `angle`) into `*_fast` calls ("unsupported call"):
     rename them. Inside it, `isnan` becomes `isnan_fast` and is always false:
-    NaN-handling helpers (`fmaxf` clones) change silently. It is lexical: it
+    NaN-handling helpers (`fmaxf` clones) change silently; it also
+    assumes no Inf/NaN, so code comparing with INF table entries (prna)
+    calls `Base.FastMath.exp_fast`/`log_fast` explicitly instead. It is lexical: it
     does not reach into a helper shared with the reference. Pass the fast
     function (`Base.FastMath.exp_fast`) as an argument to the shared helper
     instead, or, when a whole function is fast-math (`-use_fast_math`), keep
