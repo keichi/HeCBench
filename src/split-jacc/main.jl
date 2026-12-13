@@ -6,79 +6,91 @@ using Printf
 include(joinpath(@__DIR__, "..", "jacc-common", "HeCBenchJACC.jl"))
 using .HeCBenchJACC
 
-# The CUDA kernel sorts each block of 4*threads keys by bits
-# [startbit, startbit+nbits) with nbits stable 1-bit splits (shared-memory warp
-# scans). The result is a stable sort of the block by that bit field (a
-# counting sort by digit). Without block cooperation this takes two launches
-# over segments of SEG consecutive keys (one work item each):
-#  1. count_kernel: the segment's digit histogram, 16 8-bit counters packed in
-#     a UInt128 (a segment holds at most 16 keys of one digit);
-#  2. scatter_kernel: from all histograms of its block, the digit totals and
-#     the counts in earlier segments; then each key goes to
-#     (keys of smaller digits) + (same digit in earlier segments) + (same
-#     digit earlier in this segment): the stable position.
-# A warp's 32 segments are one 512-key block, so the histogram loads of
-# step 2 are uniform across the warp.
-const SEG = Int32(16)
-const EVEN = UInt128(0x00ff00ff00ff00ff00ff00ff00ff00ff)
+# Same structure as CUDA: one THREADS-work-item group per block of
+# 4*THREADS keys, nbits stable 1-bit splits in JACC.shared memory with
+# JACC.sync_workgroup. Each split ranks the keys by an exclusive block scan of
+# the per-item count of zero bits. CUDA's warp-synchronous warp scan
+# (volatile shared memory, no __syncwarp) becomes a two-level scan with two
+# barriers: each item sums its group of GRP totals, the last item of a group
+# stores the group total, each item adds the totals of earlier groups.
+# Shared layout (UInt32): [keys: 4*THREADS | item totals: THREADS | group totals].
+const THREADS = Int32(128)
+const GRP = Int32(8)
+const NGRP = THREADS ÷ GRP
+const TOT = Int32(4) * THREADS      # offsets (0-based) into the shared array
+const GTOT = TOT + THREADS
+const SHLEN = Int(GTOT + NGRP)
 
-@inline digit(key, nbits, startbit) =
-    (key >> (startbit & 0x1f)) & ((UInt32(1) << (nbits & 0x1f)) - UInt32(1))
+# Stands in for the template JACC.shared copies into shared memory: every
+# entry is written before it is read, so a constant zero needs no global load.
+struct ZeroTemplate <: AbstractVector{UInt32} end
+Base.size(::ZeroTemplate) = (SHLEN,)
+Base.@propagate_inbounds Base.getindex(::ZeroTemplate, i::Int) = UInt32(0)
 
-@inline function count_kernel(i, keysIn, hist, nbits::UInt32, startbit::UInt32)
-    base = (i - 1) % Int32 * SEG
-    c = UInt128(0)
-    for k in Int32(1):SEG
-        @inbounds d = digit(keysIn[base + k], nbits, startbit)
-        c += UInt128(1) << ((d * 0x8) & 0x7f)
-    end
-    @inbounds hist[i] = c
-    return nothing
-end
-
-# 16-bit field of digit d from the even/odd digit halves.
-@inline field16(e, o, d) =
-    (ifelse(iseven(d), e, o) >> (((d >> 0x1) * 0x10) & 0x7f)) % UInt32 & 0xffff
-
-@inline function scatter_kernel(i, keysIn, keysOut, hist, nbits::UInt32,
-                                startbit::UInt32, segs::Int32)
-    s = (i - 1) % Int32
-    blk, myseg = divrem(s, segs)
-    totE = totO = preE = preO = UInt128(0)
-    for j in Int32(0):(segs - Int32(1))
-        @inbounds h = hist[blk * segs + j + Int32(1)]
-        e = h & EVEN
-        o = (h >> 8) & EVEN
-        totE += e
-        totO += o
-        if j < myseg
-            preE += e
-            preO += o
+@inline function sort_kernel(i, keysIn, keysOut, tmpl, nbits::UInt32, startbit::UInt32)
+    sh = JACC.shared(tmpl)
+    T = THREADS
+    g = (i - 1) % Int32
+    l = g % T                           # threadIdx.x
+    base = (g - l) * Int32(4)           # first key of the block
+    grp, lane = divrem(l, GRP)
+    @inbounds begin
+        k1 = keysIn[base + Int32(4) * l + Int32(1)]
+        k2 = keysIn[base + Int32(4) * l + Int32(2)]
+        k3 = keysIn[base + Int32(4) * l + Int32(3)]
+        k4 = keysIn[base + Int32(4) * l + Int32(4)]
+        for b in Int32(0):(nbits % Int32 - Int32(1))
+            sft = (startbit + b % UInt32) & 0x1f
+            p1 = ((k1 >> sft) & 0x1) ⊻ 0x1
+            p2 = ((k2 >> sft) & 0x1) ⊻ 0x1
+            p3 = ((k3 >> sft) & 0x1) ⊻ 0x1
+            p4 = ((k4 >> sft) & 0x1) ⊻ 0x1
+            s1 = p1 + p2
+            s2 = s1 + p3
+            tot = s2 + p4
+            # exclusive block scan of tot
+            sh[TOT + l + Int32(1)] = tot
+            JACC.sync_workgroup()
+            a1 = UInt32(0)
+            for j in Int32(0):(GRP - Int32(2))
+                v = sh[TOT + grp * GRP + j + Int32(1)]
+                a1 += ifelse(j < lane, v, UInt32(0))
+            end
+            if lane == GRP - Int32(1)
+                sh[GTOT + grp + Int32(1)] = a1 + tot
+            end
+            JACC.sync_workgroup()
+            numtrue = UInt32(0)
+            for j in Int32(0):(NGRP - Int32(1))
+                v = sh[GTOT + j + Int32(1)]
+                a1 += ifelse(j < grp, v, UInt32(0))
+                numtrue += v
+            end
+            a2 = a1 + p1
+            a3 = a1 + s1
+            a4 = a1 + s2
+            idx = UInt32(4) * (l % UInt32)
+            r1 = p1 != 0 ? a1 : numtrue + idx - a1
+            r2 = p2 != 0 ? a2 : numtrue + idx + UInt32(1) - a2
+            r3 = p3 != 0 ? a3 : numtrue + idx + UInt32(2) - a3
+            r4 = p4 != 0 ? a4 : numtrue + idx + UInt32(3) - a4
+            # strided across 4 T-regions as in CUDA: rank r at (r & 3)*T + (r >> 2)
+            sh[(r1 & 0x3) % Int32 * T + (r1 >> 2) % Int32 + Int32(1)] = k1
+            sh[(r2 & 0x3) % Int32 * T + (r2 >> 2) % Int32 + Int32(1)] = k2
+            sh[(r3 & 0x3) % Int32 * T + (r3 >> 2) % Int32 + Int32(1)] = k3
+            sh[(r4 & 0x3) % Int32 * T + (r4 >> 2) % Int32 + Int32(1)] = k4
+            JACC.sync_workgroup()
+            # rank 4l+k is at l + k*T; the next split rewrites the keys and
+            # totals only after its first barrier
+            k1 = sh[l + Int32(1)]
+            k2 = sh[l + T + Int32(1)]
+            k3 = sh[l + Int32(2) * T + Int32(1)]
+            k4 = sh[l + Int32(3) * T + Int32(1)]
         end
-    end
-    # exclusive scan of the digit totals, in 16-bit fields
-    stE = stO = UInt128(0)
-    run = UInt32(0)
-    for d in UInt32(0):UInt32(15)
-        f = UInt128(run) << (((d >> 0x1) * 0x10) & 0x7f)
-        if iseven(d)
-            stE |= f
-        else
-            stO |= f
-        end
-        run += field16(totE, totO, d)
-    end
-    loc = UInt128(0)
-    base = s * SEG
-    blkbase = blk * segs * SEG
-    for k in Int32(1):SEG
-        @inbounds key = keysIn[base + k]
-        d = digit(key, nbits, startbit)
-        sh = (d * 0x8) & 0x7f
-        pos = blkbase + Int32(field16(stE, stO, d) + field16(preE, preO, d) +
-                              ((loc >> sh) % UInt32 & 0xff))
-        loc += UInt128(1) << sh
-        @inbounds keysOut[pos + Int32(1)] = key
+        keysOut[base + Int32(4) * l + Int32(1)] = k1
+        keysOut[base + Int32(4) * l + Int32(2)] = k2
+        keysOut[base + Int32(4) * l + Int32(3)] = k3
+        keysOut[base + Int32(4) * l + Int32(4)] = k4
     end
     return nothing
 end
@@ -126,17 +138,10 @@ function main(args)
 
     d_keys = JACC.array(keys)
     d_tempKeys = JACC.array(UInt32, N)
-    # shortcut: packed 8-bit counters hold nbits <= 4 and 16-key segments
-    @assert nbits <= 4 && (4 * threads) % SEG == 0
-    segs = Int32(4 * threads ÷ SEG)
-    nseg = teams * Int(segs)
-    d_hist = JACC.array(UInt128, nseg)
-    function launch()
-        JACC.parallel_for(range = nseg, f = count_kernel,
-            args = (d_keys, d_hist, nbits, startbit), sync = false, shmem_size = 0)
-        JACC.parallel_for(range = nseg, f = scatter_kernel,
-            args = (d_keys, d_tempKeys, d_hist, nbits, startbit, segs), sync = false, shmem_size = 0)
-    end
+    @assert threads == THREADS
+    launch() = JACC.parallel_for(range = N ÷ 4, f = sort_kernel, threads = threads,
+        args = (d_keys, d_tempKeys, ZeroTemplate(), nbits, startbit),
+        sync = false, shmem_size = 4 * SHLEN)
 
     launch()  # JIT warm-up
     t = elapsed_ns() do
