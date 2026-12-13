@@ -2592,5 +2592,27 @@
       "sp"
     ],
     "regex": "(?:Total kernel Mat_[JK] time: )([0-9.e+-]+)(?: usec)"
+  },
+  "sobol": {
+    "args": [
+      "1000000",
+      "1000",
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.e+-]+)"
+  },
+  "leukocyte": {
+    "args": [
+      "../data/leukocyte/testfile.avi",
+      "100"
+    ],
+    "regex": "Kernel execution time \\((?:GICOV|dilated|IMGVF)\\): ([0-9.]+)"
+  },
+  "testSNAP": {
+    "args": [
+      "--nsteps",
+      "100"
+    ],
+    "regex": "Total kernel time = ([0-9.e+-]+)"
   }
 }
