@@ -2211,5 +2211,92 @@
       "64"
     ],
     "regex": "kernel: ([0-9.]+) ms"
+  },
+  "slu": {
+    "args": [
+      "-i",
+      "../slu-cuda/src/nicslu/demo/ASIC_100k.mtx"
+    ],
+    "regex": "Total LU kernel execution time: ([0-9.e+-]+) ms"
+  },
+  "voxelization": {
+    "args": [
+      "../voxelization-cuda/data/test/",
+      "100000"
+    ],
+    "regex": "Average execution time of the .* kernel: ([0-9.]+) \\(us\\)"
+  },
+  "cm": {
+    "args": [
+      "/home/keichi/Projects/HeCBench/build/data/cm/cudaMap/"
+    ],
+    "regex": "Time in taken in seconds :([0-9.e+-]+)"
+  },
+  "minimap2": {
+    "args": [
+      "../minimap2-sycl/in-1k.txt",
+      "kernel-out.txt"
+    ],
+    "regex": "Total kernel execution time: ([0-9.]+) \\(s\\)"
+  },
+  "aes": {
+    "args": [
+      "100",
+      "0",
+      "../data/urng/URNG_Input.bmp"
+    ],
+    "regex": "(?:Average kernel execution time )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "daphne": {
+    "args": [
+      "-p",
+      "1"
+    ],
+    "regex": "(?:Elapsed time: )([0-9.+-e]+)(?: seconds)"
+  },
+  "kclique": {
+    "args": [
+      "13",
+      "16",
+      "6",
+      "100"
+    ],
+    "regex": "(?:Average execution time of the fast solve: )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "is": {
+    "args": [
+      "256",
+      "256",
+      "256"
+    ],
+    "regex": "(?:Average execution time of the rank kernels )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "scatter": {
+    "args": [
+      "10000000",
+      "100"
+    ],
+    "regex": "Average execution time of kernel: ([0-9.+-e]+) \\(us\\)"
+  },
+  "blockAccess": {
+    "args": [
+      "8192",
+      "8192",
+      "100"
+    ],
+    "regex": "Average execution time of the (?:reference|blockAccess) kernel: ([0-9.+-e]+) \\(us\\)"
+  },
+  "abacus": {
+    "args": [
+      "100"
+    ],
+    "regex": "(?:baseline|optimized)=([0-9.]+) ms"
+  },
+  "d2q9-bgk": {
+    "args": [
+      "../d2q9-bgk-cuda/Inputs/input_256x256.params",
+      "../d2q9-bgk-cuda/Obstacles/obstacles_256x256.dat"
+    ],
+    "regex": "average kernel execution time over \\d+ iterations:\\s+([0-9.+-e]+) \\(us\\)"
   }
 }
