@@ -1,0 +1,122 @@
+# Special cases
+
+Read when one of these situations arises; most ports need none of them.
+
+- [Races in the original](#races-in-the-original)
+- [Data files](#data-files)
+- [Whole applications with one GPU stage](#whole-applications-with-one-gpu-stage)
+- [Generated code](#generated-code)
+- [Not expressible in JACC](#not-expressible-in-jacc)
+- [Streams and host threads](#streams-and-host-threads)
+- [Multiple GPUs](#multiple-gpus)
+- [Collaborative CPU-GPU benchmarks (Chai)](#collaborative-cpu-gpu-benchmarks-chai)
+
+## Races in the original
+
+Make them deterministic and say so in the note.
+
+- Races between blocks that decide the result (myocyte: two kernels write
+  the same slots): try each ordering against CUDA's output and keep the
+  matching one.
+- Lockstep warp code without `__syncthreads` (ddbp's racy in-warp scan):
+  reproduce the lockstep result in the same addition order.
+- CUDA threads that all do identical work and race on identical writes
+  (ans phase 2: 128 per block): one work item per block.
+- Blocks that read values a neighbour block rewrites in the same launch:
+  snapshot them before the launch.
+
+## Data files
+
+- Arguments with relative paths (`../data/...`, `../<name>-cuda/...`)
+  resolve the same from `src/<name>-jacc/`. Files the program opens by a
+  fixed name live in `src/<name>-omp/` or `-cuda/`: open them with
+  `joinpath(@__DIR__, "..", "<name>-omp", file)`.
+- Missing data comes from `dvc pull <path>.dvc`, then extracting the
+  tarball it fetched (`tar xf`) in the same directory; data may sit in a
+  sibling model's directory (e.g. `-sycl`).
+- A Makefile `run` argument that is a bare filename in `-cuda` (henry,
+  log2) or a subdirectory path (`data/x.raw`, affine) becomes
+  `../<name>-cuda/<path>`, which resolves from both directories; report
+  that form for `overrides.json`.
+- Porters may fetch data outside their own directory (never commit it).
+  Data downloaded from a URL goes under `build/data/<name>/` (argument
+  `../../build/data/<name>/<file>` resolves from both `-jacc` and `-cuda`)
+  and is reported (dwt2d's rgb.bmp came from the HPC-FAIR rodinia_3.1
+  mirror); ask before anything over ~1 GB (stsg's 1.8 GB of GeoTIFFs); do
+  not write into other models' dirs.
+- Datasets made by a sibling C++ generator (si): build it in scratch with
+  stubs for unused headers and cxxopts/fmt from `build/cuda-sm80/_deps`.
+- Output files a run writes (affine's `result.raw`, che's `out/`) land in
+  both `-jacc` and `-cuda`: delete them afterwards; outputs written next to
+  tracked input data (dxtc2's `.dds`) must be restored with `git checkout`.
+
+## Whole applications with one GPU stage
+
+diamond (the DIAMOND aligner with one masking kernel): port the input path
+that feeds the kernel, the kernel and its check; say on stderr and in the
+note what is not ported. That is `verified` when the check passes and the
+counts match CUDA. A printed result computed by a large host library after
+the GPU stage (kmc: libsvm's cross-validation %) needs that library's path
+ported; its `#ifdef DEBUG` trace behind `DEBUG=yes`, diffed against a
+`-DDEBUG` scratch CUDA build, is far stronger evidence than the one result
+line.
+
+## Generated code
+
+A large set of kernels may be generated from the C sources by a script;
+commit the script in `src/<name>-jacc/` next to the generated file. Julia
+rejects `f (x)`, strip the space. Convert C float literals (`-2.f`) before
+stripping struct fields like `.f`, or they turn into integers. Mixed
+Int32/Int64 expressions widen to Int64: write the literals as Int32
+(`src/sw4ck-jacc` uses an `i32` literal type).
+
+## Not expressible in JACC
+
+Mapped/pinned host memory (zerocopy; also pinned buffers for timed
+copies), asynchronous copies (overlap), events, `__constant__` memory
+(cmembench), device attributes (clock rate, SM count, pitch alignment),
+peer access between GPUs (p2p), FP8/FP4/MX formats, TF32 math modes, tensor
+cores (WMMA, wgmma), NCCL, and the warp vote instructions themselves (vote).
+Port what is expressible, mark the benchmark `not-expressible` where the
+missing feature is what the benchmark measures, and say exactly what is
+missing in the note. A not-expressible port keeps the original's output
+labels so the regex matches, and says on stderr what it measures instead.
+
+- An attribute that only sets a size or repetition count is not what is
+  measured: fix it to this GPU's value, overridable by an environment
+  variable (`SM_COUNT`, pointerchase; `CLOCK_RATE_KHZ`, concurrentKernels;
+  pitch fixed at the 512 bytes `cudaMallocPitch` returns here), with a
+  `shortcut:` comment.
+- A benchmark that times allocation (mallocFree) measures CUDA.jl's memory
+  pool, not `cudaMalloc`/`cudaFree`. A benchmark that measures launch
+  overhead (dispatch, kernelLaunch) is expressible: `verified`, slow if
+  > 2x.
+
+## Streams and host threads
+
+- `JACC.create_stream()`, `stream = s` in launches,
+  `JACC.synchronize(stream = s)`. A cross-stream event dependency becomes a
+  host synchronize.
+- `copyto!` ignores JACC streams (default stream, synchronous):
+  synchronize the stream that wrote a buffer before copying it.
+- `elapsed_ns`/`JACC.synchronize()` wait for the default stream only: a
+  timed region with launches on created streams synchronizes each.
+- Host threads (OpenMP threads launching, openmp; `std::async`) become one
+  Julia task each (`Threads.@spawn`), each with its own CUDA.jl task-local
+  stream: synchronize before handing a device array written on another
+  task. Copy slices with `copyto!` into `JACC.array(T, n)`;
+  `JACC.array(view(...))` is slow (1.48x).
+
+## Multiple GPUs
+
+`JACC.Async`/`JACC.Multi` give the device count (`JACC.Async.ndev()`) and
+per-device arrays and launches, but no peer access or kernels reading
+another device's memory (p2p: waive as CUDA does on one GPU,
+`not-expressible`).
+
+## Collaborative CPU-GPU benchmarks (Chai)
+
+Chai benchmarks (pad, sc, ...) chain blocks with spinning global flags,
+which is not portable. Run the host part serially in task order and the
+device part out of place (gather, or an ordered tile-mask scan) from the
+per-rep host-to-device copy; note it.

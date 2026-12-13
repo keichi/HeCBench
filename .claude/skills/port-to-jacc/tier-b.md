@@ -1,0 +1,132 @@
+# Shared memory, atomics, reductions and warp features (tiers B and C)
+
+Read for a tier B or C benchmark, or any kernel with `__shared__` memory,
+atomics, block reductions, cub block primitives, warp shuffles or votes, or
+spin-waits between work items. Numbers measured with JACC 1.5.1 on an
+RTX 3060.
+
+- [Shared memory](#shared-memory)
+- [Atomics](#atomics)
+- [Reductions and cub block primitives](#reductions-and-cub-block-primitives)
+- [Warp features](#warp-features)
+- [Spin-waits between work items](#spin-waits-between-work-items)
+
+## Shared memory
+
+- **Shared memory.** Block shared memory + `__syncthreads` tiling and warp
+  shuffles: keep `main.jl` portable and restructure without block
+  cooperation: partial results per work item + `JACC.@atomic` (stddev),
+  extra launches with small global scratch arrays (softmax impl 1), or
+  temporal blocking in registers across K steps per launch. Read from
+  global memory and keep consecutive work items on consecutive addresses
+  (coalescing). Avoid `JACC.shared`: it is not inlined in JACC 1.5.1 and was
+  up to ~7x slower than the portable code even with `shmem_size` set; if
+  you use it, record the gap in the note. Private per-thread `__shared__`
+  scratch is not tier B: treat it as a per-thread C array (`@nexprs`
+  scalars, bit-packed bins in a `UInt128`, or a global scratch array
+  interleaved by work item). Keep them as 32-bit elements even for C `char`.
+
+## Atomics
+
+- **`JACC.@atomic`** is Atomix's `@atomic`. `a[i] += x` returns the **new**
+  value. The 3-argument form `JACC.@atomic a[i] f x` accepts any op and
+  returns `old => new`: use it for fetch-old and for compare-and-swap (a
+  callable struct op that returns `new` when `old == cmp`, else `old`).
+  `@atomicreplace`/`@atomicswap` are not reachable through JACC. Atomic
+  loads and stores: `JACC.@atomic :acquire a[i]` (load) and
+  `JACC.@atomic :release a[i] = v` (store). Atomics need a whole array
+  element (interleave struct fields into a flat array).
+- Native: `+ - & | xor` and integer `max`/`min` (Float32/Float16 add too).
+  Everything else (Float32 max/min, custom ops, exchange) is a CAS loop.
+  Default ordering is seq_cst (`fence.sc.gpu`); CUDA's `atomicAdd` etc. are
+  relaxed, so port them as `JACC.@atomic :monotonic ...` (seq_cst cost 2.5x
+  in asmooth).
+- A CUDA CAS loop that applies a function: give that function as the op of
+  the 3-argument `@atomic` (Atomix runs the CAS-retry loop itself); a
+  CompareSwap op inside an explicit loop nests two loops (atomicCAS 2.3x).
+- Float atomic max: read first and skip when not larger (as CUDA codes do),
+  then `@atomic max`. Native and fastest: Int32 atomic min/max on the
+  order-preserving key `b >= 0 ? b : b ⊻ typemax(Int32)` of the bit pattern
+  `b` (any sign).
+- **Contention.** nvcc merges same-address `atomicAdd`s within a warp into
+  one; Julia does not, so 32 consecutive work items adding to one address
+  serialise. Arrange the work so consecutive work items add to different
+  addresses (all-pairs-distance: 5x -> 0.83x), or reduce in registers first
+  and add once. Grid-split atomic kernels turned into one work item per output
+  are slow when there are few outputs with long sums (mnist 105 vs 17 us):
+  sum chunks in registers and add atomically. With atomics instead of a
+  fold, choose lanes per output from the output count: 128 lanes on 8192
+  outputs contended (4.7x), few lanes on 16 outputs were latency-bound
+  (bgmv).
+- Shuffle reductions turned into per-work-item atomics on sparse data (cutoffs):
+  skip the atomic when nothing was accumulated (nbnxm 1.95x -> 0.9x).
+- Float16 atomic add serialises badly under heavy contention (100x; at
+  128-way contention per address it was 1.2x, lut-gemm); accumulate in
+  Float32 where the original's result allows it, and note it.
+## Reductions and cub block primitives
+
+- **Block reductions.** `JACC.parallel_reduce` allocates, synchronises and
+  copies to the host (~150 us per call; its default `init` is Float64 and
+  it returns a 1-element array for tuple inits): never inside timed loops,
+  and for a one-shot reduction replacing a library call prefer `mapreduce`
+  (parallel_reduce 174 vs mapreduce 17 us at 1e6). A block reduction
+  becomes one launch where each work item adds its partial atomically and the
+  last work item (atomic counter) finalises, or partials to scratch plus a
+  second launch. The summation order changes, so this is only allowed when
+  the check is a tolerance. If that tolerance is against a serial CPU sum
+  and sits near its limit (ccsd-trpdrv), make the GPU reduction at least as
+  accurate as the original's (several atomic bins rather than one
+  accumulator).
+- `cub::BlockReduce`/ArgMax: lanes write strided partials, then a fold
+  launch (softmax-jacc impl 1 pattern; scel, quantVLLM, moe). Each work item
+  re-folding its row's partials only works for ~32 lanes; with block-size
+  lanes (up to 1024) use a separate fold launch (softmax-online). If the
+  block's result updates per-block state its own work items read earlier
+  (adamw's scales), write it to a ping-pong copy.
+- Other cub block primitives: an in-place one (load tile, then store) races
+  as independent work items: use a scratch output (adjacent). BlockScan over a
+  linear recurrence (ssm): segment aggregates, a serial scan of the
+  aggregates, then recompute from each segment's incoming state. A block
+  histogram with many work items per bin and few rows (topk): per-lane register
+  counters and one atomic per nonzero bin beat partials + fold 3x.
+- Segmented reduce / `reduce_by_key`: one work item per contiguous chunk (about
+  a 32-byte sector, adjacent lanes sharing lines), binary search over the
+  offsets for the first segment, fold, atomics for segments crossing
+  chunks (beat cub on skewed segments, segment-reduce2). Adjacent chunks on
+  one long run serialise atomics: interleave chunk groups (segment-reduce).
+- Stream compaction (count, reserve, write): give each work item a 32-element
+  tile bit mask and place it with `count_ones` of the earlier bits; per-work-item
+  chunks with scattered writes were 7x slower (filter). Plain streaming
+  reads with 64 contiguous elements per work item thrash L1 (17 GB/s, sort):
+  read a tile with uniform loads shared by the tile's work items.
+- A serial replay of a block's min/argmin tree (strict `<`, pairs
+  (i, i+d), d halving) breaks ties by bit-reversed index, not lowest index;
+  visit work items in bit-reversed order to match (dxtc2).
+## Warp features
+
+- A benchmark that measures the vote instructions
+  themselves (vote) is `not-expressible`; a lane-only predicate gets
+  hoisted out of its repeat loop, so the timing means nothing. Warp votes
+  (`__all_sync`/`__any_sync`) that steer a traversal: each work item evaluates
+  the vote over its warp's 32 inputs, keeping traversals converged and
+  results identical (a per-work-item test diverged, 4x). Warp aggregation
+  (`__match_any_sync` + leader + `popc`): each work item can evaluate its warp's
+  32 addresses, but that is compute-bound when an address costs a
+  division; when the address is an affine/modular function of the lane,
+  leader and count have closed forms (atomicAggregate). Say which.
+## Spin-waits between work items
+
+Persistent-thread kernels, "wait until the producer is done", locks:
+
+- Take the work index from an atomic ticket
+  counter in dependency order, so no dispatch order can deadlock.
+- A lane
+  spinning on a wave-mate also needs the loop to end at a point where the
+  whole wave meets: leave the spin loop only through its condition on a
+  runtime value (next ticket, next index `i += nitems`), as the CUDA
+  grid-stride loops do; never `return`, `break` or a constant `done` flag
+  from inside (LLVM threads those straight to the exit), and do the work
+  inside the loop, not after it. Otherwise it hangs on AMD (no independent
+  thread scheduling) and under compute-sanitizer, although it passes on
+  NVIDIA (bh). Check with `tools/sanitize_jacc.py OUTDIR --tool memcheck
+  <name>`: it must finish.
