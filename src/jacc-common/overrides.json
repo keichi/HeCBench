@@ -2108,5 +2108,108 @@
       "256"
     ],
     "regex": "Average execution time of scan kernels: ([0-9.e+-]+) \\(us\\)"
+  },
+  "ccs": {
+    "args": [
+      "-t",
+      "0.9",
+      "-i",
+      "../ccs-cuda/Data_Constant_100_1_bicluster.txt",
+      "-o",
+      "./Output.txt",
+      "-m",
+      "50",
+      "-p",
+      "1",
+      "-g",
+      "100.0",
+      "-r",
+      "100"
+    ],
+    "regex": "Average kernel execution time ([0-9.+-e]+) \\(s\\)"
+  },
+  "recursiveGaussian": {
+    "args": [
+      "../recursiveGaussian-cuda/StoneRGB.ppm",
+      "1000"
+    ],
+    "regex": "Average execution time of kernels: ([0-9.+-e]+) \\(s\\)"
+  },
+  "reaction": {
+    "args": [
+      "10000"
+    ],
+    "regex": "Total kernel execution time:\\s+([0-9.+-e]+) s"
+  },
+  "nw": {
+    "args": [
+      "16384",
+      "10",
+      "100"
+    ],
+    "regex": "Total kernel execution time: ([0-9.+-e]+) \\(s\\)"
+  },
+  "bincount": {
+    "args": [
+      "10000000",
+      "100"
+    ],
+    "regex": "Average execution time of bincount kernel: ([0-9.]+)"
+  },
+  "hotspot": {
+    "args": [
+      "512",
+      "2",
+      "200",
+      "../data/hotspot/temp_512",
+      "../data/hotspot/power_512",
+      "output_512.out"
+    ],
+    "regex": "Total kernel execution time ([0-9.]+)"
+  },
+  "mdh": {
+    "args": [
+      "-itmax",
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.e+-]+)\\s+GPU Time"
+  },
+  "langford": {
+    "args": [],
+    "regex": "Kernel execution time:\\s+([0-9.e+-]+)"
+  },
+  "rmsnorm-quant": {
+    "args": [
+      "1024",
+      "12288",
+      "1000"
+    ],
+    "regex": "time ([0-9.]+) ms"
+  },
+  "ss": {
+    "args": [
+      "../data/ss/StringSearch_Input.txt",
+      "clEnqueueNDRangeKernel",
+      "20000"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+)"
+  },
+  "minibude": {
+    "args": [
+      "--deck",
+      "../minibude-sycl/data/bm1",
+      "--wgsize",
+      "256",
+      "--iterations",
+      "100"
+    ],
+    "regex": "Average kernel time: +([0-9.]+) ms"
+  },
+  "laghos-force": {
+    "args": [
+      "--points",
+      "64"
+    ],
+    "regex": "kernel: ([0-9.]+) ms"
   }
 }
