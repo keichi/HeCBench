@@ -2970,5 +2970,124 @@
       "../opticalFlow-cuda/data/frame11.ppm"
     ],
     "regex": "Processing time on Device: ([0-9.]+) \\(ms\\)"
+  },
+  "dpid": {
+    "args": [
+      "640",
+      "480",
+      "0.5",
+      "100"
+    ],
+    "regex": "Average kernel execution time ([0-9.]+) \\(s\\)"
+  },
+  "metropolis": {
+    "args": [
+      "-l",
+      "32",
+      "11",
+      "-t",
+      "4.7",
+      "0.1",
+      "-a",
+      "2",
+      "2",
+      "200",
+      "10",
+      "-h",
+      "1.0",
+      "-z",
+      "7919"
+    ],
+    "regex": "Total kernel time \\(metropolis simulation\\) ([0-9.]+) secs"
+  },
+  "local-ht": {
+    "args": [
+      "../local-ht-cuda/locassm_data/localassm_extend_7-21.dat",
+      "21",
+      "test-out.dat"
+    ],
+    "regex": "Total Kernel Time \\(s\\):([0-9.e+-]+)"
+  },
+  "msm": {
+    "args": [
+      "10"
+    ],
+    "regex": "Average execution time of the kernel: ([0-9.]+)"
+  },
+  "marchingCubes": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average kernel execution time \\(generatingTriangles\\): ([0-9.]+)"
+  },
+  "tpacf": {
+    "args": [
+      "-d",
+      "../../build/data/tpacf/data/small/Datapnts.1",
+      "-p",
+      "97178",
+      "-r",
+      "../../build/data/tpacf/data/small/Randompnts",
+      "-n",
+      "100",
+      "-q",
+      "97178",
+      "-b",
+      "5",
+      "-l",
+      "1",
+      "-u",
+      "10000",
+      "-a",
+      "-j",
+      "10",
+      "-o",
+      "/dev/null"
+    ],
+    "regex": "Time to compute DD, RRS, & DRS: ([0-9.]+) sec"
+  },
+  "btree": {
+    "args": [
+      "50000000",
+      "50000000"
+    ],
+    "regex": "Total device execution time = ([0-9.]+) s"
+  },
+  "graphB+": {
+    "args": [
+      "../graphB+-cuda/graph.csv",
+      "10000",
+      "output"
+    ],
+    "regex": "Total graphB\\+ runtime:\\s+([0-9.]+) s"
+  },
+  "logan": {
+    "args": [
+      "../logan-cuda/inputs/example.txt",
+      "17",
+      "100",
+      "1"
+    ],
+    "regex": "Device only time \\[seconds\\]:\\s+([0-9.e+-]+)"
+  },
+  "hadamard": {
+    "args": [
+      "1024",
+      "100"
+    ],
+    "regex": "Average kernel execution time : ([0-9.]+) \\(us\\)"
+  },
+  "stiff-ode": {
+    "args": [
+      "--zones",
+      "112",
+      "--iters",
+      "3",
+      "--steps",
+      "10",
+      "--warmup",
+      "1"
+    ],
+    "regex": "RESULT block-size \\d+ ([0-9.]+) s"
   }
 }
