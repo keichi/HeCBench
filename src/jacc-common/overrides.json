@@ -2030,5 +2030,83 @@
       "1000"
     ],
     "regex": "Average kernel execution time: ([0-9.e+-]+)"
+  },
+  "putget": {
+    "args": [
+      "100"
+    ]
+  },
+  "wlcpow": {
+    "args": [
+      "1000"
+    ],
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "feynman-kac": {
+    "args": [
+      "1"
+    ],
+    "regex": "(?:Average kernel time: )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "tsa": {
+    "args": [
+      "1024",
+      "1024",
+      "100"
+    ],
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "quant3MatMul": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Average execution time of the (?:faster )?kernel: ([0-9.]+)"
+  },
+  "babelstream": {
+    "args": [],
+    "regex": "(?:Copy|Mul|Add|Triad|Dot|Nstream)\\s+\\S+\\s+\\S+\\s+\\S+\\s+([0-9.]+)"
+  },
+  "sampling": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average execution time of kernels: ([0-9.]+)"
+  },
+  "fpdc": {
+    "args": [
+      "255",
+      "8",
+      "100",
+      "2"
+    ],
+    "regex": "Average compression kernel execution time ([0-9.]+)"
+  },
+  "tsp": {
+    "args": [
+      "../tsp-cuda/d493.tsp",
+      "24",
+      "100"
+    ],
+    "regex": "Average kernel time: ([0-9.]+) s"
+  },
+  "mcmd": {
+    "args": [
+      "../mcmd-cuda/dataset/mcmd.inp"
+    ],
+    "regex": "Device offload time: ([0-9.]+) \\(s\\)"
+  },
+  "memtest": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average kernel execution time \\(test5\\): ([0-9.]+) \\(s\\)"
+  },
+  "scan2": {
+    "args": [
+      "1000",
+      "33554432",
+      "256"
+    ],
+    "regex": "Average execution time of scan kernels: ([0-9.e+-]+) \\(us\\)"
   }
 }
