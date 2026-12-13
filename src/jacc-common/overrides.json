@@ -1687,5 +1687,12 @@
       "out"
     ],
     "regex": "time \\(real\\) total \\(1 \\+ 2\\) :\\s+([\\d.]+)"
+  },
+  "logic-rewrite": {
+    "args": [
+      "-c",
+      "read ../logic-rewrite-cuda/benchmarks/arithmetic/hyp.aig; b; rw; st; b; rw; rw -z; rw -z; b -s; st; rw -z; rw -z; b -s; st; ps; write /tmp/logic-rewrite-hyp.aig; time"
+    ],
+    "regex": "total: alg [\\d.]+ s, full ([\\d.]+) s"
   }
 }
