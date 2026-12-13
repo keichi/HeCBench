@@ -2699,5 +2699,98 @@
   "quantAQLM": {
     "args": [],
     "regex": "(?:kernel execution time: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "graphExecution": {
+    "args": [
+      "32"
+    ],
+    "regex": "Average execution time of using Stream: ([0-9.]+)"
+  },
+  "asyncAllocation": {
+    "args": [
+      "2000",
+      "50"
+    ],
+    "regex": "\\(cudaMalloc(?:Async)? / cudaFree(?:Async)?\\)\\s*: +([0-9.]+) ms"
+  },
+  "streamPriority": {
+    "args": [
+      "20"
+    ],
+    "regex": "(?:Default|Priority)  streams: ([0-9.]+) ms"
+  },
+  "perlin": {
+    "args": [],
+    "regex": "Total kernel execution time ([0-9.e+-]+) \\(ms\\)"
+  },
+  "gru2": {
+    "args": [
+      "1024",
+      "32",
+      "64",
+      "128",
+      "3",
+      "100"
+    ],
+    "regex": "Average execution time of multi_layer_gru: ([0-9.e+-]+)"
+  },
+  "index-shuffle": {
+    "args": [
+      "32768",
+      "128",
+      "4",
+      "1000"
+    ],
+    "regex": "Average execution time of the index shuffle kernel \\([^)]*\\): ([0-9.e+-]+)"
+  },
+  "collision": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Average execution time of the function test_collision\\w*: ([0-9.e+-]+)"
+  },
+  "condor": {
+    "args": [
+      "--nx",
+      "128",
+      "--ny",
+      "128",
+      "--nz",
+      "128",
+      "--nodes",
+      "512",
+      "--iters",
+      "10",
+      "--warmup",
+      "2"
+    ],
+    "regex": "Average kernel time \\([^)]*\\): ([0-9.e+-]+)"
+  },
+  "lda": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average kernel execution time \\((?:training|validation)\\): ([0-9.e+-]+)"
+  },
+  "groupnorm": {
+    "args": [
+      "32",
+      "32",
+      "16",
+      "16",
+      "32",
+      "100"
+    ],
+    "regex": "time ([0-9.]+) us"
+  },
+  "streamOrderedAllocation": {
+    "args": [],
+    "regex": "Total elapsed time: ([0-9.]+) \\(us\\)"
+  },
+  "score": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+) \\(ms\\)"
   }
 }
