@@ -114,7 +114,9 @@ If you were given a batch and told other agents work at the same time:
   threaded loops: kill your own PID with `-9`. Foreground commands move
   to the background after a few minutes: for a long run start one
   backgrounded command with output redirected and wait for its
-  notification, rather than piling up `tail --pid` waits.
+  notification, rather than piling up `tail --pid` waits. A command the
+  harness moved to the background has no `$!`: wait with an until-loop on
+  a sentinel line in its log.
 - Scratch checks: `include_string(Main, src, "/abs/path/main.jl")` (the
   path keeps `@__DIR__` right) on main.jl without its `main(ARGS)` call,
   then call its functions; put loops in functions (a global-scope loop
@@ -370,7 +372,8 @@ If you were given a batch and told other agents work at the same time:
   stencil1d, quantBnB, a transpose staged then read in another order:
   tensorT; values one thread sums serially, matern; values handed to
   neighbours that can be recomputed, stencil3d; a shared scan whose only
-  effect is a windowed min/max, morphology; per-thread private scratch,
+  effect is a windowed min/max, morphology; a read-only table thread 0
+  builds per block, grep's NFA, or a per-block broadcast, streamcluster; per-thread private scratch,
   urng) or `__syncthreads` with
   no shared data (wyllie, divergence) is
   tier A: read global memory directly.
@@ -475,8 +478,8 @@ dominate); say so in the note.
   of `Array(dev)`.
 - If CUDA's first timed region also includes context creation (md5hash:
   ~250 ms; any timed region with the first `cudaMalloc`, easyWave
-  ~90 ms; cuBLAS lazy loading in the first timed GEMM, pcc), the ratio
-  favours the port; say so. If the first Makefile arguments are so
+  ~90 ms; cuBLAS lazy loading in the first timed GEMM, pcc; a single cold
+  launch with module loading, grep), the ratio favours the port; say so. If the first Makefile arguments are so
   small that lazy loading dominates (shampoo 0.17x), record a larger run.
 
 ## Reference files

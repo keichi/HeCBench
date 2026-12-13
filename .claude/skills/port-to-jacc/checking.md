@@ -95,7 +95,8 @@ for `overrides.json` (the lead adds it).
   report the first and check that the others pass. If they take far too
   long (maxFlops 5000: ~45 min per binary), verify and time with smaller
   ones, or fewer repeats (convolution1D: 10 instead of 1000), and report
-  the args. Large downloaded inputs go under `build/data/<name>/` even if
+  the args. A `run` target that is a test script (grep's `runtests.sh`):
+  time one case, compare all the script's cases by hand. Large downloaded inputs go under `build/data/<name>/` even if
   the Makefile path differs (ge-spmm). Where the original prints timed lines of different scope
   (kernel only, and with allocation and copies: lud), match the kernel-only
   line. If the CPU reference prints the same text, anchor the regex on

@@ -56,6 +56,9 @@ Make them deterministic and say so in the note.
   escapes `src/` (daphne's `../../data`) gets an untracked repo-root
   symlink to `build/data/<name>` (never committed). An argument that must
   be absolute (cm chdirs) goes into `overrides.json` as is.
+- Data made by a Python generator in `-cuda` (resnet-kernels'
+  `data_generator.py`, the Makefile recipe): generate it in place; both
+  builds then read the same (unseeded, so new) files.
 - Datasets made by a sibling C++ generator (si): build it in scratch with
   stubs for unused headers and cxxopts/fmt from `build/cuda-sm80/_deps`.
 - Output files a run writes (affine's `result.raw`, che's `out/`) land in
