@@ -2409,5 +2409,106 @@
       "../permutate-cuda/test_data/truerand_1bit.bin"
     ],
     "regex": "processed in the GPU : ([0-9.]+) sec"
+  },
+  "quicksort": {
+    "args": [
+      "10",
+      "2048",
+      "2048"
+    ],
+    "regex": "(?:Average Time: )([0-9.+-e]+)(?: ms)"
+  },
+  "particles": {
+    "args": [
+      "10000"
+    ],
+    "regex": "(?:Average execution time of a loop iteration: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "gsplat4d": {
+    "args": [
+      "200000",
+      "1280",
+      "720",
+      "100"
+    ],
+    "regex": "(?:Average execution time of the (?:MPM step \\(p2g, grid, g2p\\)|4D preprocess kernel|rasterizer kernel): )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "sssp": {
+    "args": [
+      "-g",
+      "120",
+      "-t",
+      "1",
+      "-w",
+      "10",
+      "-r",
+      "100"
+    ],
+    "regex": "(?:Kernel on (?:Host|Device) time \\(ms\\): )([0-9.+-e]+)"
+  },
+  "resnet-kernels": {
+    "args": [
+      "0",
+      "100"
+    ],
+    "regex": "Average kernel time: \\[([0-9.]+) us\\]"
+  },
+  "grep": {
+    "args": [
+      "-t",
+      "-f",
+      "../data/grep/testcases/lua.lines.js.txt",
+      ".*\\?"
+    ],
+    "regex": "Kernel execution Time ([0-9.]+)"
+  },
+  "miniWeather": {
+    "args": [],
+    "regex": "Total main time step loop: ([0-9.]+) sec"
+  },
+  "streamcluster": {
+    "args": [
+      "10",
+      "20",
+      "256",
+      "65536",
+      "65536",
+      "1000",
+      "none",
+      "output.txt",
+      "1"
+    ],
+    "regex": "Streamcluster time = ([0-9.]+) \\(s\\)"
+  },
+  "ced": {
+    "args": [
+      "-a",
+      "0"
+    ],
+    "regex": "Total time ([0-9.]+) secs"
+  },
+  "fma": {
+    "args": [
+      "8192",
+      "8192",
+      "1031",
+      "8192",
+      "1000"
+    ],
+    "regex": "Average execution time of \\w+ kernel: ([0-9.]+) \\(us\\)"
+  },
+  "ge-spmm": {
+    "args": [
+      "../../build/data/ge-spmm/amazon0302/amazon0302.mtx",
+      "8",
+      "1000"
+    ],
+    "regex": "Average kernel \\(method \\d\\) execution time ([0-9.]+) \\(us\\)"
+  },
+  "qtclustering": {
+    "args": [
+      "--Verbose"
+    ],
+    "regex": "total: ([0-9.e+-]+) \\(s\\)"
   }
 }
