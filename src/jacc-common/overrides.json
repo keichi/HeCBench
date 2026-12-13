@@ -3117,5 +3117,26 @@
       "../mf-sgd-cuda/data/netflix_train.bin"
     ],
     "regex": "sgd_update_k128 \\.\\.\\.\\ntime elapsed:([0-9.]+)s"
+  },
+  "warpsort": {
+    "args": [
+      "1000"
+    ],
+    "regex": "average kernel execution time: ([0-9.]+)"
+  },
+  "bitcracker": {
+    "args": [
+      "-f",
+      "../bitcracker-cuda/hash_pass/img_win8_user_hash.txt",
+      "-d",
+      "../bitcracker-cuda/hash_pass/user_passwords_60000.txt",
+      "-b",
+      "60000"
+    ],
+    "regex": "Total kernel time \\(decrypt_vmk_with_mac\\): ([0-9.]+)"
+  },
+  "segsort": {
+    "args": [],
+    "regex": "Kernel execution time: ([0-9.]+)"
   }
 }

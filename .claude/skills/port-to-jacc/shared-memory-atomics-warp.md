@@ -234,7 +234,9 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
   a register copy of the state (no barrier).
 - Many shuffles/ballots per warp (btree insert): a ring of 4 shared slots,
   lane 0 clearing slot n+2, gives one barrier per primitive; the slot
-  counter can be a non-escaping `Ref` in the kernel (no allocation).
+  counter can be a non-escaping `Ref` in the kernel (no allocation); a
+  `Ref` stored in a struct that is passed around was heap-allocated (10x,
+  warpsort): there one slot with two barriers per shuffle was faster.
 - Warp-cooperative hash insert (`atomicCAS` on a key field +
   `__match_any_sync` + `__syncwarp(mask)`, local-ht): CAS on one word that
   identifies the key and zero the values at table reset, not at claim.

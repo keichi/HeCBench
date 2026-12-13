@@ -440,6 +440,8 @@ If you were given a batch and told other agents work at the same time:
 - A name assigned inside a closure that also exists outside it (a `b` in
   an `ntuple` do-block and an outer `b`) is shared and boxed too.
 - A variable captured by a closure and reassigned becomes a `Core.Box`:
+  - `a = ntuple(i -> f(a[i]), Val(N))` reassigns the variable its own
+    closure reads: same failure (warpsort); assign to a new name;
   - inside a kernel (`ntuple(...) do`, comprehensions) it fails to compile
     ("unsupported dynamic function invocation", `reduce_empty`): use a
     differently named local or a helper function;
