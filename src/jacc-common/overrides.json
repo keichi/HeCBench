@@ -2510,5 +2510,87 @@
       "--Verbose"
     ],
     "regex": "total: ([0-9.e+-]+) \\(s\\)"
+  },
+  "zmddft": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+)"
+  },
+  "gmm": {
+    "args": [
+      "500",
+      "../gmm-cuda/data",
+      "result"
+    ],
+    "regex": "Execution time of the cluster function ([0-9.]+)"
+  },
+  "eikonal": {
+    "args": [
+      "-s",
+      "512"
+    ],
+    "regex": "Total Running Time: ([0-9.]+)"
+  },
+  "frna": {
+    "args": [
+      "../prna-cuda/HIV1-NL43.seq",
+      "hiv1-nl43.out"
+    ],
+    "regex": "Total kernel execution time ([0-9.]+)"
+  },
+  "hexciton": {
+    "args": [],
+    "regex": "Total kernel time for all benchmarks ([0-9.+-e]+) \\(s\\)"
+  },
+  "b+tree": {
+    "args": [
+      "file",
+      "../data/b+tree/mil.txt",
+      "command",
+      "../data/b+tree/command.txt"
+    ],
+    "regex": "Kernel execution time: ([0-9.+-e]+) \\(us\\)"
+  },
+  "mmcsf": {
+    "args": [
+      "-i",
+      "../../build/data/mmcsf/output.tns",
+      "-m",
+      "0",
+      "-R",
+      "32",
+      "-f",
+      "128",
+      "-w",
+      "4"
+    ],
+    "regex": "Total GPU time: ([0-9.+-e]+) sec"
+  },
+  "heartwall": {
+    "args": [
+      "104"
+    ],
+    "regex": "([0-9.]+)(?: s, +[0-9.]+ : GPU KERNELS)"
+  },
+  "seam-carving": {
+    "args": [
+      "../seam-carving-cuda/Broadway_tower.jpg",
+      "100",
+      "-u"
+    ],
+    "regex": "(?:Execution time of seam carver kernels: )([0-9.]+)(?: \\(ms\\))"
+  },
+  "lsqt": {
+    "args": [
+      "../lsqt-cuda/examples/input.txt"
+    ],
+    "regex": "(?:Total time used for .* = )([0-9.e+-]+)(?: s)"
+  },
+  "xlqc": {
+    "args": [
+      "sp"
+    ],
+    "regex": "(?:Total kernel Mat_[JK] time: )([0-9.e+-]+)(?: usec)"
   }
 }
