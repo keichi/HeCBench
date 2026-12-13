@@ -1779,5 +1779,86 @@
       "100"
     ],
     "regex": "Average kernel execution time: ([0-9.e+-]+) \\(us\\)"
+  },
+  "randomAccess": {
+    "args": [
+      "10"
+    ],
+    "regex": "Average kernel execution time: ([0-9.+-e]+) \\(s\\)"
+  },
+  "threadfence": {
+    "args": [
+      "100",
+      "100000000"
+    ],
+    "regex": "Average kernel execution time: ([0-9.+-e]+) \\(ms\\)"
+  },
+  "tensorT": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.+-e]+) \\(ms\\)"
+  },
+  "surfel": {
+    "args": [
+      "1024",
+      "640",
+      "480",
+      "100"
+    ],
+    "regex": "Average execution time of surfel_render\\((?:base|tile)\\): ([0-9.+-e]+) \\(ms\\)"
+  },
+  "clock": {
+    "args": [],
+    "regex": "(?:Total clocks = )([0-9.+-e]+)"
+  },
+  "scatterAdd": {
+    "args": [
+      "10000000",
+      "32",
+      "8",
+      "1000"
+    ],
+    "regex": "(?:Average execution time of kernel[12]: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "hogbom": {
+    "args": [
+      "../hogbom-cuda/data/dirty_4096.img",
+      "../hogbom-cuda/data/psf_4096.img",
+      "1000"
+    ],
+    "regex": "(?:Time per cycle )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "shmembench": {
+    "args": [
+      "1000"
+    ],
+    "regex": "(?:Average kernel execution time : )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "axpby": {
+    "args": [
+      "1000"
+    ],
+    "regex": "(?:Total execution time of multi_tensor_axpby: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "rfs": {
+    "args": [
+      "100",
+      "5000000"
+    ],
+    "regex": "(?:Average kernel execution time \\(sumArray\\): )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "idivide": {
+    "args": [
+      "100"
+    ],
+    "regex": "(?:division by constant\\.\\.\\. )([0-9.+-e]+)(?: seconds)"
+  },
+  "sptrsv": {
+    "args": [
+      "../sptrsv-sycl/lp1.mtx",
+      "2000"
+    ],
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(us\\))"
   }
 }
