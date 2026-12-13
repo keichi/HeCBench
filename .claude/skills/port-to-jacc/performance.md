@@ -200,8 +200,12 @@ three experiments, then record the ratio and the suspected cause.
   `out[i] += ...` in loops 7x until accumulated in locals).
 - float4 loads without a second array:
   `reinterpret(NTuple{4,VecElement{Float32}}, a)` on the same buffer.
-- Per-thread arrays (`G[7][7]`): an `NTuple` rebuilt with `ntuple`;
-  `Base.setindex` on a large tuple fails to compile on the GPU (xlqc).
+- Per-thread arrays (`G[7][7]`, CUDA local arrays): a stack array,
+  `r = Ref{NTuple{49,T}}()` with `GC.@preserve r` and
+  `unsafe_load`/`unsafe_store!` on its pointer (xlqc sp 2.3x -> 0.86x: an
+  `NTuple` rebuilt per write spilled 3.2 KB; `Base.setindex` on a large
+  tuple fails to compile). Moving data out of registers can change which
+  multiply-adds LLVM fuses: recheck exact results, pin with `fma`.
 - nvcc's read-only cache loads (`ld.global.nc`) for `const __restrict__`
   inputs cannot be expressed; expect up to ~1.2x on uncoalesced loops.
 - CUDA vector loads (`float4`, `int4`):
