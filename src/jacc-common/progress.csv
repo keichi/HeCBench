@@ -322,7 +322,7 @@ mergeVS,A,yes,,omp,no,verified,0.85,"exact check against reference.h ported sepa
 merkle,A,yes,,cuda,yes,verified,1.14,"was C; no verdict (asserts kept); intermediates bit-identical to a CUDA -DDEBUG build; ulong4 as NTuple, __umul64hi via UInt128; local uniform_int<uint64_t> clone; no args (overrides.json)"
 metropolis,C,no,atomic hw shared,omp,no,todo,,
 mf-sgd,C,no,hw,cuda,no,todo,,
-michalewicz,B,no,atomic,omp,no,todo,,
+michalewicz,B,yes,atomic,omp,no,verified,0.98,"ported from -cuda (-omp uses a reduction clause); float atomicMin CAS loop becomes a native Int32 atomic min on the order-preserving key, read first and skipped; original prints no PASS/FAIL (jacc=-); Global minima/Error lines match CUDA exactly for all 3 dims"
 miniDGS,C,no,hw shared,cuda,no,todo,,
 miniFE,B,yes,lib shared,omp,no,verified,0.91,"was D: the CUDA version calls no library (own shared-memory dot_kernel + final_reduce), replayed in the same order (one item per CUDA thread for grid-stride partials, one item per block tree, final tree); whole application, single process: mesh, BC sets, matrix structure, Hex8 assembly, Dirichlet BCs serial on the host in the original's order (no -fopenmp in the CUDA build), CG on the device; residual lines match, x and b bit-identical to a scratch CUDA dump at 128^3, 'solution matches analytic solution'; timed CG includes allocation + H2D like CUDA (CUDA copies from pinned memory, the port from pageable: pinning needs using CUDA); not ported: YAML report, input_file/load_imbalance/mv_overlap_comm_comp (stderr warning), MPI, per-op TICK/TOCK timers (feed only the YAML); warm-up runs the whole pipeline on 4x4x4"
 miniWeather,B,no,atomic,omp,no,todo,,
