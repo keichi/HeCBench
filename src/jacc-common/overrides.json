@@ -2792,5 +2792,97 @@
       "100"
     ],
     "regex": "Average kernel execution time: ([0-9.]+) \\(ms\\)"
+  },
+  "mxfp4": {
+    "args": [
+      "536870912",
+      "100"
+    ],
+    "regex": "average time\\(sec\\):([0-9.]+)"
+  },
+  "jacobian": {
+    "args": [
+      "8",
+      "100"
+    ],
+    "regex": "Average execution time of softmax Jacobian kernel \\(k[12]\\): ([0-9.]+)"
+  },
+  "shuffle": {
+    "args": [
+      "200000",
+      "100"
+    ],
+    "regex": "Average kernel time \\(subgroup size = \\d+\\): ([0-9.e+-]+)"
+  },
+  "addBiasQKV": {
+    "args": [],
+    "regex": "Average execution time of the kernel: ([0-9.]+)"
+  },
+  "debayer": {
+    "args": [
+      "8192",
+      "8192",
+      "100"
+    ],
+    "regex": "Average kernel execution time ([0-9.e+-]+)"
+  },
+  "gc": {
+    "args": [
+      "../mis-cuda/internet.egr",
+      "100"
+    ],
+    "regex": "average runtime \\(\\d+ runs\\):\\s+([0-9.]+) s"
+  },
+  "wmma": {
+    "args": [
+      "0",
+      "16",
+      "16",
+      "64",
+      "100",
+      "1"
+    ],
+    "regex": "(?m)^(?:[^,\\n]+, ){12}([0-9.e+-]+),"
+  },
+  "cc": {
+    "args": [
+      "../../build/data/cc/delaunay_n24.egr",
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+) s"
+  },
+  "softmax-fused": {
+    "args": [
+      "4",
+      "12",
+      "256",
+      "256",
+      "1000"
+    ],
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "matrixT": {
+    "args": [
+      "16384",
+      "16384",
+      "200"
+    ],
+    "regex": "(?:Average kernel \\(.*\\) execution time: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "reverse2D": {
+    "args": [
+      "1024",
+      "512",
+      "1000"
+    ],
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "jaccard": {
+    "args": [
+      "1024",
+      "512",
+      "1000"
+    ],
+    "regex": "(?:Average execution time of kernels: )([0-9.+-e]+)(?: \\(s\\))"
   }
 }
