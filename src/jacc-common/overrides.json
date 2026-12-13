@@ -1694,5 +1694,90 @@
       "read ../logic-rewrite-cuda/benchmarks/arithmetic/hyp.aig; b; rw; st; b; rw; rw -z; rw -z; b -s; st; rw -z; rw -z; b -s; st; ps; write /tmp/logic-rewrite-hyp.aig; time"
     ],
     "regex": "total: alg [\\d.]+ s, full ([\\d.]+) s"
+  },
+  "lebesgue": {
+    "args": [
+      "1000000",
+      "2"
+    ],
+    "regex": "Total kernel execution time ([0-9.]+)"
+  },
+  "reverse": {
+    "args": [
+      "100"
+    ],
+    "regex": "Total kernel execution time: ([0-9.]+)"
+  },
+  "michalewicz": {
+    "args": [
+      "100000000",
+      "100"
+    ],
+    "regex": "Average execution time of kernel \\(dim = \\d+\\): ([0-9.]+)"
+  },
+  "f16atomic": {
+    "args": [
+      "131072",
+      "100"
+    ],
+    "regex": "atomic add on global memory: ([0-9.]+)"
+  },
+  "wyllie": {
+    "args": [
+      "8000000",
+      "1",
+      "100"
+    ],
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "pso": {
+    "args": [
+      "30",
+      "10000"
+    ],
+    "regex": "(?:Average kernel execution time )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "ntt": {
+    "args": [
+      "100000"
+    ],
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "stencil1d": {
+    "args": [
+      "134217728",
+      "1000"
+    ],
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "quantBnB": {
+    "args": [
+      "16777216",
+      "100"
+    ],
+    "regex": "Average execution time of kQuantize kernel with block size \\d+: ([0-9.e+-]+) \\(us\\)"
+  },
+  "keogh": {
+    "args": [
+      "256",
+      "20000000",
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.e+-]+) \\(s\\)"
+  },
+  "romberg": {
+    "args": [
+      "128",
+      "64",
+      "1000"
+    ],
+    "regex": "Average kernel execution time: ([0-9.e+-]+) \\(s\\)"
+  },
+  "atomicIntrinsics": {
+    "args": [
+      "27",
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.e+-]+) \\(us\\)"
   }
 }
