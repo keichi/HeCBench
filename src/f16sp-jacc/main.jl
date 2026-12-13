@@ -80,8 +80,12 @@ end
 
 # rest of the 128-lane tree (strides 16 .. 1) over the block's 32 partials
 @inline function block_kernel(blk, m, results, sx, sy)
-    base = (blk - 1) % Int32 * Int32(32)
-    Base.Cartesian.@nexprs 32 l -> @inbounds v_l = (sx[base + Int32(l)], sy[base + Int32(l)])
+    base = (blk - 1) % Int32 * Int32(8)
+    Base.Cartesian.@nexprs 8 q -> begin
+        @inbounds X_q = sx[base + Int32(q)]
+        @inbounds Y_q = sy[base + Int32(q)]
+    end
+    Base.Cartesian.@nexprs 8 q -> Base.Cartesian.@nexprs 4 e -> v_{4q + e - 4} = (X_q[e].value, Y_q[e].value)
     Base.Cartesian.@nexprs 16 l -> v_l = add2(m, v_l, v_{l + 16})
     Base.Cartesian.@nexprs 8 l -> v_l = add2(m, v_l, v_{l + 8})
     Base.Cartesian.@nexprs 4 l -> v_l = add2(m, v_l, v_{l + 4})
@@ -95,7 +99,7 @@ function scalar_product!(m, d_r, s, a, b, size::Int, grid::Int)
     fill!(d_r, 0.0f0)  # cudaMemset(d_r, 0, result_bytes)
     JACC.parallel_for(range = grid * 32, f = partial_kernel, args = (m, s.x, s.y, a, b, size, Int32(grid)),
                       sync = false, shmem_size = 0)
-    JACC.parallel_for(range = grid, f = block_kernel, args = (m, d_r, s.x, s.y), sync = false, shmem_size = 0)
+    JACC.parallel_for(range = grid, f = block_kernel, args = (m, d_r, reinterpret(NTuple{4,VecElement{Float32}}, s.x), reinterpret(NTuple{4,VecElement{Float32}}, s.y)), sync = false, shmem_size = 0)
 end
 
 function timed(f, repeat)
