@@ -24,7 +24,8 @@ end ([Reference files](#reference-files)).
 
 1. **Read the original.** Port from `src/<name>-omp` if it exists, otherwise
    `src/<name>-cuda` (also when -cuda is already split into the same
-   kernels, lulesh, or -omp is a different design, myocyte). Sections that
+   kernels, lulesh, or -omp is a different design, myocyte, or lacks parts:
+   lebesgue-omp has only the kernel file, f16atomic-omp no bf16). Sections that
    run on the host in -cuda (amgmk's Matvec, Axpy) stay on the host. Read
    the CUDA version too: the port takes the CUDA binary's command-line
    arguments (the checker passes both the same ones) and matches its
@@ -107,8 +108,9 @@ If you were given a batch and told other agents work at the same time:
   a time.
 - Finish with one line per benchmark:
   `<name> | status | tier (corrected) | ratio | note | args | regex`
-  (args and regex when they differ from `subset.json`; mark a throughput
-  regex), then a list of anything in this skill that was wrong, missing or
+  (args and regex when they differ from `subset.json`, and always for a
+  benchmark missing from it: args from the -cuda Makefile `run` target, a
+  regex you wrote against both outputs; mark a throughput regex), then a list of anything in this skill that was wrong, missing or
   unclear.
 
 ## Core rules
@@ -226,7 +228,9 @@ If you were given a batch and told other agents work at the same time:
   PASS/FAIL; lowercase `pass`/`fail` (crc64) and `Valid` show as `-`, say
   so in the note). Keep the original's output files (iso2dfd's snapshots)
   unless they are huge. A device-name line can print the JACC backend name
-  instead (JACC exposes no device name); say so in the note.
+  instead (JACC exposes no device name); say so in the note. Dates: C
+  without `setlocale` prints in the C locale, `Libc.strftime` uses the
+  user's (Japanese month names): format by hand (lebesgue).
 - **Asserts.** The CMake Release build defines `NDEBUG`, so `assert()` is
   compiled out of the CUDA binary; the Makefile build keeps it. Port the
   asserts (`@assert`) as in the Makefile build and note any behaviour
@@ -278,6 +282,9 @@ If you were given a batch and told other agents work at the same time:
   - Checks that compare two device kernels with each other (pnpoly,
     interleave) cannot catch wrong inputs: compare a printed checksum or
     count with the CUDA output.
+  - A reference that shares every helper with the kernel: compare the
+    device output with a g++ build of the original's host reference (ntt:
+    all 64K values identical).
   - A kernel whose check runs on a buffer an earlier kernel already filled
     (relu impl2, f16max): clear the buffer before it in a scratch run.
   - A check whose input is already the answer (amgmk's relax starts at its
@@ -307,6 +314,9 @@ If you were given a batch and told other agents work at the same time:
   BlockAdjacentDifference, local copies of cub-style exchange code with no
   library linked) become plain JACC kernels, tier A, with no nsys vendor
   check. cuRAND device-API users stay D although the API is header-only.
+  `__shared__` used only as a cache (a stencil tile, a staged lookup table:
+  stencil1d, quantBnB) or `__syncthreads` with no shared data (wyllie) is
+  tier A: read global memory directly.
 - **Grid-stride loops** in the CUDA kernel become one work item per element
   (the port can then beat an oversized CUDA grid; that is fine), unless
   per-thread state carries along the loop (kiss's RNG): then keep one work

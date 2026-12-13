@@ -38,6 +38,17 @@ RTX 3060.
   element (interleave struct fields into a flat array).
 - Native: `+ - & | xor` and integer `max`/`min` (Float32/Float16 add too).
   Everything else (Float32 max/min, custom ops, exchange) is a CAS loop.
+  `atomicInc`/`atomicDec` are native through
+  `parentmodule(JACC.var"@atomic").Internal.UnsafeAtomics` (`inc_wrap`,
+  `dec_wrap`; Atomix's own dependency, no new package); a CAS loop under
+  contention was ~1000x slower (atomicIntrinsics).
+- The 3-argument op must be a callable struct: a plain function failed to
+  compile ("unsupported dynamic function invocation"). Parenthesise an
+  infix right-hand side: `a[i] & x % T` parses as `(a[i] & x) % T`.
+- No packed half2/bfloat162 atomic: update the pair as a UInt32 with a
+  packed-add callable-struct op (faster than two Float16 atomics). CUDA's
+  sm_86 f16x2 atomic is native, so FP16 stays ~8x slower; bf16x2 is a CAS
+  loop in CUDA too (f16atomic).
   Default ordering is seq_cst (`fence.sc.gpu`); CUDA's `atomicAdd` etc. are
   relaxed, so port them as `JACC.@atomic :monotonic ...` (seq_cst cost 2.5x
   in asmooth).
@@ -47,7 +58,8 @@ RTX 3060.
 - Float atomic max: read first and skip when not larger (as CUDA codes do),
   then `@atomic max`. Native and fastest: Int32 atomic min/max on the
   order-preserving key `b >= 0 ? b : b ⊻ typemax(Int32)` of the bit pattern
-  `b` (any sign).
+  `b` (any sign). Values known to be >= 0 order like their raw bits:
+  use the bit pattern as the key directly (lebesgue's Int64 max).
 - **Contention.** nvcc merges same-address `atomicAdd`s within a warp into
   one; Julia does not, so 32 consecutive work items adding to one address
   serialise. Arrange the work so consecutive work items add to different

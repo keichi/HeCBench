@@ -71,6 +71,9 @@ for `overrides.json` (the lead adds it).
   CUDA output text and report it; `--regex` tries one out. A benchmark
   missing from `subset.json` has no regex either: pass `--regex` as well,
   matching both outputs.
+- A mode in the `run` arguments too slow to finish in either build (wyllie's
+  O(n^2) ordered list at full size): check that mode at a small size and
+  measure the others.
 - Wrong or missing arguments: use the CUDA Makefile's `run` arguments with
   `--args ...` (`--args` alone means no arguments; it must come last, after
   `--regex`; values may start with `-`). If `run` lists several runs,
