@@ -73,6 +73,10 @@ Int32/Int64 expressions widen to Int64: write the literals as Int32
 
 ## Not expressible in JACC
 
+A benchmark that exists only as a PyTorch extension (braycurtis, dwconv1d:
+`torch.utils.cpp_extension`, no CMake target) is not ported: leave it
+`todo` with that reason.
+
 Mapped/pinned host memory (zerocopy; also pinned buffers for timed
 copies), asynchronous copies (overlap), events, `__constant__` memory
 (cmembench), device attributes (clock rate, SM count, pitch alignment),

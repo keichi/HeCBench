@@ -61,7 +61,12 @@ end ([Reference files](#reference-files)).
    device array (`cudaMalloc`); `JACC.zeros` adds a memset (see Timing).
 3. **Check:** `tools/check_jacc.py <name>` (uses the args in
    `src/jacc-common/overrides.json`, else `src/scripts/benchmarks/subset.json`;
-   pass `--args ...` otherwise). It must print `jacc=PASS`. Investigate if
+   otherwise `tools/check_jacc.py <name> --regex '...' --args ...`, with
+   `--args` last: everything after it goes to the program). A regex
+   matching several lines (two kernels, float and double) is summed on both
+   sides; match every timed line the original prints. Data paths: see Data
+   files in [special-cases.md](special-cases.md) (`../<name>-cuda/<file>`).
+   It must print `jacc=PASS`. Investigate if
    `ratio` > 2.0 (marked `slow`). `cuda=-` is expected when the CUDA binary
    prints no PASS/FAIL (e.g. a check behind a Makefile-only `-DVERIFY`).
    Problems with the reference binary, arguments, regex or GPU memory: read
@@ -213,7 +218,10 @@ If you were given a batch and told other agents work at the same time:
     device contracts: write `fma(a, b, c)` explicitly on both sides at the
     points nvcc contracts, or block fusion on the device. To match nvcc's
     contraction bit for bit, read the order from `cuobjdump -sass` (it does
-    not always contract left to right).
+    not always contract left to right). The reverse also happens: after
+    full unrolling (`@nexprs`) LLVM fused a loop-carried product into later
+    subtractions where nvcc's rolled loop did not (loopback, ~1 in 2000
+    values differed); block it with the same run-time-zero OR.
   - **`@fastmath` pitfalls.** It rewrites local variables named like Base
     functions (`inv`, `angle`) into `*_fast` calls ("unsupported call"):
     rename them. Inside it, `isnan` becomes `isnan_fast` and is always false:
@@ -320,7 +328,9 @@ If you were given a batch and told other agents work at the same time:
   check. cuRAND device-API users stay D although the API is header-only.
   `__shared__` used only as a cache (a stencil tile, a staged lookup table:
   stencil1d, quantBnB, a transpose staged then read in another order:
-  tensorT) or `__syncthreads` with no shared data (wyllie) is
+  tensorT; values one thread sums serially, matern; values handed to
+  neighbours that can be recomputed, stencil3d) or `__syncthreads` with
+  no shared data (wyllie, divergence) is
   tier A: read global memory directly.
 - **Grid-stride loops** in the CUDA kernel become one work item per element
   (the port can then beat an oversized CUDA grid; that is fine), unless
@@ -392,7 +402,10 @@ dominate); say so in the note.
   between, sum `elapsed_ns` over the iterations. `elapsed_ns` compiles
   once per closure type: bind the timed work to a named local closure
   and call `elapsed_ns(work)` once untimed (warming up the kernel alone
-  left 3 ms of compilation in scatterThrust's first timed call).
+  left 3 ms of compilation in scatterThrust's first timed call). If the
+  work updates data in place, make that call do nothing (a `Ref` repeat
+  count set to 0, loopback). `elapsed_ns` returns `UInt64`: convert with
+  `Int(...)` before subtracting two timings (scan printed 8e14 %).
 - If the original's timer does not synchronize after the work (ring: a
   device-to-device `cudaMemcpy` returns before the copy ends, so CUDA
   times the enqueue), copy its synchronization, not `elapsed_ns`

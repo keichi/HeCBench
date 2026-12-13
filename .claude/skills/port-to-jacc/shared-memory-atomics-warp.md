@@ -88,6 +88,13 @@ RTX 3060.
   Float32 where the original's result allows it, and note it.
 ## Reductions and cub block primitives
 
+- Block-wise scans (shared-memory Blelloch over independent fixed-size
+  blocks): one launch summing one 32-byte chunk per work item, then a
+  launch that adds the earlier chunks' sums of its block and scans its
+  chunk serially (scan: 1.47x; 128-byte chunks were 7x slower). Stable
+  block-local radix splits: per-segment digit histograms packed in a
+  `UInt128`, then a stable scatter (split: 1.76x).
+
 - **Block reductions.** `JACC.parallel_reduce` allocates, synchronises and
   copies to the host (~150 us per call; its default `init` is Float64 and
   it returns a 1-element array for tuple inits): never inside timed loops,

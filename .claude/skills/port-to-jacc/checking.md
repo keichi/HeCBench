@@ -28,6 +28,11 @@ deadlocks a plain NVIDIA run hides (bh). It reads args only from
 `overrides.json`/`subset.json`; for a benchmark in neither, run
 `compute-sanitizer --tool memcheck` on the julia command by hand.
 
+To find where a port's values first differ, copy the -cuda sources to
+scratch, add a `__device__` debug array the kernel writes intermediates
+into, read it back with `cudaMemcpyFromSymbol`, and compare with the same
+values from the port (loopback: pinned to one expression in minutes).
+
 ## The reference binary
 
 - No CMake target for `-cuda` (logic-resim): build it with the Makefile's
