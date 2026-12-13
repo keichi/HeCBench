@@ -431,7 +431,7 @@ rle,D,yes,lib,cuda,no,verified,2.44,"cub::DeviceRunLengthEncode::Encode -> gener
 rmsnorm,C,no,hw shared,omp,no,todo,,
 rmsnorm-quant,B,no,shared,cuda,no,todo,,
 rmsnorm-rope,C,no,hw,omp,no,todo,,
-rng-wallace,B,no,shared,omp,no,todo,,
+rng-wallace,B,yes,shared,omp,no,verified,1.08,"one work item per CUDA thread; the block's shared pool is double-buffered in global memory (read one copy, write the other, swap each launch), valid because WALLACE_NUM_OUTPUTS_PER_RUN and WALLACE_NUM_POOL_PASSES are 1; host RandN calls libm log/sin/cos; reference shares only lcg with the kernel"
 rodrigues,A,yes,,omp,no,verified,1.00,"no verdict; checked in a scratch script against a Float64 CPU rotation (9.4e-8); original matrix is transposed (rotates by -angle), kept; timed loop's first launch warmed up untimed on scratch copies"
 romberg,B,yes,shared,omp,no,verified,1.02,"ported from -cuda (-omp races on shared a/b and sums on the host in the timed loop); block reduction becomes 2 launches (17 row partials per work item to global scratch, then one work item per group sums in thread order and builds the table); GPU sum bit-identical to CUDA's; CUDA's thread 0 reads the column sums without __syncthreads (works within warp 0), the port uses the intended sums; host reference calls glibc exp/sin; thin margin: diff 9.6e-8 vs EPS 1e-7"
 rotary,A,yes,lib,omp,no,verified,1.00,"was D (thrust::tuple only as a lambda return type): plain elementwise kernel, one item per element; MT19937 + NormalFloat inputs, cos/sin/pow via libm ccall; the original check is one-sided ((r1 - o1) > 1e-3): a scratch run measured the two-sided max abs error at 4.8e-7; hard-coded size uses 7.9 GB of device memory"
