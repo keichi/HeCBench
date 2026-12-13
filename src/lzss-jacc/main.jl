@@ -21,6 +21,7 @@ const T = UInt32
 const BS = Int32(BLOCK_SIZE ÷ sizeof(T))  # symbols per data block
 
 @inline function match_kernel(i, input, lengths, offsets, nblk)
+  @inbounds begin
     g = Int32(i - 1)
     blk = g ÷ BS
     bufferStart = g - blk * BS
@@ -52,10 +53,12 @@ const BS = Int32(BLOCK_SIZE ÷ sizeof(T))  # symbols per data block
     lengths[j] = maxLen % UInt8
     offsets[j] = maxOffset % UInt8
     return nothing
+  end
 end
 
 # prefix[e] = exclusive prefix of the encoded sizes (0 for symbols covered by a match)
 @inline function encode_kernel(b, lengths, prefix, flagArrSize, dataSize, tmpFlagArr, minEncodeLength, nblk)
+  @inbounds begin
     b = Int32(b)
     flagPosition = 0x01
     byteFlag = 0x00
@@ -93,9 +96,11 @@ end
     dataSize[b] = total
     flagArrSize[b] = UInt32(flagCount)
     return nothing
+  end
 end
 
 @inline function write_kernel(i, input, lengths, offsets, prefix, dataSize, tmpData, minEncodeLength, nblk)
+  @inbounds begin
     g = Int32(i - 1)
     blk = g ÷ BS
     tid = g - blk * BS
@@ -115,10 +120,12 @@ end
         end
     end
     return nothing
+  end
 end
 
 # compressKernelIII: one item per (data block, thread) with the original's strided loops
 @inline function compact_kernel(i, flagOff, dataOff, tmpFlagArr, tmpData, flagArr, data)
+  @inbounds begin
     g = Int32(i - 1)
     blk = g ÷ Int32(THREAD_SIZE)
     t0 = g - blk * Int32(THREAD_SIZE)
@@ -138,9 +145,11 @@ end
         tid += Int32(THREAD_SIZE)
     end
     return nothing
+  end
 end
 
 @inline function decompress_kernel(t, output, numOfBlocks, flagOff, dataOff, flagArr, data)
+  @inbounds begin
     tid = Int32(t - 1)
     tid < numOfBlocks || return nothing
     flagArrOffset = flagOff[tid+1]
@@ -174,6 +183,7 @@ end
         end
     end
     return nothing
+  end
 end
 
 function main(args)
