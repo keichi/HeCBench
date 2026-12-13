@@ -76,7 +76,7 @@ bn,B,yes,shared,omp,yes,verified,0.73,genScore per-thread arrays become scalars 
 bonds,A,yes,,omp,yes,verified,0.91,no verdict; device sum identical to CUDA; literal type parameter shares host/device code; coupon dates computed before building the legs tuple
 boxfilter,B,yes,shared,omp,yes,verified,1.11,"row pass reads 21 pixels from global memory; extra JIT warm-up (both Average lines summed by the regex). Reference shares row_kernel, col_pass with the kernel"
 braycurtis,A,yes,,cuda,no,todo,,"not ported (decision): exists only as a PyTorch extension (torchpairwise, setup.py), no standalone CUDA binary or timing; check is tests/main.py against sklearn plus gradcheck"
-bscan,C,no,hw shared,cuda,no,todo,,
+bscan,C,yes,hw shared,cuda,no,verified,1.38,"no -omp; ballot+popc and warp_scan become two launches: one work item per block builds each warp's ballot word and the exclusive scan of warp totals, packed (prefix << 32) | ballot in a UInt64, then each output is popc(ballot & lanemask_lt) + prefix; every block scans its own copy of the input as in CUDA; a JACC.shared version was 3.3x slower; valid-ratio lines match CUDA exactly; regex sums the 6 block-size lines"
 bsearch,A,yes,shared,omp,yes,verified,0.95,"only shared use is a broadcast value (bs4 = bs3); verify() is behind -DDEBUG (off in the Makefile): runs with VERIFY=yes, passed"
 bspline-vgh,A,yes,,omp,yes,verified,1.81,"no args (Makefile run has none); 12000 walkers, each a launch + sync of ~10 us: launch-bound; JACC parallel_for is not specialized on f/args (dynamic dispatch per launch); a one-line JACC fix measured 1.07-1.11x"
 bsw,C,no,hw shared,cuda,no,todo,,
