@@ -232,6 +232,14 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
   shared loads (`NTuple{4,Float32}`): 1.47x -> 1.07x. A warp-uniform
   random draw lane 0 broadcasts each step can be advanced per lane from
   a register copy of the state (no barrier).
+- Shared memory per block is capped at 48 KB (JACC does not opt in to
+  the larger limit; 64 KB fails at launch): split bigger per-block
+  buffers (segsort's long pairs bin: within-tile stages in shared,
+  cross-tile stages in global). In such a split bitonic sort the
+  direction bit `(ix & k)` must use the index within the segment, not
+  the global offset (alternate segments sorted descending otherwise).
+  Per-size kernels that differ only in a size constant can be one
+  kernel with `SharedZeros{T,pad}()` as an argument (segsort, 13 bins).
 - Many shuffles/ballots per warp (btree insert): a ring of 4 shared slots,
   lane 0 clearing slot n+2, gives one barrier per primitive; the slot
   counter can be a non-escaping `Ref` in the kernel (no allocation); a
