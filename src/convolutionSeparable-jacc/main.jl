@@ -18,27 +18,33 @@ const COLUMNS_BLOCKDIM_X, COLUMNS_BLOCKDIM_Y, COLUMNS_RESULT_STEPS = 16, 8, 8
 # from global memory (neighbours are served by the L1/L2 caches); this is about
 # 2.7x slower than the tiled CUDA version on an RTX 3060. Staging the 17 filter
 # taps with JACC.shared made it ~7x slower still (JACC 1.5.1), so it is not used.
-@inline function conv_rows(i, dst, src, kernel, W::Int32, H::Int32)
+@inline function conv_rows(i, dst, src, k, W::Int32, H::Int32)
     y, x = divrem((i - 1) % Int32, W)
-    k = kernel
     s = 0.0f0
-    for j in -KERNEL_RADIUS:KERNEL_RADIUS
+    Base.Cartesian.@nexprs 17 t -> begin
+        j = Int32(t - 9)
         d = x + j
         v = (d >= Int32(0) && d < W) ? (@inbounds src[y * W + d + Int32(1)]) : 0.0f0
-        s += (@inbounds k[KERNEL_RADIUS - j + Int32(1)]) * v
+        s += k[18 - t] * v
     end
     @inbounds dst[y * W + x + Int32(1)] = s
     return nothing
 end
 
-@inline function conv_columns(i, dst, src, kernel, W::Int32, H::Int32)
-    y, x = divrem((i - 1) % Int32, W)
-    k = kernel
+@inline function conv_columns(i, dst, src, k, W::Int32, H::Int32)
+    # 32x8 tiles (W % 32 == 0 and H % 8 == 0 by the asserts) so vertical neighbours reuse L1
+    t0 = (i - 1) % Int32
+    blk, t = divrem(t0, Int32(256))
+    ty, tx = divrem(t, Int32(32))
+    by, bx = divrem(blk, W >> Int32(5))
+    y = by * Int32(8) + ty
+    x = bx * Int32(32) + tx
     s = 0.0f0
-    for j in -KERNEL_RADIUS:KERNEL_RADIUS
+    Base.Cartesian.@nexprs 17 t -> begin
+        j = Int32(t - 9)
         d = y + j
         v = (d >= Int32(0) && d < H) ? (@inbounds src[d * W + x + Int32(1)]) : 0.0f0
-        s += (@inbounds k[KERNEL_RADIUS - j + Int32(1)]) * v
+        s += k[18 - t] * v
     end
     @inbounds dst[y * W + x + Int32(1)] = s
     return nothing
@@ -46,8 +52,8 @@ end
 
 function convolution!(dst, buf, src, kernel, W::Int32, H::Int32)
     n = Int(W) * Int(H)
-    JACC.parallel_for(range = n, f = conv_rows, args = (buf, src, kernel, W, H), sync = false, shmem_size = 0)
-    JACC.parallel_for(range = n, f = conv_columns, args = (dst, buf, kernel, W, H), sync = false, shmem_size = 0)
+    JACC.parallel_for(range = n, f = conv_rows, args = (buf, src, kernel, W, H), sync = false, threads = 256, shmem_size = 0)
+    JACC.parallel_for(range = n, f = conv_columns, args = (dst, buf, kernel, W, H), sync = false, threads = 256, shmem_size = 0)
 end
 
 # conv_gold.cpp: double accumulation, zero padding
@@ -96,7 +102,7 @@ function main(args)
     h_Kernel = [Float32(crand(g) % 16) for _ in 1:KERNEL_LENGTH]
     h_Input = [Float32(crand(g) % 16) for _ in 1:(imageW * imageH)]
 
-    d_Kernel = JACC.array(h_Kernel)
+    d_Kernel = ntuple(i -> h_Kernel[i], 17)
     d_Input = JACC.array(h_Input)
     d_Buffer = JACC.zeros(Float32, imageW * imageH)
     d_Output = JACC.zeros(Float32, imageW * imageH)
