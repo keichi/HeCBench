@@ -561,7 +561,7 @@ warpsort,C,no,hw,cuda,no,todo,,
 wedford,C,no,hw shared,omp,no,todo,,
 wenofv,A,yes,,omp,no,verified,0.93,max rel error 0 as CUDA; the CUDA build has -fmad=false but device Julia contracts a*b+c to FMA (83 elements failed): nc() blocks fusion with an integer OR of a run-time zero; reference runs the same functions as the kernels (the original shares kernels.h); WENO polynomials generated from kernels.h; acoustic/advect x/y/z as one function by stride; 100 warm-up steps as the original
 winograd,A,yes,,omp,yes,verified,1.01,"no args; CUDA build has no -fopenmp, so the host share is serial too"
-wlcpow,B,no,shared,omp,no,todo,,
+wlcpow,A,yes,shared,omp,no,verified,0.90,"was B: __shared__ only caches the per-type tables, read from global directly; no PASS/FAIL in the original (jacc=-), checksum line identical to CUDA's; grid-stride loop becomes one work item per atom (threads=128); mt19937 + uniform_double copied from lci-jacc; outputs accumulate across launches, so reset after the JIT warm-up"
 wmma,C,no,hw,cuda,no,todo,,
 word2vec,B,no,shared,cuda,no,todo,,
 wordcount,D,yes,lib,omp,no,verified,0.92,"follows -cuda (wc.cu + ../wordcount-sycl/main.cpp); thrust::inner_product(plus, is_word_start) -> mapreduce(is_word_start, +, view(d,1:n-1), view(d,2:n); init=Int32(0)): GPUArrays' generic gpu_mapreduce_1d_kernel, not cub, so the port measures the generic reduction; the timed word_count includes the 256 MB host-to-device copy as in CUDA (dominates); CRand input; output identical to CUDA apart from timing; other backends untested"
