@@ -47,7 +47,12 @@ values from the port (loopback: pinned to one expression in minutes).
   (topk: an unchecked launch out of resources prints FAIL; bicgstab, see
   Asserts in SKILL.md), build a copy with the smallest fix and CMake's flags, install
   it as `build/cuda-sm80/bin/cuda/<name>` (keep the original as
-  `<name>.orig-cmake`), and say so in the note.
+  `<name>.orig-cmake`), and say so in the note. If left unfixed (blockScan:
+  one of 18 configurations fails its launch), say that its ~0 time is in
+  CUDA's sum. compute-sanitizer shows unchecked launch errors.
+- **Miscompiled reference:** output that differs from what the source says
+  (columnarSolver: row element 0 from the wrong climb): rebuild in scratch
+  with `-Xptxas -O0`; if that matches the port, say so in the note.
 - The installed binary can be stale against `build.ninja`'s defines
   (stencil-tc was built without `-DUSE_CUDNN=1`): check its output lines
   or `ldd`, and rebuild the target.
@@ -86,7 +91,10 @@ for `overrides.json` (the lead adds it).
   `--regex`; values may start with `-`). If `run` lists several runs,
   report the first and check that the others pass. If they take far too
   long (maxFlops 5000: ~45 min per binary), verify and time with smaller
-  ones.
+  ones, or fewer repeats (convolution1D: 10 instead of 1000), and report
+  the args. Where the original prints timed lines of different scope
+  (kernel only, and with allocation and copies: lud), match the kernel-only
+  line.
 - The checker sums all matches of the regex on each side, so a regex that
   matches several lines (block sizes, FP32 + FP64) compares totals; when
   the port prints fewer such lines than CUDA (a skipped section), narrow

@@ -6,6 +6,7 @@ spin-waits between work items. Numbers measured with JACC 1.5.1 on an
 RTX 3060.
 
 - [Shared memory](#shared-memory)
+- [Transposes](#transposes)
 - [Atomics](#atomics)
 - [Reductions and cub block primitives](#reductions-and-cub-block-primitives)
 - [Warp features](#warp-features)
@@ -31,6 +32,14 @@ RTX 3060.
   scalars, bit-packed bins in a `UInt128`, or a global scratch array
   interleaved by work item). Keep them as 32-bit elements even for C `char`.
 
+## Transposes
+
+- A staged transpose read from global memory directly can be slow for
+  8-byte elements (partial-sector writes; bitpermute 8.7x). Give each work
+  item a 2x2 block, load and store it with 16-byte vectors
+  (`NTuple{2,VecElement{Int64}}`), and pair lanes so one warp store fills
+  whole 32-byte sectors (bitpermute: 1.03x).
+
 ## Atomics
 
 - **`JACC.@atomic`** is Atomix's `@atomic`. `a[i] += x` returns the **new**
@@ -46,10 +55,10 @@ RTX 3060.
   InexactError checks cost randomAccess 3.76x -> 0.60x. Atomics need a whole array
   element (interleave struct fields into a flat array).
 - Native: `+ - & | xor` and integer `max`/`min` (Float32/Float16 add too).
-  Everything else (Float32 max/min, custom ops, exchange) is a CAS loop.
-  `atomicInc`/`atomicDec` are native through
-  `parentmodule(JACC.var"@atomic").Internal.UnsafeAtomics` (`inc_wrap`,
-  `dec_wrap`; Atomix's own dependency, no new package); a CAS loop under
+  Everything else (Float32 max/min, custom ops) is a CAS loop.
+  `atomicExch`, `atomicInc`/`atomicDec` are native through
+  `parentmodule(JACC.var"@atomic").Internal.UnsafeAtomics` (`right` for
+  exchange, `inc_wrap`, `dec_wrap`, as the 3-argument op; Atomix's own dependency, no new package); a CAS loop under
   contention was ~1000x slower (atomicIntrinsics).
 - The 3-argument op must be a Base operator (`+`, `max`) or a callable
   struct: a plain user function failed to compile ("unsupported dynamic function invocation"). Parenthesise an
@@ -91,7 +100,9 @@ RTX 3060.
 - Block-wise scans (shared-memory Blelloch over independent fixed-size
   blocks): one launch summing one 32-byte chunk per work item, then a
   launch that adds the earlier chunks' sums of its block and scans its
-  chunk serially (scan: 1.47x; 128-byte chunks were 7x slower). Stable
+  chunk serially (scan: 1.47x; 128-byte chunks were 7x slower). With many
+  chunks per block add a launch of group sums (16 chunks each) instead of
+  reading every earlier chunk sum (blockScan: 42 vs 126 ms). Stable
   block-local radix splits: per-segment digit histograms packed in a
   `UInt128`, then a stable scatter (split: 1.76x).
 

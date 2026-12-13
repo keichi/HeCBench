@@ -136,7 +136,8 @@ If you were given a batch and told other agents work at the same time:
   swaps per draw when n*n fits the engine's range, n <= 65535 for mt19937,
   else one `uniform_int(g, 0, i)` per swap; present-jacc's copy has only
   the first); `uniform_real_distribution<double>` (two draws) is
-  `uniform_double` in `src/lci-jacc`; `drand48`/`srand48`: call libc with
+  `uniform_double` in `src/lci-jacc` (for `minstd_rand0`, also two
+  draws: `src/phmm-jacc`); `drand48`/`srand48`: call libc with
   `ccall`. For other distributions add a clone to `HeCBenchJACC` only if it
   is short; otherwise use Julia's RNG when the port's own check is
   self-contained (CPU reference in the port), and say so in the note. Keep
@@ -221,7 +222,10 @@ If you were given a batch and told other agents work at the same time:
     not always contract left to right). The reverse also happens: after
     full unrolling (`@nexprs`) LLVM fused a loop-carried product into later
     subtractions where nvcc's rolled loop did not (loopback, ~1 in 2000
-    values differed); block it with the same run-time-zero OR.
+    values differed); block it with the same run-time-zero OR. Values CUDA
+    passes through shared memory are never fused with what follows: where
+    the port removes such an exchange, block fusion there (phmm: 541 of
+    3936 values were 1 ulp off).
   - **`@fastmath` pitfalls.** It rewrites local variables named like Base
     functions (`inv`, `angle`) into `*_fast` calls ("unsupported call"):
     rename them. Inside it, `isnan` becomes `isnan_fast` and is always false:
@@ -329,7 +333,9 @@ If you were given a batch and told other agents work at the same time:
   `__shared__` used only as a cache (a stencil tile, a staged lookup table:
   stencil1d, quantBnB, a transpose staged then read in another order:
   tensorT; values one thread sums serially, matern; values handed to
-  neighbours that can be recomputed, stencil3d) or `__syncthreads` with
+  neighbours that can be recomputed, stencil3d; a shared scan whose only
+  effect is a windowed min/max, morphology; per-thread private scratch,
+  urng) or `__syncthreads` with
   no shared data (wyllie, divergence) is
   tier A: read global memory directly.
 - **Grid-stride loops** in the CUDA kernel become one work item per element

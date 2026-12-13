@@ -15,6 +15,11 @@ Read when one of these situations arises; most ports need none of them.
 
 Make them deterministic and say so in the note.
 
+- A race that makes CUDA's own output vary between runs (urng: threads
+  overlap in a table): port the evident race-free intent (a commented-out
+  index), check it against a g++ host build of the original kernel, and
+  say so.
+
 - Races between blocks that decide the result (myocyte: two kernels write
   the same slots): try each ordering against CUDA's output and keep the
   matching one.
@@ -82,7 +87,9 @@ copies), asynchronous copies (overlap), events, `__constant__` memory
 (cmembench), device attributes (clock rate, SM count, pitch alignment),
 peer access between GPUs (p2p), FP8/FP4/MX formats, TF32 math modes, tensor
 cores (WMMA, wgmma), NCCL, the warp vote instructions themselves (vote),
-and the device `clock()`/`clock64()` counters (clock).
+the device `clock()`/`clock64()` counters (clock), and system-scope
+atomics on memory host and device share (atomicSystemWide: separate host
+and device copies updated concurrently, then merged per operation).
 Port what is expressible, mark the benchmark `not-expressible` where the
 missing feature is what the benchmark measures, and say exactly what is
 missing in the note. A not-expressible port keeps the original's output
