@@ -400,7 +400,7 @@ prefetch,A,yes,,cuda,no,not-expressible,-,"measures managed memory (cudaMallocMa
 present,A,yes,,omp,no,verified,1.38,"host checksum 3016416 equals a g++ build of the original's host code (the check cannot catch wrong inputs); crand keys; std::shuffle(minstd_rand0) via cpp_shuffle! (libstdc++ two-swaps-per-draw path); reference shares present_rounds and sp with the kernel; the original's untimed n=0 iteration is the warm-up. 1.32-1.38 on two quiet runs, not profiled"
 prna,B,no,shared,omp,no,todo,,
 projectile,A,yes,,omp,yes,verified,1.01,array of 5-Float32 structs; CRand inputs
-pso,B,no,atomic,omp,no,todo,,
+pso,B,yes,atomic,omp,no,verified,1.19,"float atomicAdd on gBest is JACC.@atomic; kernel uses device sin/pow, host reference and printed Result call glibc sinf/powf; reference shares fitness_function and F with the kernel (sin/pow passed in); warm-up on scratch copies; Result lines identical to CUDA's"
 putget,B,no,atomic shared,cuda,no,todo,,
 qem,C,no,hw,cuda,no,todo,,
 qkv,D,yes,lib shared,cuda,no,verified,0.99,"k2: cublasSgemm(T,N) -> mul! + JACC add_bias; k3: cublasLt BIAS epilogue (has_gelu hard-coded 0) -> same mul! + bias kernel, not fused; TF32 off in the original so default math matches; k1 plain JACC kernel; k4 JACC GEMM with 8x8 register blocks, float4 loads via VecElement, 4x8 warp shape (1.78x with 16x2), remaining ~1.5x vs CUDA's shared tiles; reference threaded over b*t (original OpenMP); verdict 'All results match' (checker shows -), mismatch exits 1; device line prints the JACC backend; all 4 kernels pass; other backends untested; regex sums the 4 kernels (k4 ~1.5x, others ~1.0-1.1x)"
