@@ -46,7 +46,10 @@ values from the port (loopback: pinned to one expression in minutes).
   bzlib.h, boost::filesystem as std::filesystem, are fine): report the
   recipe; the lead times both by hand.
 - **Broken reference:** if the original crashes or fails on this toolchain
-  (b+tree: `__restrict__` on per-block state one thread writes and others
+  (mpc: persistent kernels sized `SMs*2` with `__launch_bounds__(1024,2)`
+  deadlock on sm_86, 1536 threads per SM fit one 1024-thread block: size
+  the grid with `cudaOccupancyMaxActiveBlocksPerMultiprocessor`;
+  b+tree: `__restrict__` on per-block state one thread writes and others
   read after `__syncthreads` lets nvcc reuse stale loads, no results and
   no sanitizer error; topk: an unchecked launch out of resources prints FAIL; bicgstab, see
   Asserts in SKILL.md), build a copy with the smallest fix and CMake's flags, install

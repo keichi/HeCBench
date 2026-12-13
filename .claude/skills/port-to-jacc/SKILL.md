@@ -194,6 +194,9 @@ If you were given a batch and told other agents work at the same time:
     `Base.Math.sqrt_llvm(x)` is C's `sqrt` at no cost (grrt, cfd).
   - Float to narrow integer (implicit `unsigned char` conversions):
     `trunc(UInt8, x)` throws in kernels; use `unsafe_trunc(Int32, x) % UInt8`.
+  - Directed rounding in a CPU reference (`fesetround`, Boost.Interval):
+    TwoSum or an `fma` residual, then `nextfloat`/`prevfloat` by its sign,
+    with IEEE signed-zero rules (interval: bit-exact with g++).
   - C `round`/`lround` round ties away from zero:
     `round(x, RoundNearestTiesAway)`.
   - Copy integer and hex constants (LCG multipliers, masks) from the source
@@ -383,7 +386,9 @@ If you were given a batch and told other agents work at the same time:
   the same kernels, keep the labels, match all lines) that JACC cannot
   honour: keep the original's validation of them, otherwise ignore them, and
   say so in the note.
-- **Tier from keywords is often wrong**: read the CMake build too (ising's
+- **Tier from keywords is often wrong** (the "hw" tag also fires on
+  features -cuda already removed: commented-out `__fadd_rd`, software
+  `tex2D_sw`; grep for live uses): read the CMake build too (ising's
   `#ifdef CURAND` and su3's `-DMILC_COMPLEX` turn the library off).
   Commented-out includes and calls (ans, tsne's cufftExec) and type-only
   uses (`thrust::tuple` as a return type, rotary) do not count: grep for

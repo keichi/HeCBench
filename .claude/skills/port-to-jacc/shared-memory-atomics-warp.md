@@ -227,6 +227,11 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
   latency the original hid: stage those loads in shared memory first.
   When every lane needs the reduced value, the per-step tree beat one
   barrier plus a per-lane fold at block 1024 (rmsnorm-rope).
+- Ballot inside a shared-memory block (mpc): each lane stores a flag
+  byte, one lane packs 8 bytes per load with
+  `(w * 0x0102040810204080) >> 56`, ranks from popcounts of the bitmaps.
+- Decoupled lookback (a spin on the previous block's offset): count or
+  stage, `accumulate!` the block totals, then place (mpc 1.3x).
 - A block where only one warp computes (`if (tid < 32)`, lfib4): shrink
   the block to that warp (the 256-item version was 2.2x).
 - `__syncthreads_count`/`__syncthreads_or`: a per-round shared atomic

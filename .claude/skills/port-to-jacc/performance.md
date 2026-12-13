@@ -19,7 +19,8 @@ three experiments, then record the ratio and the suspected cause.
   with several porters on it the checker's ratio swings 2-3x, sometimes far
   more (bfs: 17x); short-kernel wall times reflect switching between
   processes (check `nvidia-smi --query-compute-apps`). Before calling a
-  port slow, rerun the checker, or compare kernel times only (ncu
+  port slow, rerun the checker, or compare kernel times only (nsys kernel
+  times also swung 2x under contention, gemv; ncu
   serialises kernels and stayed stable under contention:
   `ncu --metrics gpu__time_duration.sum -k regex:_parallel_for -c 3 <cmd>`;
   for per-kernel tables `nsys export -t sqlite` and query
@@ -58,6 +59,10 @@ three experiments, then record the ratio and the suspected cause.
   `ntuple(@inline(x -> ...), Val(N))` (otherwise a real call, 4x).
 - Checked Int32 `÷`/`%` matter even in 2-3 us kernels (reverse2D 2x):
   `Core.Intrinsics.sdiv_int`/`srem_int` where operands are in range.
+- Variable-count 64-bit shifts in hot loops are costly: work on the
+  32-bit half that holds the bit (mpc bit transpose 14 -> 8 ms).
+- 1024-item blocks fail to launch past 64 registers ("Block register
+  count exceeds device limit"); JACC has no maxregs: unroll less.
 - Few work items (~8192) under JACC's default block size can leave SMs
   idle (13 of 28, groupnorm): try `threads = 64`.
 - **Always pass `shmem_size = 0`** (unless the kernel uses `JACC.shared`).
