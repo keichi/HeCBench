@@ -119,6 +119,7 @@ function eval_cross(::Type{T}, nrows::Int, repeat::Int) where {T}
                              threads = 256, shmem_size = 0, sync = false)
     # JIT warm-up (the kernels overwrite d_o with the same values)
     k1(); k2(); k3()
+    fill!(d_o, floatmax(T))  # so the checked cross1 run cannot pass on the warm-up's results
 
     t = elapsed_ns() do
         for _ in 1:repeat
