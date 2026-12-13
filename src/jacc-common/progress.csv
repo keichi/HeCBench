@@ -37,7 +37,7 @@ attentionMultiHead,B,yes,lib shared,omp,no,verified,1.43,"was D (only cub::Block
 attentionMultiHeadKVCache,C,no,hw shared,cuda,no,todo,,
 awbarrier,C,no,hw shared,cuda,no,todo,,
 axhelm,B,yes,shared,omp,yes,verified,0.70,no verdict (maxError only); shared layer sweep split into 2 launches via global scratch; kernels 1.84 vs 0.73 ms (nsys) though the timed total is lower; LinearAlgebra for the eigen solve
-axpby,B,no,shared,omp,no,todo,,
+axpby,A,yes,shared,omp,no,verified,1.50,"was B: no __shared__ or atomics, only aligned vector loads; ported from -cuda (-omp has no multi-tensor apply); launches split as in the original, tensors are slices of one array per operand, the host builds a (start, length) block table inside the timed region; one work item per element instead of 512 threads x ILP 4; warmed up while CUDA times its cold first call; check can barely fail (output not cleared between chunk sizes): scratch run prefilled with -1e6 passes 13/13; needs ~6.3 GB on the GPU"
 b+tree,B,no,shared,omp,no,todo,,
 babelstream,B,no,shared,omp,no,todo,,
 background-subtract,A,yes,,omp,yes,verified,1.02,"exact check: kernel and reference share code, no muladd; x86-like double->uchar conversion; merged and 3-kernel paths both checked"
