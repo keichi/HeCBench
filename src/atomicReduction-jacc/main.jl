@@ -17,7 +17,7 @@ using .HeCBenchJACC
         Base.Cartesian.@nexprs 16 k -> (k <= V && (@inbounds s += in[j + Int32(k)]))
         j += nthreads * Int32(V)
     end
-    JACC.@atomic out[1] += s
+    JACC.@atomic :monotonic out[1] += s
     return nothing
 end
 
