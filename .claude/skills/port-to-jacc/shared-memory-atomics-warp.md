@@ -35,7 +35,8 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
   bincount's shared histogram with shared atomics. `JACC.shared(a)` copies
   a template array into each block: for a buffer written before it is
   read, or only zeroed, pass `SharedZeros{T,N}()` from `HeCBenchJACC`
-  (an isbits vector of zeros that reads no memory; older ports define a
+  (an isbits vector of zeros that reads no memory, though the copy still
+  stores every element and adds a barrier; older ports define a
   local `ZeroTemplate`; a `JACC.zeros` template made
   bincount 2-7x slower); a per-block buffer CUDA fills with other values
   needs a device template. `JACC.shared` contains a workgroup barrier
@@ -214,6 +215,18 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
   warp's ballot word and the exclusive scan of warp totals packed as
   `(prefix << 32) | ballot`, a second gives each output
   `popc(ballot & lanemask_lt) + prefix` (JACC.shared version 3.3x).
+- One CUDA warp per task with `__syncwarp`, warp-wide tickets and votes
+  (rsmt): one JACC block of 32 work items per warp, `__syncwarp` ->
+  `sync_workgroup`, ticket broadcast through shared memory (1.13x; one
+  serial work item per task was 5.5x). `reinterpret(Int16, sh)` gives
+  mixed-width views of a `shared_inline` buffer.
+- `__shfl_sync(v, k)` inside a k loop (row-local recurrences,
+  floydwarshall2): owning lanes publish KB columns to shared memory per
+  barrier and each lane advances them with the owners' own operations
+  (64 -> 8 barriers, exact). A per-step barrier also exposes global-load
+  latency the original hid: stage those loads in shared memory first.
+  When every lane needs the reduced value, the per-step tree beat one
+  barrier plus a per-lane fold at block 1024 (rmsnorm-rope).
 - A block where only one warp computes (`if (tid < 32)`, lfib4): shrink
   the block to that warp (the 256-item version was 2.2x).
 - `__syncthreads_count`/`__syncthreads_or`: a per-round shared atomic

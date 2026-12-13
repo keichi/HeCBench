@@ -150,7 +150,10 @@ If you were given a batch and told other agents work at the same time:
   `d(g)` or `d(g, mean, stddev)` for `normal_distribution<float>`, and
   `uniform_int(g, a, b)` for `uniform_int_distribution<int>` (a full
   32-bit range overflows it; libstdc++ then returns the raw draw: use
-  `g()`, radixsort2). Copy from other ports: `std::shuffle` is
+  `g()`, radixsort2). `std::mt19937_64` is `MT19937_64` in
+  `src/logic-rewrite-jacc/verify.jl` (copy it); its
+  `uniform_int_distribution` uses libstdc++'s 128-bit Lemire product
+  (local copy in `src/qem-jacc`). Copy from other ports: `std::shuffle` is
   `cpp_shuffle!` in `src/segment-reduce2-jacc` (both libstdc++ paths: two
   swaps per draw when n*n fits the engine's range, n <= 65535 for mt19937,
   else one `uniform_int(g, 0, i)` per swap; present-jacc's copy has only
@@ -237,7 +240,10 @@ If you were given a batch and told other agents work at the same time:
     Doing such emulation in Float64 is 1/64 rate on this GPU (12.5x).
   - bf16 (`nv_bfloat16`): store as `UInt16`, widen with
     `reinterpret(Float32, UInt32(x) << 16)`, narrow with round to nearest
-    even (GEMMs: see BF16 in [vendor-libraries.md](vendor-libraries.md)).
+    even in integer ops (GEMMs: see BF16 in [vendor-libraries.md](vendor-libraries.md)).
+    Never `Core.Intrinsics.fptrunc(Core.BFloat16, f)` or BFloat16s.jl in
+    kernels (decided): it is `cvt.rn.bf16.f32` on NVPTX but LLVM 18 lowers
+    it to a truncation on AMDGPU (gfx90a/gfx942/gfx1100).
   - A half stored into a `short` array (flame) converts through
     `__half::operator short()`: truncate to an integer and saturate.
   - When host and device code differ only in literal types, keep one code
@@ -283,8 +289,8 @@ If you were given a batch and told other agents work at the same time:
   in `subset.json` matches. Keep printf formats (`@printf`); `std::cout` of a
   float prints like `%g`. Keep the original's verdict words (`SUCCESS`,
   `Success`/`Fail(ure)`, `All tests passed`; the checker reads them as
-  PASS/FAIL; lowercase `pass`/`fail` (crc64), `Valid`, `Pass` (aes) and `matches`/`DOESN'T match`
-  (recursiveGaussian) show as `-`, say
+  PASS/FAIL; lowercase `pass`/`fail` (crc64), `Valid`, `Pass` (aes), `matches`/`DOESN'T match`
+  (recursiveGaussian) and `results match`/`results differ` (ECL codes) show as `-`, say
   so in the note). Keep the original's output files (iso2dfd's snapshots)
   unless they are huge; where the original reads a huge output back for a
   printed value (fpdc's compression ratio), compute the value and write the
@@ -441,6 +447,9 @@ If you were given a batch and told other agents work at the same time:
   - threaded host loops (`Threads.@threads`) that capture reassigned
     offsets (megablocks' reference: 13 min, then a GC segfault): move the
     body into a function taking the offsets.
+- `@inbounds begin ... end` does not reach into closures inside it
+  (`ntuple(...) do`, `j -> ...`): put `@inbounds` in the closure body
+  (rmsnorm-rope kept 30+ bounds-check branches).
 - A helper closure defined inside a kernel body may not be inlined
   (tonemapping: a real call, 2.3x): make it a top-level `@inline`
   function. `ntuple(m -> f(...), Val(4))` closures calling a helper can

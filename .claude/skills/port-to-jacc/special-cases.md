@@ -162,6 +162,10 @@ ratio of per-block counters).
 
 ## Multiple GPUs
 
+Pinned host memory with async copies on streams (overlap, base64e, qem):
+where overlap is what the benchmark measures, `not-expressible`; where it
+only feeds the kernel, `verified` with a note.
+
 **MPI and multi-GPU benchmarks are deferred**: do not port them in a
 batch; leave them `todo` with the note "MPI benchmark" or "multi-GPU
 benchmark: left todo by decision". MPI that is only behind an `#ifdef`
