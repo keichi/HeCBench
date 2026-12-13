@@ -14,8 +14,8 @@ const M = typemax(Int32)  # INT_MAX
 const SCALE_FACTOR = 300.0f0
 
 # glibc's float functions, so the host-generated video matches bit for bit
-cosf(x::Float32) = ccall(:cosf, Float32, (Float32,), x)
-logf(x::Float32) = ccall(:logf, Float32, (Float32,), x)
+cosf(x::Float32) = ccall((:cosf, "libm.so.6"), Float32, (Float32,), x)
+logf(x::Float32) = ccall((:logf, "libm.so.6"), Float32, (Float32,), x)
 
 # GCC's LCG; int arithmetic wraps, % truncates toward zero
 @inline lcg(s::Int32) = rem(A * s + C, M)
