@@ -3,6 +3,7 @@
 import JACC
 JACC.@init_backend
 using Printf
+using Base.Cartesian: @nexprs
 include(joinpath(@__DIR__, "..", "jacc-common", "HeCBenchJACC.jl"))
 using .HeCBenchJACC
 
@@ -35,10 +36,7 @@ const EPS = 1.0f0
     return alpha * 0.5f0
 end
 
-# Both CUDA kernels compute the same sums in the same order; the tiled one
-# stages BLOCK_SIZE data points at a time in shared memory. Without block
-# cooperation the tiled kernel reads them from global memory (all work
-# items of a warp read the same address), so both launch this kernel.
+# Both CUDA kernels compute the same sums in the same order.
 # -use_fast_math: @fastmath on the whole kernel.
 @inline function AIDW_Kernel(tid, dx, dy, dz, dnum::Int32, ix, iy, iz, area::Float32, avg_dist)
     @fastmath begin
@@ -62,7 +60,55 @@ end
     return nothing
 end
 
-const AIDW_Kernel_Tiled = AIDW_Kernel
+# Stands in for the template JACC.shared copies into shared memory: every
+# entry is written before it is read, so a constant zero needs no global load.
+struct ZeroTemplate <: AbstractVector{Float32} end
+Base.size(::ZeroTemplate) = (3 * BLOCK_SIZE,)
+Base.@propagate_inbounds Base.getindex(::ZeroTemplate, i::Int) = 0.0f0
+
+# Tiled version: each workgroup of BLOCK_SIZE stages BLOCK_SIZE data points at
+# a time in one shared array (sdx, sdy, sdz back to back). dnum and inum are
+# multiples of 1024, so every tile is full and every work item is in range
+# (CUDA's tail cases do not arise).
+@inline function AIDW_Kernel_Tiled(tid, dx, dy, dz, dnum::Int32, ix, iy, iz, area::Float32,
+                                   avg_dist, tmpl)
+    B = Int32(BLOCK_SIZE)
+    sh = JACC.shared(tmpl)
+    lid = (tid - 1) % Int32 % B + Int32(1)
+    @fastmath begin
+        @inbounds r_obs = avg_dist[tid]
+        r_exp = 0.5f0 / sqrt(Float32(dnum) / area)
+        alpha = half_alpha(r_obs, r_exp)
+        @inbounds six_t = ix[tid]
+        @inbounds siy_t = iy[tid]
+        sum_up = 0.0f0
+        sum_dn = 0.0f0
+        for m in Int32(0):B:dnum-Int32(1)
+            @inbounds begin
+                sh[lid] = dx[lid + m]
+                sh[lid + B] = dy[lid + m]
+                sh[lid + 2B] = dz[lid + m]
+            end
+            JACC.sync_workgroup()
+            # unrolled 4x with the loads first, as nvcc does; terms summed in order
+            for e in Int32(1):Int32(4):B
+                @nexprs 4 k -> @inbounds (x_k = sh[e + (k - 1)]; y_k = sh[e + (k - 1) + B];
+                                          z_k = sh[e + (k - 1) + 2B])
+                @nexprs 4 k -> begin
+                    six_s = six_t - x_k
+                    siy_s = siy_t - y_k
+                    dist = muladd(six_s, six_s, siy_s * siy_s)
+                    t = 1.0f0 / dist^alpha
+                    sum_dn += t
+                    sum_up = muladd(t, z_k, sum_up)
+                end
+            end
+            JACC.sync_workgroup()
+        end
+        @inbounds iz[tid] = sum_up / sum_dn
+    end
+    return nothing
+end
 
 # reference.h (an OpenMP loop in the -fopenmp host build)
 function reference(dx, dy, dz, dnum, ix, iy, iz, inum, area, avg_dist)
@@ -139,6 +185,8 @@ function main(args)
     d_ix, d_iy = JACC.array(ix), JACC.array(iy)
     d_iz = JACC.zeros(Float32, inum)
     a = (d_dx, d_dy, d_dz, dnum, d_ix, d_iy, d_iz, area, d_avg_dist)
+    at = (a..., ZeroTemplate())
+    SHMEM = 3 * BLOCK_SIZE * sizeof(Float32)
 
     JACC.parallel_for(range = inum, f = AIDW_Kernel, args = a, threads = BLOCK_SIZE, shmem_size = 0)
     if check != 0
@@ -146,7 +194,7 @@ function main(args)
         @printf("%s\n", ok ? "PASS" : "FAIL")
     end
 
-    JACC.parallel_for(range = inum, f = AIDW_Kernel_Tiled, args = a, threads = BLOCK_SIZE, shmem_size = 0)
+    JACC.parallel_for(range = inum, f = AIDW_Kernel_Tiled, args = at, threads = BLOCK_SIZE, shmem_size = SHMEM)
     if check != 0
         ok = verify(Array(d_iz), h_iz, inum, EPS)
         @printf("%s\n", ok ? "PASS" : "FAIL")
@@ -162,8 +210,8 @@ function main(args)
 
     time = elapsed_ns() do
         for _ in 1:iterations
-            JACC.parallel_for(range = inum, f = AIDW_Kernel_Tiled, args = a, sync = false,
-                              threads = BLOCK_SIZE, shmem_size = 0)
+            JACC.parallel_for(range = inum, f = AIDW_Kernel_Tiled, args = at, sync = false,
+                              threads = BLOCK_SIZE, shmem_size = SHMEM)
         end
     end
     @printf("Average execution time of AIDW_Kernel_Tiled %f (s)\n", (time * 1.0f-9) / iterations)
