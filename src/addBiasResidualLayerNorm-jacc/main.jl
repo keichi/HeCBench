@@ -77,7 +77,7 @@ end
 # addBiasResidualPostLayerNormV2: B = n / 8, 4 pairs per work item
 function v2_kernel(i, out::AbstractVector{T}, input, bias, gamma, beta,
                    eps::Float32, n::Int32, B::Int32) where {T}
-    sh = JACC.shared(SharedZeros{Float32,SHN}())
+    sh = shared_inline(SharedZeros{Float32,SHN}())
     bid, tid = divrem((i - 1) % Int32, B)
     half = bid * n ÷ Int32(2)
     @inline function ld(k)
@@ -125,7 +125,7 @@ end
 # addBiasResidualPostLayerNorm<T, N>: B = min(n, 256), N trips per work item
 function n_kernel(i, ::Val{N}, out::AbstractVector{T}, input, bias, gamma, beta,
                   eps::Float32, n::Int32, B::Int32) where {N,T}
-    sh = JACC.shared(SharedZeros{Float32,SHN}())
+    sh = shared_inline(SharedZeros{Float32,SHN}())
     bid, tid = divrem((i - 1) % Int32, B)
     row = bid * n
     cache = ntuple(Val(N)) do k
@@ -166,7 +166,7 @@ end
 # biased sum is stored in out between the passes
 function general_kernel(i, out::AbstractVector{T}, input, bias, gamma, beta,
                         eps::Float32, n::Int32, B::Int32) where {T}
-    sh = JACC.shared(SharedZeros{Float32,SHN}())
+    sh = shared_inline(SharedZeros{Float32,SHN}())
     bid, tid = divrem((i - 1) % Int32, B)
     hn = n ÷ Int32(2)
     base = bid * n ÷ Int32(2)

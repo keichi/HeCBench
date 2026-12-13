@@ -93,7 +93,7 @@ function k_ip1(i, n::Int32, ar, ai, cr, ci, outr, outi, offset::Int32)
     i0 = Int32(i) - Int32(1)
     tid = i0 % BLOCK_SIZE
     blk = i0 ÷ BLOCK_SIZE
-    s = JACC.shared(SharedZeros{Float64,512}())
+    s = shared_inline(SharedZeros{Float64,512}())
     @inbounds begin
         if i0 < n
             a = ar[i0+1]; b = ai[i0+1]; c = cr[i0+1]; d = ci[i0+1]
@@ -120,7 +120,7 @@ function k_ip2(i, number_of_atoms::Int32, ir, ii, outr, outi)
     i0 = Int32(i) - Int32(1)
     tid = i0 % BLOCK_SIZE
     blk = i0 ÷ BLOCK_SIZE
-    s = JACC.shared(SharedZeros{Float64,512}())
+    s = shared_inline(SharedZeros{Float64,512}())
     @inbounds begin
         number_of_blocks = (number_of_atoms - Int32(1)) ÷ BLOCK_SIZE + Int32(1)
         number_of_patches = (number_of_blocks - Int32(1)) ÷ BLOCK_SIZE + Int32(1)

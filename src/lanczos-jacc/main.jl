@@ -75,7 +75,7 @@ Base.@propagate_inbounds Base.getindex(::ZeroTemplate{T}, i::Int) where {T} = ze
 
 # dot_product_kernel: block tree reduction in shared memory, one partial per block.
 @inline function dot_product_kernel(i, n::Int32, x, y, z, tmpl)
-    result = JACC.shared(tmpl)
+    result = shared_inline(tmpl)
     i0 = (i - 1) % Int32
     blk, tid = divrem(i0, Int32(TPB))
     T = eltype(x)
@@ -108,7 +108,7 @@ end
 # no lockstep warps, so a block barrier separates the tree levels (each level
 # reads only entries that level does not write, so the order is CUDA's).
 @inline function warp_multiply_kernel(i, ::Val{G}, rows::Int32, row_ptr, col_ind, values, x, y, tmpl) where {G}
-    result = JACC.shared(tmpl)
+    result = shared_inline(tmpl)
     index = (i - 1) % Int32
     lid = index % Int32(TPB)
     r, lane = divrem(index, Int32(G))

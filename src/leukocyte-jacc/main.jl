@@ -559,7 +559,7 @@ const LAMBDA = 8.0f0 * MU + 1.0f0
 # computation and writes back first. Two extra barriers order the phases.
 function imgvf_kernel(gi, IMGVF_array, I_array, I_offsets, m_array, n_array,
                       vx::Float32, vy::Float32, e::Float32, cutoff::Float32, max_iterations::Int32)
-    sh = JACC.shared(SharedZeros{Float32,SH_LEN}())
+    sh = shared_inline(SharedZeros{Float32,SH_LEN}())
     g = (gi - 1) % Int32
     cell_num = g ÷ LOCAL_WORK_SIZE
     thread_id = g % LOCAL_WORK_SIZE

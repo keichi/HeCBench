@@ -104,7 +104,7 @@ end
 # block's shared flags (sh[1] repeat, sh[2] s_repeat_kernel).
 @inline function step_2(i, zeros, zeros_size_b, cover_row, cover_column,
                         row_of_star_at_column, column_of_star_at_row, flags, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     i0 = (i - 1) % Int32
     tid = i0 % Int32(max_threads_per_block)
     b = i0 ÷ Int32(max_threads_per_block)
@@ -169,7 +169,7 @@ end
 # atomic loads/stores; its __threadfence is a release store.
 @inline function step_4(i, zeros, zeros_size_b, cover_row, cover_column,
                         column_of_star_at_row, column_of_prime_at_row, flags, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     i0 = (i - 1) % Int32
     tid = i0 % Int32(max_threads_per_block)
     b = i0 ÷ Int32(max_threads_per_block)

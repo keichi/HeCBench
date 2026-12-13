@@ -47,7 +47,7 @@ end
 end
 
 @inline function k1_kernel(i, input, J, dim::Int32, nt::Int32)
-    sh = JACC.shared(SharedZeros{Float32,NSH}())
+    sh = shared_inline(SharedZeros{Float32,NSH}())
     b, tid = block_ids(i, nt)
     xo = Int64(b) * dim
     Jo = Int64(b) * dim * dim
@@ -145,7 +145,7 @@ end
 end
 
 @inline function k2_kernel(i, input, J4, dim::Int32, nt::Int32)
-    sh = JACC.shared(SharedZeros{Float32,NSH}())
+    sh = shared_inline(SharedZeros{Float32,NSH}())
     b, tid = block_ids(i, nt)
     lane = tid & Int32(31)
     warp = tid >> Int32(5)

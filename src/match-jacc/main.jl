@@ -91,7 +91,7 @@ end
 # Match2 (S1 = NDIM) and Match3 (S1 = NDIM + 1, padded rows): float buffers
 # buffer1 [M2W*S1], buffer2 [M2H*NDIM], scores [M2W*M2H] packed in one array.
 @inline function match23(i, d_pts1, d_pts2, d_score, d_index, tmpl, ::Val{S1}) where {S1}
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     B2 = M2W * S1
     SC = B2 + M2H * NDIM
     t = (i - 1) % Int32
@@ -145,7 +145,7 @@ end
 # Match4: float4 buffers buffer1 [M2W*(ND4+1)], buffer2 [M2H*ND4], then
 # scores [M2W*M2H] floats (64 float4 slots).
 @inline function match4(i, p1v, p2v, d_score, d_index, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     shf = reinterpret(Float32, sh)
     S1 = ND4 + Int32(1)
     B2 = M2W * S1
@@ -201,7 +201,7 @@ end
 # Match5 (scores in shared memory, Six = false) and Match6 (per-thread maxima,
 # reduced through buffer1 reused as scores/indices, Six = true).
 @inline function match56(i, p1v, p2v, d_score, d_index, tmpl, ::Val{Six}) where {Six}
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     shf = reinterpret(Float32, sh)
     shi = reinterpret(Int32, sh)
     S1 = ND4 + Int32(1)
@@ -309,7 +309,7 @@ end
 # Match7: block (M7W, M7H/M7R), buffer1 [M7W*ND4] with skewed columns,
 # buffer2 [M7H*ND4]; each thread scores M7R rows.
 @inline function match7(i, p1v, p2v, d_score, d_index, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     shf = reinterpret(Float32, sh)
     shi = reinterpret(Int32, sh)
     NT = M7W * (M7H ÷ M7R)
@@ -358,7 +358,7 @@ end
 # compute) and Match9 (block (M7W, M7H/M7R/NRX), all compute): each thread
 # scores M7R rows against NRX points.
 @inline function match89(i, p1v, p2v, d_score, d_index, tmpl, ::Val{BY}) where {BY}
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     shf = reinterpret(Float32, sh)
     shi = reinterpret(Int32, sh)
     NT = M7W * BY
@@ -421,7 +421,7 @@ end
 # Match10: like Match8 with buffer2 [M7H*NUM] streamed in NUM-float4 slices,
 # the next slice prefetched into a register.
 @inline function match10(i, p1v, p2v, d_score, d_index, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     shf = reinterpret(Float32, sh)
     shi = reinterpret(Int32, sh)
     BY = M7H ÷ M7R

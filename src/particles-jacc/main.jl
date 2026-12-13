@@ -220,7 +220,7 @@ Base.@propagate_inbounds function store_tile!(dst_key, dst_val, sh, base::UInt32
 end
 
 @inline function bitonic_sort_local1(i, dst_key, dst_val, src_key, src_val, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     g = (i - 1) % UInt32
     H = LOCAL_SIZE_LIMIT ÷ 0x2
     blk = g ÷ H
@@ -276,7 +276,7 @@ end
 
 @inline function bitonic_merge_local(i, dst_key, dst_val, src_key, src_val, arrayLength::UInt32,
                                      size::UInt32, stride0::UInt32, dir::UInt32, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     g = (i - 1) % UInt32
     H = LOCAL_SIZE_LIMIT ÷ 0x2
     tid = g % H

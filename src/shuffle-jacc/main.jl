@@ -55,7 +55,7 @@ end
 
 # __shfl(value, 0): every lane reads lane 0 of its warp (lane 0 holds arg)
 @inline function bcast_shfl_kernel(i, ::Val{SG}, arg::Int32, out) where {SG}
-    sh = JACC.shared(SharedZeros{Int32,BUF_SIZE}())
+    sh = shared_inline(SharedZeros{Int32,BUF_SIZE}())
     tid = (i - 1) % Int32
     value = (tid & Int32(SG - 1)) == 0 ? arg : Int32(0)
     @inbounds sh[tid+1] = value
@@ -67,7 +67,7 @@ end
 
 # value += __shfl_xor(value, mask) for mask = 1, 2, 4, ... < SG - 1
 @inline function bcast_shfl_xor_kernel(i, ::Val{SG}, out) where {SG}
-    sh = JACC.shared(SharedZeros{Int32,BUF_SIZE}())
+    sh = shared_inline(SharedZeros{Int32,BUF_SIZE}())
     tid = (i - 1) % Int32
     value = tid & Int32(SG - 1)
     mask = Int32(1)

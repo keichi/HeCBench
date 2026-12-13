@@ -206,7 +206,7 @@ end
 @inline function bc_kernel(gi, bc, R, C, F, n::Int32, m::Int32, d, sigma, delta, Q, Q2, S,
                            endpoints, next_source, start::Int32, end_::Int32, jia, diameters,
                            source_vertices, approx::Bool, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     nthreads = Int32(MAX_THREADS_PER_BLOCK)
     blk, j = divrem((gi - 1) % Int32, nthreads)
     # row offsets of this block's per-source buffers (CUDA's pitched rows)

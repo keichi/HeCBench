@@ -155,7 +155,7 @@ function k_mat_J(i, ::Type{T}, xlec, p2c, n_pbf::Int32, D, J_PI, Q) where {T}
     ty = tid ÷ BLOCKSIZE
     bi = blk % n_pbf
     bj = blk ÷ n_pbf
-    elem = JACC.shared(SharedZeros{Float64,64}())
+    elem = shared_inline(SharedZeros{Float64,64}())
     bj > bi && return nothing
     @inbounds begin
         ij = dij2intindex(bi, bj)
@@ -196,7 +196,7 @@ function k_mat_K(i, ::Type{T}, xlec, p2c, n_pbf::Int32, D, K_PI, Q) where {T}
     ty = tid ÷ BLOCKSIZE
     bi = blk % n_pbf
     bk = blk ÷ n_pbf
-    elem = JACC.shared(SharedZeros{Float64,64}())
+    elem = shared_inline(SharedZeros{Float64,64}())
     bk > bi && return nothing
     @inbounds begin
         ik = dij2intindex(bi, bk)

@@ -49,7 +49,7 @@ end
 @inline sidx(x, y, z) = x * Int32(36) + y * Int32(6) + z + Int32(1)
 
 function run_solver(i, spd, mask, sol_in, sol_out, con, list, xdim::Int32, ydim::Int32, zdim::Int32, nIter::Int32)
-    sh = JACC.shared(SharedZeros{Float64,216}())
+    sh = shared_inline(SharedZeros{Float64,216}())
     t = (i - 1) % Int32
     list_idx = t ÷ Int32(64)
     tIdx = t % Int32(64)

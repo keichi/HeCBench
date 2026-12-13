@@ -16,7 +16,7 @@ const sos_width = 6  # https://www.mathworks.com/help/signal/ref/sosfilt.html
 
 @inline function sosfilt_kernel(i, n_signals::Int32, n_samples::Int32, n_sections::Int32,
                                 zi_width::Int32, sos, zi, x_in, s_out_init)
-    s_out = JACC.shared(s_out_init)  # zeros: "Reset shared memory", then a barrier
+    s_out = shared_inline(s_out_init)  # zeros: "Reset shared memory", then a barrier
     t = (i - 1) % Int32
     tx = t % Int32(THREADS)
     ty = t ÷ Int32(THREADS)

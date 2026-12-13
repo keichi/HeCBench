@@ -498,7 +498,7 @@ const TILE_BYTES = 4 * Int(kNeighborBlock) * sizeof(Float64)
                                            cutoff_squared::Float64, offsets, cell_particles,
                                            neighbor_counts, tmpl)
     B = kNeighborBlock
-    tile = JACC.shared(tmpl)
+    tile = shared_inline(tmpl)
     i0 = (i - 1) % Int32
     tid = i0 % B
     @inbounds task = tasks[i0÷B+1]

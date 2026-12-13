@@ -18,7 +18,7 @@ const SHMEM = THREADS_PER_BLOCK * sizeof(Float64)
 # (every step is reached by all work items), and the final warp's shfl_down
 # tree as a shared tree with a barrier per step (same order for lane 0).
 @inline function reduce_kernel(i, inputVec, outputVec, inputSize::Int32, nthreads::Int32, outputSize::Int32)
-    tmp = JACC.shared(SharedZeros{Float64,THREADS_PER_BLOCK}())
+    tmp = shared_inline(SharedZeros{Float64,THREADS_PER_BLOCK}())
     tid = (i - 1) % Int32
     rank = tid % Int32(THREADS_PER_BLOCK)
     blk = tid ÷ Int32(THREADS_PER_BLOCK)
@@ -54,7 +54,7 @@ end
 
 # reduceFinal: one block of 256
 @inline function reduce_final(i, inputVec, result, inputSize::Int32)
-    tmp = JACC.shared(SharedZeros{Float64,THREADS_PER_BLOCK}())
+    tmp = shared_inline(SharedZeros{Float64,THREADS_PER_BLOCK}())
     rank = (i - 1) % Int32
     temp_sum = 0.0
     k = rank

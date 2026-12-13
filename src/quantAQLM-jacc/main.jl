@@ -28,7 +28,7 @@ const SH_B = 4 * 32 * Int(F)                # sh_b as UInt32, then the reduction
 @inline function code1x16_matvec_kernel(i, A, B, b_off::Int32, C, c_off::Int32, codebook,
                                         prob_m::Int32, prob_k::Int32, sizes::NTuple{4,Int32},
                                         codebook_stride::Int32, ::Val{TH}, tmpl) where {TH}
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     bid, t = divrem((i - 1) % Int32, Int32(TH))
     lane = t & Int32(31)
     a_gl_stride = prob_k ÷ Int32(64)

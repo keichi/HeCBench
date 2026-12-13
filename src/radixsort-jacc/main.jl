@@ -31,7 +31,7 @@ Base.size(::ZeroTemplate{N}) where {N} = (N,)
 Base.@propagate_inbounds Base.getindex(::ZeroTemplate, i::Int) = UInt32(0)
 
 @inline function sort_blocks_kernel(i, keysIn, keysOut, tmpl, nbits::UInt32, startbit::UInt32)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     T = CTA_SIZE
     g = (i - 1) % Int32
     l = g % T                           # threadIdx.x
@@ -173,7 +173,7 @@ end
 end
 
 @inline function scan_local1_kernel(i, dst, src, tmpl, size::Int32)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     g = (i - 1) % Int32
     tid = g % WORKGROUP_SIZE
     @inbounds begin
@@ -195,7 +195,7 @@ end
 end
 
 @inline function scan_local2_kernel(i, buf, dst, src, tmpl, N::Int32, arrayLength::Int32)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     g = (i - 1) % Int32
     tid = g % WORKGROUP_SIZE
     data = UInt32(0)

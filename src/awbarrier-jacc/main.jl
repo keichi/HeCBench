@@ -28,7 +28,7 @@ const TILE = Int32(256)   # elements per tile == threads per block
 end
 
 @inline function tile_sync(i, inp, out, numTiles::Int32, numOps::Int32, nblocks::Int32, tmpl)
-    s = JACC.shared(tmpl)
+    s = shared_inline(tmpl)
     bid, t = divrem((i - 1) % Int32, TILE)
     tile = bid
     while tile < numTiles
@@ -43,7 +43,7 @@ end
 end
 
 @inline function tile_pipelined(i, inp, out, numTiles::Int32, numOps::Int32, nblocks::Int32, tmpl)
-    s = JACC.shared(tmpl)   # s[2][TILE]
+    s = shared_inline(tmpl)   # s[2][TILE]
     bid, t = divrem((i - 1) % Int32, TILE)
     tile = bid
     if tile < numTiles

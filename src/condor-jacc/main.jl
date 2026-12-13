@@ -35,7 +35,7 @@ end
 
 # dense_temperature_team: one warp per point, lanes stride over the nodes
 function team_kernel(i, xp, yp, zp, nd, npoints::Int32, nnodes::Int32, t_init, temperature)
-    sh = JACC.shared(SharedZeros{Float64,1024}())
+    sh = shared_inline(SharedZeros{Float64,1024}())
     i0 = (i - 1) % Int32
     t = i0 % Int32(1024)       # index in the shared buffer (blocks <= 1024)
     lane = i0 & Int32(31)

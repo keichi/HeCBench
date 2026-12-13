@@ -100,7 +100,7 @@ struct Cas01 end
                               num_indptr::Int32, num_iters::Int32,
                               alpha, beta, gamma, grad_alpha, new_beta,
                               train_losses, vali_losses, locks, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     bid, t = divrem((i - 1) % Int32, Int32(BLOCK_DIM))
     nt = Int32(NT)
     NG = Int32(0)          # _new_gamma

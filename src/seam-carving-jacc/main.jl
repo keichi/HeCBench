@@ -79,7 +79,7 @@ function k_M_step1(i, cl, cu, cr, M, w::Int32, h::Int32, cw::Int32, base_row::In
     i0 = Int32(i) - Int32(1)
     tid = i0 % COMPUTE_M_BLOCKSIZE_X
     bid = i0 ÷ COMPUTE_M_BLOCKSIZE_X
-    cache = JACC.shared(SharedZeros{Int32,256}())
+    cache = shared_inline(SharedZeros{Int32,256}())
     cur = Int32(0)                    # m_cache offset; the swap buffer is at the other half
     swp = COMPUTE_M_BLOCKSIZE_X
     column = bid * COMPUTE_M_BLOCKSIZE_X + tid
@@ -148,7 +148,7 @@ end
 # compute_M_kernel_small: one block of current_w (<= 256) work items
 function k_M_small(i, cl, cu, cr, M, w::Int32, h::Int32, cw::Int32)
     column = Int32(i) - Int32(1)
-    cache = JACC.shared(SharedZeros{Int32,512}())
+    cache = shared_inline(SharedZeros{Int32,512}())
     cur = Int32(0)
     swp = cw
     ix = column
@@ -200,7 +200,7 @@ function k_min_reduce(i, values, idx_in, idx_out, size::Int32, nblocks::Int32)
     i0 = Int32(i) - Int32(1)
     tid = i0 % REDUCE_BLOCKSIZE_X
     bid = i0 ÷ REDUCE_BLOCKSIZE_X
-    cache = JACC.shared(SharedZeros{Int32,256}())   # values, then indices
+    cache = shared_inline(SharedZeros{Int32,256}())   # values, then indices
     column = bid * REDUCE_BLOCKSIZE_X + tid
     grid_size = nblocks * REDUCE_BLOCKSIZE_X
     min_v = INT_MAX

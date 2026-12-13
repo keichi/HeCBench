@@ -39,7 +39,7 @@ end
 
 @inline function bincount_shared(i, output, input, nbins::Int32, minvalue, maxvalue,
                                  input_size::Int32, ztmpl)
-    smem = JACC.shared(ztmpl)  # zeroed per block, synchronised
+    smem = shared_inline(ztmpl)  # zeroed per block, synchronised
     if i <= input_size
         @inbounds v = input[i]
         if v >= minvalue && v <= maxvalue

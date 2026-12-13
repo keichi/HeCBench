@@ -148,7 +148,7 @@ Base.@propagate_inbounds Base.getindex(::ZeroTemplate, i::Int) = Int32(0)
 
 # shared-memory tree reduction of each block's per-thread values (CUDA's cache[])
 @inline function block_reduce_store!(out, temp::Int32, i, tmpl)
-    cache = JACC.shared(tmpl)
+    cache = shared_inline(tmpl)
     T = Int32(threadsPerBlock)
     ci = (i - 1) % Int32 % T + Int32(1)
     @inbounds cache[ci] = temp

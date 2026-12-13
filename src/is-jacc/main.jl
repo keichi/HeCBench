@@ -122,7 +122,7 @@ end
 # block-wise inclusive Hillis-Steele scan in shared memory (in place: source
 # and destiny are the same buffer, as in the original)
 function rank_kernel_4(i, tmpl, source, destiny, sum, number_of_blocks::Int32, nt::Int32)
-    shared_data = JACC.shared(tmpl)
+    shared_data = shared_inline(tmpl)
     i0 = (i - 1) % Int32
     bid = i0 ÷ nt
     tid = i0 % nt
@@ -155,7 +155,7 @@ end
 
 # exclusive scan of the block sums (one block)
 function rank_kernel_5(i, tmpl, source, destiny, nt::Int32)
-    shared_data = JACC.shared(tmpl)
+    shared_data = shared_inline(tmpl)
     tid = (i - 1) % Int32
     @inbounds shared_data[tid+1] = Int32(0)
     position = nt + tid
@@ -219,7 +219,7 @@ function full_verify_kernel_2(i, key_buff2, key_buff_ptr_global, key_array)
 end
 
 function full_verify_kernel_3(i, tmpl, key_array, global_aux, nt::Int32)
-    shared_data = JACC.shared(tmpl)
+    shared_data = shared_inline(tmpl)
     i0 = (i - 1) % Int32
     bid = i0 ÷ nt
     tid = i0 % nt

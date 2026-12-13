@@ -30,7 +30,7 @@ const SH_N = Int(W_QUEUE_SIZE) + 3
 
 @inline function sssp_kernel(gi, nodes, edges, cost, color, q1, q2, n_t, head, tail, overflow,
                              gray_shade, iter, WG::Int32, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     gtid = (gi - 1) % Int32
     tid = gtid % WG
     o = Int32(1)

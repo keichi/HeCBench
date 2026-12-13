@@ -289,7 +289,7 @@ function calc_hairpin_stack_exterior_multibranch(idx, d::Int32, n::Int32, s, bcp
 end
 
 function calc_internal(idx, d::Int32, n::Int32, s, bcp, v, P)
-    sh = JACC.shared(SharedZeros{Float32,NTHREAD}())
+    sh = shared_inline(SharedZeros{Float32,NTHREAD}())
     t = (idx - 1) % Int32
     i = t ÷ Int32(NTHREAD)
     tid = t % Int32(NTHREAD)   # threadIdx.x * blockDim.y + threadIdx.y of the 8x16 block
@@ -322,7 +322,7 @@ function calc_internal(idx, d::Int32, n::Int32, s, bcp, v, P)
 end
 
 function calc_coaxial(idx, d::Int32, n::Int32, s, bcp, v, y, w5, w3, P)
-    sh = JACC.shared(SharedZeros{Float32,NTHREAD}())
+    sh = shared_inline(SharedZeros{Float32,NTHREAD}())
     t = (idx - 1) % Int32
     i = t ÷ Int32(NTHREAD)
     tid = t % Int32(NTHREAD)
@@ -484,7 +484,7 @@ function calc_wl(idx, d::Int32, n::Int32, s, bcp, v, z, wq, w, wl, P)
 end
 
 function calc_xl(idx, d::Int32, n::Int32, z, yl, xl)
-    sh = JACC.shared(SharedZeros{Float32,NTHREAD}())
+    sh = shared_inline(SharedZeros{Float32,NTHREAD}())
     t = (idx - 1) % Int32
     i = t ÷ Int32(NTHREAD)
     tid = t % Int32(NTHREAD)
@@ -514,7 +514,7 @@ function calc_xl(idx, d::Int32, n::Int32, z, yl, xl)
 end
 
 function calc_z(idx, d::Int32, n::Int32, s, bcp, v, z, xl, wq, P)
-    sh = JACC.shared(SharedZeros{Float32,NTHREAD}())
+    sh = shared_inline(SharedZeros{Float32,NTHREAD}())
     t = (idx - 1) % Int32
     i = t ÷ Int32(NTHREAD)
     tid = t % Int32(NTHREAD)
@@ -598,7 +598,7 @@ function calc_x(idx, d::Int32, n::Int32, yl, y, w, wl, xl, x, P)
 end
 
 function calc_w5_and_w3(idx, d::Int32, n::Int32, w5, w3, wq)
-    sh = JACC.shared(SharedZeros{Float32,NTHREAD}())
+    sh = shared_inline(SharedZeros{Float32,NTHREAD}())
     tid = (idx - 1) % Int32
     o = Int32(1)
     w5tmp = INF

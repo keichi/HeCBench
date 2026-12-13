@@ -37,7 +37,7 @@ end
 # the same tree and remainder order. The last block's remainder reads
 # sums[i] unstrided (not sums[i*mul]) as the original does.
 @inline function reduce_kernel(i, no::Int32, mul::Int32, nblocks::Int32, sums, sums2, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     T = NUMBER_THREADS
     g = (i - 1) % Int32
     bx = g ÷ T

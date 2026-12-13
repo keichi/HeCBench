@@ -38,7 +38,7 @@ end
 end
 
 @inline function benchmark_shmem(i, g_data, tmpl)
-    shm = JACC.shared(tmpl)  # includes the barrier after the initial stores
+    shm = shared_inline(tmpl)  # includes the barrier after the initial stores
     tid = ((i - 1) % Int32) % Int32(BLOCK_SIZE) + Int32(1)
     b = Int32(BLOCK_SIZE)
     for _ in 1:TOTAL_ITERATIONS

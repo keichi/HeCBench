@@ -37,7 +37,7 @@ end
                         climbs, best)
     # one dynamic shared array (JACC.shared views all start at offset 0):
     # px_s, py_s (Float32 bits), bf_s (tilesize each), then buf_s (nthr)
-    sh = JACC.shared(shtmpl)
+    sh = shared_inline(shtmpl)
     o = Int32(1)
     t = (gi - 1) % Int32
     tid = t % nthr

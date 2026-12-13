@@ -48,7 +48,7 @@ Base.@propagate_inbounds Base.getindex(::ZeroTemplate, i::Int) = UInt32(0)
 # the image; each block bins into its shared histogram (channel c offset by c,
 # as CUDA pads it), then stores it to its slice of the partial histograms.
 @inline function histogram_smem_atomics(k, in, width::Int32, height::Int32, out, tmpl, ::Val{AC}) where {AC}
-    smem = JACC.shared(tmpl)  # zeroed per block, synchronised
+    smem = shared_inline(tmpl)  # zeroed per block, synchronised
     g, t, x, y = block_coords(k)
     nx = Int32(16 * 32)
     ny = Int32(16 * 4)

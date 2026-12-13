@@ -55,7 +55,7 @@ const G_GBEG = G_LTSUM + UInt32(3)
 const G_SHN = Int(G_LTSUM + 4)
 
 @inline function gqsort_kernel(gi, d, dn, blocks, parents, result, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     g0 = (gi - 1) % UInt32
     blockid = g0 ÷ GQ
     localid = g0 % GQ
@@ -251,7 +251,7 @@ Base.@propagate_inbounds function sort_threshold!(sT, inb::UInt32, d, d_offset::
 end
 
 @inline function lqsort_kernel(gi, d, dn, seqs, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     T = eltype(d)
     sT = reinterpret(T, sh)
     UB = l_ub(T)

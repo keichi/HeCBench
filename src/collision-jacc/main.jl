@@ -72,7 +72,7 @@ end
 
 # checkDuplicates kernel: warpHasCollision
 function dup_kernel(i, v, has_duplicate)
-    sh = JACC.shared(SharedZeros{Int32,2 * WARP}())
+    sh = shared_inline(SharedZeros{Int32,2 * WARP}())
     lane = (i - 1) % Int32
     k, _ = bitonic(sh, lane, @inbounds(v[lane+1]), Int32(0))
     lower, _ = shfl(sh, lane, k, Int32(0), max(lane - Int32(1), Int32(0)))  # __shfl_up_sync(.., 1)
@@ -83,7 +83,7 @@ end
 
 # checkDuplicateMask kernel: warpCollisionMask
 function mask_kernel(i, v, duplicate_mask)
-    sh = JACC.shared(SharedZeros{Int32,2 * WARP}())
+    sh = shared_inline(SharedZeros{Int32,2 * WARP}())
     lane = (i - 1) % Int32
     k, src = bitonic(sh, lane, @inbounds(v[lane+1]), lane)
     lower, _ = shfl(sh, lane, k, Int32(0), max(lane - Int32(1), Int32(0)))

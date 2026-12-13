@@ -61,7 +61,7 @@ end
 
 @inline function kernel0(i, out, mean, rstd, inp, weight, bias, C::Int32,
                          ::Val{BS}, ::Val{U}, tmpl) where {BS,U}
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     bid, t = divrem((i - 1) % Int32, Int32(BS))
     base = bid * C
     start = t * Int32(U)
@@ -110,7 +110,7 @@ end
 # Every work item reaches the barriers, rows past N only skip the work.
 @inline function kernel12(i, out, mean, rstd, inp, weight, bias, N::Int32, C::Int32,
                           ::Val{BS}, ::Val{K}, tmpl) where {BS,K}
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     bid, t = divrem((i - 1) % Int32, Int32(BS))
     lane = t & Int32(31)
     idx = bid * Int32(BS ÷ 32) + (t >> Int32(5))

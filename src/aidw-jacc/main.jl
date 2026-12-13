@@ -73,7 +73,7 @@ Base.@propagate_inbounds Base.getindex(::ZeroTemplate, i::Int) = 0.0f0
 @inline function AIDW_Kernel_Tiled(tid, dx, dy, dz, dnum::Int32, ix, iy, iz, area::Float32,
                                    avg_dist, tmpl)
     B = Int32(BLOCK_SIZE)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     lid = (tid - 1) % Int32 % B + Int32(1)
     @fastmath begin
         @inbounds r_obs = avg_dist[tid]

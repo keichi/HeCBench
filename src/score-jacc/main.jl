@@ -21,7 +21,7 @@ const SHM = BINS + 2 * BLOCK_SIZE   # bins, then two scan buffers
 
 @inline function find_topk_kernel(i, indices, count, scores, threshold::Float32,
                                   classwise_topK::Int32, num_priors::Int32, tmpl)
-    sh = JACC.shared(tmpl)   # zero-filled, then a barrier
+    sh = shared_inline(tmpl)   # zero-filled, then a barrier
     blk, t = divrem((i - 1) % Int32, Int32(BLOCK_SIZE))   # blk = b * num_classes + c
     io = blk * classwise_topK
     so = blk * num_priors

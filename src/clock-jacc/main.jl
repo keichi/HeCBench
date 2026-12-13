@@ -12,7 +12,7 @@ const NUM_BLOCKS = 32
 const NUM_THREADS = 256
 
 @inline function timed_reduction(i, input, output)
-    shared = JACC.shared(input)  # copy input (2 * NUM_THREADS floats), then barrier
+    shared = shared_inline(input)  # copy input (2 * NUM_THREADS floats), then barrier
     tid = ((i - 1) % Int32) % Int32(NUM_THREADS)
     bid = ((i - 1) % Int32) ÷ Int32(NUM_THREADS)
     # Perform reduction to find minimum.

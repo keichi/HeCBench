@@ -312,7 +312,7 @@ end
                                     max_dist_y::Int32, bw::Int32, roff::Int, aoff::Int,
                                     coff::Int, tmpl)
     B = Int32(BACK_SEARCH_COUNT_GPU)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     g0 = (gi - 1) % Int32
     ofs = g0 ÷ B
     id = g0 % B + Int32(1)  # 1-based threadIdx.x

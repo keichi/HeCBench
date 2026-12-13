@@ -65,7 +65,7 @@ const SHMEM = TILE_WIDTH * D * sizeof(Float32)
 # padding points of the last tile contribute exact zeros, so the loop stops at
 # the last real point (N % TILE_WIDTH is a multiple of U); same visit order.
 @inline function mean_shift_tiling(gi, data, data_next, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     @fastmath begin
         tid = (gi - 1) % Int32
         lid = tid % Int32(TILE_WIDTH)

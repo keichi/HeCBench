@@ -170,7 +170,7 @@ Base.@propagate_inbounds Base.getindex(::ZeroTemplate, i::Int) = Int32(0)
 
 # kernel_filter: one 128-work-item group per read, as in CUDA.
 @inline function filter_kernel(i, offsets, indexs, orders, words, wordCutoff, cluster, table, tmpl)
-    result = JACC.shared(tmpl)   # contains a barrier: called before the (group-uniform) returns
+    result = shared_inline(tmpl)   # contains a barrier: called before the (group-uniform) returns
     g = (i - 1) % Int32
     gid = g >> 7
     lid = g & Int32(127)

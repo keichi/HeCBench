@@ -312,7 +312,7 @@ end
 
 @inline function p2g_kernel(gi, n::Int32, p::MpmParams, chunk_start, chunk_block, mean, velocity,
                             affine_in, defgrad, grid, tmpl)
-    tile = JACC.shared(tmpl)
+    tile = shared_inline(tmpl)
     g0 = (gi - 1) % Int32
     chunk = g0 ÷ Int32(P2G_BLOCK)
     tid = g0 % Int32(P2G_BLOCK)
@@ -608,7 +608,7 @@ const SH_WORDS = 10 * BLOCK_SIZE + 2
 
 @inline function render_kernel(gi, cam::Camera, mean2d, conic_opacity, color_depth, tile_offsets,
                                tile_list, image, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     shf = reinterpret(Float32, sh)
     g0 = (gi - 1) % Int32
     tile = g0 ÷ Int32(BLOCK_SIZE)

@@ -103,7 +103,7 @@ end
 # counts = [E histogram bins, grid check-in, num_selected_tokens]
 function fused_kernel(i, ::Val{E}, ::Val{K}, scores, nt::Int32, ntpc::Int32,
                       buf_e, buf_t, counts, sh_e, sh_t) where {E,K}
-    cums = JACC.shared(SharedZeros{Int32,E}())
+    cums = shared_inline(SharedZeros{Int32,E}())
     i0 = (i - 1) % Int32
     tidx = i0 & Int32(BLOCK - 1)
     bidx = i0 >> 8
@@ -180,7 +180,7 @@ end
 # Split path, placement: each 256-item block scans the histogram in shared memory
 function place_kernel(i, ::Val{E}, ::Val{K}, chosen, counts, pos_off::Int32,
                       sh_e, sh_t, nt::Int32) where {E,K}
-    offs = JACC.shared(SharedZeros{Int32,E}())
+    offs = shared_inline(SharedZeros{Int32,E}())
     i0 = (i - 1) % Int32
     tidx = i0 & Int32(BLOCK - 1)
     if tidx < Int32(E)

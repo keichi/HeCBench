@@ -27,7 +27,7 @@ const TILE = THREADS ÷ 32      # hidden elements per block, one warp each
 function gru_layer_kernel(i, x, x_off::Int, h_prev, hp_off::Int, w_ih, w_hh, b_ih, b_hh,
                           layer_out, h_next, hn_off::Int, output, out_off::Int,
                           layer::Int32, B::Int32, in_size::Int32, H::Int32, M::Int32)
-    sh = JACC.shared(SharedZeros{Float32,6 * THREADS}())
+    sh = shared_inline(SharedZeros{Float32,6 * THREADS}())
     i0 = (i - 1) % Int32
     bid = i0 ÷ Int32(THREADS)
     t = i0 % Int32(THREADS)

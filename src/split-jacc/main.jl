@@ -28,7 +28,7 @@ Base.size(::ZeroTemplate) = (SHLEN,)
 Base.@propagate_inbounds Base.getindex(::ZeroTemplate, i::Int) = UInt32(0)
 
 @inline function sort_kernel(i, keysIn, keysOut, tmpl, nbits::UInt32, startbit::UInt32)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     T = THREADS
     g = (i - 1) % Int32
     l = g % T                           # threadIdx.x

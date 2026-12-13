@@ -286,7 +286,7 @@ function calc_V_hairpin_and_V_stack(idx, d::Int32, n::Int32, s, v, P, prelog::Fl
 end
 
 function calc_V_bulge_internal(idx, d::Int32, n::Int32, s, v, P)
-    sh = JACC.shared(SharedZeros{Int32,NTHREAD}())
+    sh = shared_inline(SharedZeros{Int32,NTHREAD}())
     t = (idx - 1) % Int32
     i = t ÷ Int32(NTHREAD)
     tid = t % Int32(NTHREAD)
@@ -367,7 +367,7 @@ function calc_V_exterior(idx, d::Int32, n::Int32, s, v, w5, w3, P)
 end
 
 function calc_coaxial(idx, d::Int32, n::Int32, s, v, w, w5, w3, P)
-    sh = JACC.shared(SharedZeros{Int32,NTHREAD}())
+    sh = shared_inline(SharedZeros{Int32,NTHREAD}())
     t = (idx - 1) % Int32
     i = t ÷ Int32(NTHREAD)
     tid = t % Int32(NTHREAD)
@@ -519,7 +519,7 @@ function calc_W(idx, d::Int32, n::Int32, s, v, w, P)
 end
 
 function calc_WM(idx, d::Int32, n::Int32, s, w, wm, P)
-    sh = JACC.shared(SharedZeros{Int32,NTHREAD}())
+    sh = shared_inline(SharedZeros{Int32,NTHREAD}())
     t = (idx - 1) % Int32
     i = t ÷ Int32(NTHREAD)
     tid = t % Int32(NTHREAD)
@@ -557,7 +557,7 @@ function calc_WM(idx, d::Int32, n::Int32, s, w, wm, P)
 end
 
 function calc_wl_coax(idx, d::Int32, n::Int32, s, v, w, wm, P, wca)
-    sh = JACC.shared(SharedZeros{Int32,NTHREAD}())
+    sh = shared_inline(SharedZeros{Int32,NTHREAD}())
     t = (idx - 1) % Int32
     i = t ÷ Int32(NTHREAD)
     tid = t % Int32(NTHREAD)
@@ -615,7 +615,7 @@ function calc_wl_coax(idx, d::Int32, n::Int32, s, v, w, wm, P, wca)
 end
 
 function calc_w5_and_w3(idx, d::Int32, n::Int32, s, v, w5, w3, P, wca)
-    sh = JACC.shared(SharedZeros{Int32,NTHREAD}())
+    sh = shared_inline(SharedZeros{Int32,NTHREAD}())
     tid = (idx - 1) % Int32
     o = Int32(1)
     w5tmp = Int32(0)

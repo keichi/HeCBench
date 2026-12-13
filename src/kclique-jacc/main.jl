@@ -427,7 +427,7 @@ end
 function kclique_kernel(i, tmpl, n::Int64, n_max::Int64, grid::Int64, row, col, binom,
                         bstride::Int32, k::Int32, W::Int32, D::Int64, cap::Int32, theta::Int32,
                         bs, ts, facc, fint, order, total, err)
-    sh = JACC.shared(tmpl)  # s_next, s_tail
+    sh = shared_inline(tmpl)  # s_next, s_tail
     nt = Int64(kBlock)
     i0 = Int64(i - 1)
     bid = i0 ÷ nt

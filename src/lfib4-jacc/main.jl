@@ -32,7 +32,7 @@ const NQ = P4 ÷ LWDR   # positions per work item in a P4 chunk
 
 # firstColGPU: column 0
 function firstcol_kernel(i, x, s::Int32)
-    cx = JACC.shared(SharedZeros{UInt32,2 * 256}())
+    cx = shared_inline(SharedZeros{UInt32,2 * 256}())
     lane = (i - 1) % Int32
     for q in Int32(0):NQ-Int32(1)
         p = q * LWDR + lane
@@ -58,7 +58,7 @@ end
 
 # colYGPU: impulse response of the recurrence (y starts as 0..0, 1, 0..0)
 function coly_kernel(i, y, s::Int32)
-    cy = JACC.shared(SharedZeros{UInt32,3 * 256}())
+    cy = shared_inline(SharedZeros{UInt32,3 * 256}())
     lane = (i - 1) % Int32
     A = Int32(2) * P4   # ay = cy + 2 P4
     for q in Int32(0):NQ-Int32(1)
@@ -96,7 +96,7 @@ const C0 = Int32(5 * 256)
 const D0 = Int32(7 * 256)
 
 function lastent_kernel(i, x, y, s::Int32, r::Int32)
-    sh = JACC.shared(SharedZeros{UInt32,9 * 256}())
+    sh = shared_inline(SharedZeros{UInt32,9 * 256}())
     myid = (i - 1) % Int32
     @inbounds sh[A0+myid+1] = y[myid+1]
     JACC.sync_workgroup()
@@ -148,7 +148,7 @@ end
 # column's last P4 entries; one warp of LWDR work items per column, CPB
 # columns per block
 function cols_kernel(i, x, s::Int32, r::Int32, ::Val{CPB}) where {CPB}
-    cx = JACC.shared(SharedZeros{UInt32,CPB * 2 * 256}())
+    cx = shared_inline(SharedZeros{UInt32,CPB * 2 * 256}())
     blk, t = divrem((i - 1) % Int32, Int32(CPB) * LWDR)
     w, lane = divrem(t, LWDR)
     col = blk * Int32(CPB) + w + Int32(1)

@@ -54,7 +54,7 @@ Base.@propagate_inbounds Base.getindex(::ZeroTemplate, i::Int) = Int32(0)
 @inline function nw_kernel(i, d_in, d_ref, tmpl, max_cols::Int32, blk::Int32, penalty::Int32,
                            block_width::Int32, lower::Bool)
     B = Int32(BLOCK_SIZE)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     SC = (y, x) -> x + y * (B + Int32(1)) + Int32(1)                        # SCORE(y, x)
     RF = (y, x) -> Int32((BLOCK_SIZE + 1) * (BLOCK_SIZE + 1)) + x + y * B + Int32(1)  # REF(y, x)
     bx, tx = divrem((i - 1) % Int32, B)

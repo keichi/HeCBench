@@ -210,7 +210,7 @@ end
 @inline function qtc_kernel(i, dmat, Ai_mask, clustered, indr, cardnl, ungrpd, dtc, degrees,
                             point_count::Int32, N0::Int32, max_degree::Int32, threshold::Float32,
                             total_tbc::Int32)
-    sh = JACC.shared(SharedZeros{Int32,SH_LEN}())
+    sh = shared_inline(SharedZeros{Int32,SH_LEN}())
     blk, tid = divrem((i - 1) % Int32, Int32(THREADSPERBLOCK))
     max_card = Int32(-1)
     max_card_index = Int32(0)
@@ -251,7 +251,7 @@ end
 
 @inline function trim_kernel(i, seed::Int32, ungrpd, dmat, result, Ai_mask, clustered, indr, dtc,
                              degrees, point_count::Int32, N0::Int32, max_degree::Int32, threshold::Float32)
-    sh = JACC.shared(SharedZeros{Int32,SH_LEN}())
+    sh = shared_inline(SharedZeros{Int32,SH_LEN}())
     T = Int32(THREADSPERBLOCK)
     tid = (i - 1) % Int32
     generate_cluster(sh, tid, seed, Ai_mask, Int32(0), dmat, clustered, indr, dtc, Int32(0),

@@ -129,7 +129,7 @@ end
 
 # seed_clusters_kernel<<<1, 256>>>
 function seed_kernel(i, fcs, means, R, pi, N, avgvar, D::Int32, M::Int32, E::Int32)
-    sh = JACC.shared(SharedZeros{Float32,2 * NUM_DIMENSIONS + 2}())
+    sh = shared_inline(SharedZeros{Float32,2 * NUM_DIMENSIONS + 2}())
     tid = (i - 1) % Int32
     # sh: smeans[0:23], variances[24:47], avgvar 48, total_variance 49
     @inbounds begin
@@ -223,7 +223,7 @@ end
 
 # estep2<<<24, 256>>>
 function estep2_kernel(i, memberships, likelihood, M::Int32, E::Int32)
-    sh = JACC.shared(SharedZeros{Float32,256}())
+    sh = shared_inline(SharedZeros{Float32,256}())
     idx = (i - 1) % Int32
     blk = idx ÷ NT
     tid = idx % NT
@@ -261,7 +261,7 @@ end
 
 # mstep_means<<<(M, D), 256>>>
 function mstep_means_kernel(i, fcs, memberships, means, D::Int32, E::Int32)
-    sh = JACC.shared(SharedZeros{Float32,256}())
+    sh = shared_inline(SharedZeros{Float32,256}())
     idx = (i - 1) % Int32
     blk = idx ÷ NT
     tid = idx % NT
@@ -284,7 +284,7 @@ end
 
 # mstep_N<<<M, 256>>>
 function mstep_N_kernel(i, memberships, N, pi, E::Int32)
-    sh = JACC.shared(SharedZeros{Float32,256}())
+    sh = shared_inline(SharedZeros{Float32,256}())
     idx = (i - 1) % Int32
     c = idx ÷ NT
     tid = idx % NT
@@ -323,7 +323,7 @@ end
 
 # mstep_covariance2<<<(ceil(M/6), D(D+1)/2), 256>>>
 function mstep_cov2_kernel(i, fcs, memberships, means, R, avgvar, D::Int32, M::Int32, E::Int32, gx::Int32)
-    sh = JACC.shared(SharedZeros{Float32,256 * 6}())
+    sh = shared_inline(SharedZeros{Float32,256 * 6}())
     idx = (i - 1) % Int32
     blk = idx ÷ NT
     tid = idx % NT

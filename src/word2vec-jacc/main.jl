@@ -58,7 +58,7 @@ end
 @inline function device_cbow(i, sentence_num::Int32, layer1_size::Int32, la::Int32, window::Int32,
                              negative::Int32, table_size::Int32, vocab_size::Int32,
                              d_sen, d_table, d_syn0, d_syn1neg, d_random, expTable, tmpl)
-    sh = JACC.shared(tmpl)
+    sh = shared_inline(tmpl)
     t = (i - 1) % Int32
     id = t % THREADS_PER_WORD
     sentence_position = t ÷ THREADS_PER_WORD
