@@ -205,7 +205,7 @@ goulash,A,yes,,omp,yes,verified,1.00,"muladd in the kernel mirrors nvcc FMA cont
 gpp,B,yes,atomic,omp,yes,verified,1.03,args benchmark (Makefile); 6 :monotonic Float64 atomics per item; muladd; ~20 s per kernel
 graphB+,C,no,atomic hw,cuda,no,todo,,
 graphExecution,C,no,hw shared,cuda,no,todo,,
-grep,B,no,shared,omp,no,todo,,
+grep,A,yes,shared,omp,no,verified,0.25,"was B: shared memory only holds the regex and NFA thread 0 builds per block; one single-item launch builds the NFA once (same pre2post/post2nfa as the host check), matching one work item per line with UInt128 state sets (<= 128 states; > 100 states exits 1 as the original's array would overflow); no verdict: output identical to CUDA's on all 4 testcases for the 25 runtests.sh patterns plus .*, and -s/-p/-v; the \t \n \d \w \s escapes are UB in the original (heap overrun, CUDA crashes or matches nothing), read as zero here (matches egrep); CUDA's timing includes its cold first-launch module load (kernels 799 vs 233 us, nsys); prints seconds with 4 decimals; data from dvc pull in src/data/grep"
 groupnorm,C,no,atomic hw shared,omp,no,todo,,
 grrt,A,yes,,omp,no,verified,1.00,"no verdict; output files compared with CUDA's: task1 95% of rows identical, 3 pixels differ (a ray hits the disk in one build only); task2 within 1.5%, 44 pixels > 1e-3 relative, totals equal to 6 digits; FMA contraction not mirrored (FP64, -use_fast_math irrelevant); 231 launches of 100x50 tiles (threads=100); sqrt via sqrt_llvm (sqrt throws in kernels)"
 gru,A,yes,,cuda,no,verified,1.00,"from -cuda; half storage as Float16; reference threaded, Julia exp/tanh (1e-3 tolerance); default_random_engine + uniform_real_distribution stream checked against C++ on 1M draws"
