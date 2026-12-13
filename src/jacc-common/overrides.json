@@ -2884,5 +2884,91 @@
       "1000"
     ],
     "regex": "(?:Average execution time of kernels: )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "qem": {
+    "args": [
+      "100"
+    ],
+    "regex": "GPU.*\\nExecution time \\(ms\\): ([0-9.]+)"
+  },
+  "rsmt": {
+    "args": [
+      "../rsmt-cuda/newblue7.kraftwerk70.3d.80.20.82.m8.gr"
+    ],
+    "regex": "compute time: ([0-9.]+) s"
+  },
+  "bsw": {
+    "args": [
+      "../bsw-cuda/test-data/protein-reference.fasta",
+      "../bsw-cuda/test-data/protein-query.fasta",
+      "test_regression_protein_out"
+    ],
+    "regex": "Total loop iteration time \\(seconds\\):([0-9.e+-]+)"
+  },
+  "rmsnorm-rope": {
+    "args": [
+      "4096",
+      "18",
+      "256",
+      "24",
+      "20",
+      "20",
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+)"
+  },
+  "base64e": {
+    "args": [],
+    "regex": "Min GPU Elapsed Time for \\d-Queue execution = ([0-9.]+)"
+  },
+  "floydwarshall2": {
+    "args": [
+      "../floydwarshall2-cuda/CollegeMsg.egr",
+      "1000"
+    ],
+    "regex": "Average kernel \\((?:initialization|compute)\\) time: +([0-9.]+)"
+  },
+  "reshapeKVCache": {
+    "args": [
+      "1024",
+      "32",
+      "128",
+      "1000"
+    ],
+    "regex": "Average execution time of reshape and cache kernel: ([0-9.]+)"
+  },
+  "mpc": {
+    "args": [
+      "../mpc-cuda/msg_sp.trace.out",
+      "1"
+    ],
+    "regex": "compression time: ([0-9.]+) ms"
+  },
+  "gemv": {
+    "args": [
+      "-s",
+      "16384",
+      "-i",
+      "100",
+      "-x",
+      "512",
+      "-y",
+      "2"
+    ],
+    "regex": "Average kernel execution time: ([0-9.]+) \\(us\\)"
+  },
+  "interval": {
+    "args": [
+      "0",
+      "100000"
+    ],
+    "regex": "Average execution time of test_interval_newton: ([0-9.]+) us"
+  },
+  "opticalFlow": {
+    "args": [
+      "../opticalFlow-cuda/data/frame10.ppm",
+      "../opticalFlow-cuda/data/frame11.ppm"
+    ],
+    "regex": "Processing time on Device: ([0-9.]+) \\(ms\\)"
   }
 }
