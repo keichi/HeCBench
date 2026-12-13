@@ -48,8 +48,12 @@ Make them deterministic and say so in the note.
   Data downloaded from a URL goes under `build/data/<name>/` (argument
   `../../build/data/<name>/<file>` resolves from both `-jacc` and `-cuda`)
   and is reported (dwt2d's rgb.bmp came from the HPC-FAIR rodinia_3.1
-  mirror); ask before anything over ~1 GB (stsg's 1.8 GB of GeoTIFFs); do
-  not write into other models' dirs.
+  mirror); ask before anything over ~1 GB downloaded (stsg's 1.8 GB of GeoTIFFs;
+  report the extracted size too, cm: 794 MB zip, 2.5 GB); do
+  not write into other models' dirs. A fixed cwd-relative path that
+  escapes `src/` (daphne's `../../data`) gets an untracked repo-root
+  symlink to `build/data/<name>` (never committed). An argument that must
+  be absolute (cm chdirs) goes into `overrides.json` as is.
 - Datasets made by a sibling C++ generator (si): build it in scratch with
   stubs for unused headers and cxxopts/fmt from `build/cuda-sm80/_deps`.
 - Output files a run writes (affine's `result.raw`, che's `out/`) land in

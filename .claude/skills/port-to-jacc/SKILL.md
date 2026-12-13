@@ -48,7 +48,11 @@ end ([Reference files](#reference-files)).
    [vendor-libraries.md](vendor-libraries.md)); do not add packages to `src/jacc-common/Project.toml`
    without asking. Never `using CUDA` in `main.jl`. `ccall` into a system
    library the original links (`libz.so.1` for gzip input, diamond) is
-   fine; name it in the note. Launch form:
+   fine; name it in the note. A non-system C library the original links
+   and ships in the repo, used outside the timed region (slu's NICSLU
+   preprocessing), may be built from those sources into
+   `build/data/<name>/` on first run and loaded with `Libdl`
+   (user-approved for slu); say so in the note. Launch form:
    ```julia
    JACC.parallel_for(range = n, f = kernel, args = (...), sync = false, shmem_size = 0)
    ```
@@ -144,7 +148,9 @@ If you were given a batch and told other agents work at the same time:
   else one `uniform_int(g, 0, i)` per swap; present-jacc's copy has only
   the first); `uniform_real_distribution<double>` (two draws) is
   `uniform_double` in `src/lci-jacc` (for `minstd_rand0`, also two
-  draws: `src/phmm-jacc`); `drand48`/`srand48`: call libc with
+  draws: `src/phmm-jacc`); `mt19937_64`: `src/logic-rewrite-jacc/verify.jl`
+  (`uniform_real_distribution<double>` takes one 64-bit draw there);
+  `RAND_MAX` is not exported: `HeCBenchJACC.RAND_MAX`; `drand48`/`srand48`: call libc with
   `ccall`. For other distributions add a clone to `HeCBenchJACC` only if it
   is short; otherwise use Julia's RNG when the port's own check is
   self-contained (CPU reference in the port), and say so in the note. Keep
@@ -233,7 +239,8 @@ If you were given a batch and told other agents work at the same time:
     device contracts: write `fma(a, b, c)` explicitly on both sides at the
     points nvcc contracts, or block fusion on the device. To match nvcc's
     contraction bit for bit, read the order from `cuobjdump -sass` (it does
-    not always contract left to right). The reverse also happens: after
+    not always contract left to right; `a * b * 2` became
+    `fma(a, b, a * b)` in cm's index). The reverse also happens: after
     full unrolling (`@nexprs`) LLVM fused a loop-carried product into later
     subtractions where nvcc's rolled loop did not (loopback, ~1 in 2000
     values differed); block it with the same run-time-zero OR. Values CUDA
@@ -253,7 +260,7 @@ If you were given a batch and told other agents work at the same time:
   in `subset.json` matches. Keep printf formats (`@printf`); `std::cout` of a
   float prints like `%g`. Keep the original's verdict words (`SUCCESS`,
   `Success`/`Fail(ure)`, `All tests passed`; the checker reads them as
-  PASS/FAIL; lowercase `pass`/`fail` (crc64), `Valid` and `matches`/`DOESN'T match`
+  PASS/FAIL; lowercase `pass`/`fail` (crc64), `Valid`, `Pass` (aes) and `matches`/`DOESN'T match`
   (recursiveGaussian) show as `-`, say
   so in the note). Keep the original's output files (iso2dfd's snapshots)
   unless they are huge; where the original reads a huge output back for a
@@ -328,7 +335,9 @@ If you were given a batch and told other agents work at the same time:
   count). For undefined behaviour (e.g. reading past a buffer, or nqueen's
   host search reading `vertice[-1]` on its last iteration), pick a
   defined equivalent (zero padding), keep the check self-consistent, and say
-  so in the note. A failure of the original on inputs other than the
+  so in the note. An out-of-bounds read lands in a neighbouring live array
+  in JACC's pool rather than in `cudaMalloc` padding, so it shows as an
+  output difference, not a crash (cm: one past the end, zero-padded). A failure of the original on inputs other than the
   benchmark's own (sptrsv's dense path) goes in the note only. Exception: an overrun into another thread's live data
   (stsg's per-pixel scratch) is a race, not padding: follow the races rule
   in [special-cases.md](special-cases.md) (reproduce the ordering CUDA gives inside a warp, here two launches),
@@ -347,7 +356,8 @@ If you were given a batch and told other agents work at the same time:
   primitives (BlockReduce, BlockScan, load/store, histogram, WarpReduce,
   cg::reduce) are B or C; trivial thrust/cub uses (`transform`, `scatter`,
   BlockAdjacentDifference, local copies of cub-style exchange code with no
-  library linked) become plain JACC kernels, tier A, with no nsys vendor
+  library linked, cub-style BlockLoad/Store with DIRECT algorithms and
+  `NullType` TempStorage, blockAccess) become plain JACC kernels, tier A, with no nsys vendor
   check. cuRAND device-API users stay D although the API is header-only.
   `__shared__` used only as a cache (a stencil tile, a staged lookup table:
   stencil1d, quantBnB, a transpose staged then read in another order:
@@ -372,6 +382,10 @@ If you were given a batch and told other agents work at the same time:
 - `parallel_for` with `range = 0` throws: guard launches whose size can be
   zero.
 - `String(bytes)` takes over the byte vector (leaves it empty).
+- A struct of device arrays passed to launches needs typed fields:
+  untyped fields make every launch dispatch dynamically (slu).
+- `readdir` does not give readdir(3) order: where files are processed in
+  directory order, call libc `opendir`/`readdir` (voxelization).
 - A user constructor with the default constructor's signature replaces it
   (calling it inside recurses): use an inner constructor with `new`.
 - `reinterpret(T, a)` makes a new wrapper each call: never test buffer
@@ -440,7 +454,9 @@ dominate); say so in the note.
 - If the original's timer does not synchronize after the work (ring: a
   device-to-device `cudaMemcpy` returns before the copy ends, so CUDA
   times the enqueue), copy its synchronization, not `elapsed_ns`
-  (63x otherwise); confirm with nsys.
+  (63x otherwise); confirm with nsys. If it measures process CPU time
+  (`getrusage`, slu: ~280 ms for ~1000 ms of kernels), print wall time
+  and record the nsys kernel-total ratio, saying so.
 - Host `@printf` inside a timed region: format once during the warm-up
   too, or its compilation lands in the first timed call. For file output
   put the write in a function and call it once on a `tempname()` file

@@ -40,7 +40,11 @@ RTX 3060.
   shared pointer is reloaded from local memory); early ports measured up
   to ~7x slower with it, so record any gap in the note. Warp-synchronous code
   inside (volatile shared, no `__syncwarp`) needs explicit barriers (split:
-  a two-level scan). A benchmark that times a shared-memory variant next to a
+  a two-level scan). Each work item also writes the 32-byte shared-array
+  descriptor to local memory, a cost per work item, not per use: for a
+  short memory-bound kernel whose shared memory is only a small block
+  reduction, a block-ordered global scratch plus a fold launch in CUDA's
+  serial order was faster (d2q9-bgk: 26.6 -> 22.8 us). A benchmark that times a shared-memory variant next to a
   global one (tiled vs untiled, smem vs gmem atomics) needs the shared
   variant ported with `JACC.shared`, never the global kernel run in its
   place (histogram 1.61x -> 1.04x; aidw 1.44x -> 1.31x with a 4x unroll;
@@ -73,6 +77,8 @@ RTX 3060.
   InexactError checks cost randomAccess 3.76x -> 0.60x. Atomics need a whole array
   element (interleave struct fields into a flat array).
 - Native: `+ - & | xor` and integer `max`/`min` (Float32/Float16 add too).
+  On shared memory a 64-bit add is a CAS spin loop on sm_86 (kclique: 43M
+  spins per launch): keep shared counters 32-bit as CUDA does.
   Everything else (Float32 max/min, custom ops) is a CAS loop.
   `atomicExch`, `atomicInc`/`atomicDec` are native through
   `parentmodule(JACC.var"@atomic").Internal.UnsafeAtomics` (`right` for

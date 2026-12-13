@@ -11,6 +11,8 @@ overrides, out-of-memory, long or crashing runs.
 
 ## Running
 
+The checker runs the port first, then CUDA: where both write the same
+fixed output path (cm's Results/), compare outputs from separate runs.
 Large benchmarks run for minutes with no output: run the
 checker with `run_in_background` and wait for its completion notice (a
 foreground command is moved to the background after ~2 min and then loses

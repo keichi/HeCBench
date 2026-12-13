@@ -89,6 +89,13 @@ three experiments, then record the ratio and the suspected cause.
 
 ## Registers, inlining and unrolling
 
+- Registers cap occupancy and JACC has no maxregs option (kclique: 136
+  registers, 1 block per SM; dropping a block reduction for atomics gave
+  126 and 2 blocks; `@noinline` on a big helper made it 174). Check
+  `launch__registers_per_thread` in ncu. To find hot SASS in a Julia
+  kernel: ncu `--section SourceCounters`, then `ncu -i rep --page source
+  --print-source sass --csv` (the CUDA-source view is empty for Julia).
+
 - Mark kernel functions `@inline`, large ones too: a non-inlined kernel body
   is compiled as a real call with its arguments in local memory (extend2).
   Small helpers that return large tuples must be `@inline` too (clink).
