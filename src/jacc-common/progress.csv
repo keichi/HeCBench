@@ -26,7 +26,7 @@ atan2,A,yes,,omp,no,verified,1.00,"no verdict; f32 check reads unwritten malloc 
 atomicAggregate,C,yes,atomic hw,cuda,yes,verified,0.76,"warp-aggregated atomics: the __match_any_sync mask, leader and popc are computed per item in closed form for the address function threadIdx.x % s (one :monotonic add per warp and address, as in CUDA); the general form (each item evaluating 32 addresses) passed but cost 1.36 ms per launch"
 atomicCAS,B,yes,atomic,cuda,yes,verified,1.00,64-bit min/max as load + CAS loops via JACC.@atomic CompareSwap; add as one custom Atomix op (CAS retry inside Atomix; nested loops were 2.3x)
 atomicCost,B,yes,atomic,omp,yes,verified,0.80,:monotonic atomics (seq_cst 2x slower); warm-up on scratch since results depend on launch count
-atomicIntrinsics,B,no,atomic,omp,no,todo,,
+atomicIntrinsics,B,yes,atomic,omp,no,verified,1.00,"ported from -cuda (-omp has no max/min or inc/dec); one :monotonic atomic per operation per work item; atomicInc/atomicDec use UnsafeAtomics.inc_wrap/dec_wrap (native atom.inc/dec) reached through Atomix's import, no new package; Int32 case through reinterpret(UInt32, ...) like CUDA's cast; a CAS loop was ~1000x slower; regex sums the Int32 and UInt32 lines"
 atomicPerf,B,yes,atomic shared,omp,yes,verified,1.03,"global kernels direct with :monotonic; the ""shared memory"" kernels emulated with per-block global scratch (not comparable, not timed by the regex)"
 atomicReduction,B,yes,atomic,omp,yes,verified,1.00,grid-stride loops kept (thread count is what it measures); one :monotonic atomic per item; ratio on GB/s inverted (higher_is_better)
 atomicSystemWide,B,no,atomic,cuda,no,todo,,
