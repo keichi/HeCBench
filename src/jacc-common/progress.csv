@@ -236,7 +236,7 @@ hungarian,B,no,atomic shared,cuda,no,todo,,
 hwt1d,B,yes,shared,omp,yes,verified,1.01,"portable: one launch per level, global ping-pong scratch; host<->device copies dominate. Device part alone 2.07x (CUDA-only shared tiling would be ~1.06x)"
 hybridsort,B,yes,atomic shared,omp,yes,verified,0.70,shared histogram/bucket counters become global :monotonic atomics; prints PASSED./FAILED. like the original; skips writing the 450 MB hybridinput.txt
 hypterm,A,yes,,omp,no,verified,0.99,"no verdict; all five checksums and RMS errors equal CUDA; reference shares dd, dm, dmq, dmm, S with the kernels, threaded over k; float literals promoted to double as the original; flux_4 y/z swap between k2 and k3 kept; 256 items per 16x4x4 block"
-idivide,B,no,atomic,omp,no,todo,,
+idivide,B,yes,atomic,omp,no,verified,0.85,"atomic only in the check kernel; the original prints no PASS/FAIL (jacc=-), the functional test exits 1 on failure (negative control confirmed); plain division uses Base.sdiv_int; plain-division throughput 1.5x CUDA, fastdiv latency test faster than CUDA, so speedup lines differ"
 index-shuffle,C,no,atomic hw shared,omp,no,todo,,
 interleave,A,yes,,omp,no,verified,1.01,"assert-only check kept as @assert (CMake CUDA compiles asserts out); C memory layouts as flat UInt32 arrays; in-place kernels, dst restored after JIT warm-up; glibc rand seed 1 (no srand); scratch run confirmed dst == src*COUNT*repeat"
 interval,C,no,hw,omp,no,todo,,
