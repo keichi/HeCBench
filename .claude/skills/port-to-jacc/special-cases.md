@@ -65,7 +65,10 @@ counts match CUDA. A printed result computed by a large host library after
 the GPU stage (kmc: libsvm's cross-validation %) needs that library's path
 ported; its `#ifdef DEBUG` trace behind `DEBUG=yes`, diffed against a
 `-DDEBUG` scratch CUDA build, is far stronger evidence than the one result
-line.
+line. An application with no check (mcmd: only the force stage ported)
+is checked against a scratch CUDA build that dumps the kernel output. A
+CUDA binary that must run from a subdirectory (mcmd's `cd dataset`) cannot
+run under the checker: report it; the lead times both by hand.
 
 ## Generated code
 

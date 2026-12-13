@@ -107,7 +107,13 @@ If you were given a batch and told other agents work at the same time:
   its own shell too). Wait on the PID (`timeout N tail --pid=PID -f
   /dev/null`) or on a line in the log. Never `pkill -f` a pattern that
   could match another porter's process. Julia may ignore SIGTERM inside
-  threaded loops: kill your own PID with `-9`.
+  threaded loops: kill your own PID with `-9`. Foreground commands move
+  to the background after a few minutes: for a long run start one
+  backgrounded command with output redirected and wait for its
+  notification, rather than piling up `tail --pid` waits.
+- Scratch checks: `include_string` main.jl without its `main(ARGS)` call,
+  then call its functions; put loops in functions (a global-scope loop
+  over 40M elements hung on untyped globals).
 - Timings on the shared GPU are noisy (see Measuring in
   [performance.md](performance.md)): use them only to
   spot gross slowdowns (> 2x); the final ratio is measured later, one at
@@ -192,6 +198,13 @@ If you were given a batch and told other agents work at the same time:
     `logb*` calls `ilogb*` (fft, pnpoly had wrong inputs and still passed).
   - Base has no `erf`: in kernels copy `erf_f32` from `src/geglu-jacc`
     (within 1 ulp of glibc `erff`); host references `ccall` `erff`/`erf`.
+    Double `erfc` for kernels: fdlibm's, in `src/mcmd-jacc`.
+  - `@inbounds` does not reach into `@inline` helpers: mark them
+    `Base.@propagate_inbounds` (tsp's helpers kept bounds checks).
+  - `>>`/`<<` bind tighter than `%`: `x % Int32 >> 3` is
+    `x % (Int32 >> 3)`; parenthesise.
+  - `JACC.array` buffers are pool suballocations, not `cudaMalloc`-aligned:
+    address-dependent code (memtest) works on offsets from `pointer(a)`.
   - Shifts by a run-time count: Julia checks the range (C does not); mask
     the count as C hardware does (`x << (n & 0x1f)`, `& 63` for 64-bit) where
     the original's count is in range (log2: 1.27x -> 1.13x).
@@ -241,7 +254,9 @@ If you were given a batch and told other agents work at the same time:
   `Success`/`Fail(ure)`, `All tests passed`; the checker reads them as
   PASS/FAIL; lowercase `pass`/`fail` (crc64) and `Valid` show as `-`, say
   so in the note). Keep the original's output files (iso2dfd's snapshots)
-  unless they are huge. A device-name line can print the JACC backend name
+  unless they are huge; where the original reads a huge output back for a
+  printed value (fpdc's compression ratio), compute the value and write the
+  file only behind `OUTPUT=yes`. A device-name line can print the JACC backend name
   instead (JACC exposes no device name); say so in the note. Dates: C
   without `setlocale` prints in the C locale, `Libc.strftime` uses the
   user's (Japanese month names): format by hand (lebesgue).
@@ -398,6 +413,10 @@ dominate); say so in the note.
 - `JACC.zeros` adds a memset that `cudaMalloc` does not: inside a timed
   region with allocation, use `similar`/uninitialised arrays where the
   original does not zero them.
+- A kernel that runs for minutes (feynman-kac: ~10 min per launch): warm
+  up with a small launch of the same kernel (sizes as arguments). Run
+  arguments that take hours per side: use the smallest count that keeps
+  the work shape and report it.
 - If the timed region includes allocation and transfers ("device time" of a
   whole call), warm up with a small call (pass sizes as arguments, not
   constants, so the small call compiles the same kernels; but library

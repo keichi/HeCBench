@@ -18,12 +18,18 @@ RTX 3060.
   shuffles: keep `main.jl` portable and restructure without block
   cooperation: partial results per work item + `JACC.@atomic` (stddev),
   extra launches with small global scratch arrays (softmax impl 1), or
-  temporal blocking in registers across K steps per launch. Read from
+  temporal blocking in registers across K steps per launch (dependent
+  sweeps over a tile, tsa: out-of-place launches each fusing 2 sweeps with
+  the neighbour's value recomputed; deeper cones grow 2^k and were 6x
+  slower). Read from
   global memory and keep consecutive work items on consecutive addresses
   (coalescing). Avoid `JACC.shared`: it is not inlined in JACC 1.5.1 and was
   up to ~7x slower than the portable code even with `shmem_size` set; if
   you use it, record the gap in the note. Use it where shared memory is
-  what is measured (shmembench: same speed as CUDA). `JACC.shared(a)` copies
+  what is measured (shmembench: same speed as CUDA) or where a block reuses
+  a tile many times per work item (tsp: 1.35x vs 1.8x from global memory;
+  sosfil). Every `JACC.shared` call returns memory at offset 0, so several
+  arrays alias: pack them into one and set `shmem_size` to its bytes. `JACC.shared(a)` copies
   a global array per block (a per-block buffer CUDA fills in-kernel needs a
   device template array); with `threads = blockDim`, a range that is a
   multiple of it and `JACC.sync_workgroup()` it gives CUDA-style block
@@ -144,6 +150,10 @@ RTX 3060.
   (i, i+d), d halving) breaks ties by bit-reversed index, not lowest index;
   visit work items in bit-reversed order to match (dxtc2).
 ## Warp features
+
+- Lanes exchanging values through `__shared__` with no `__syncwarp`,
+  relying on lockstep (fpdc's prefix sum), are tier C: replace with
+  launches (fpdc: per-value counts as UInt8, then 4 UInt64 loads per lane).
 
 - A benchmark that measures the vote instructions
   themselves (vote) is `not-expressible`; a lane-only predicate gets
