@@ -32,18 +32,56 @@ const NUM_BINS = 256
 const NUM_GROUPS = 16 * 16   # grid(16, 16)
 const GROUP_SIZE = 32 * 4    # block(32, 4)
 
-# First pass. The CUDA kernels run 16x16 blocks of 32x4 threads striding over
-# the image; each block bins into its own partial histogram, in shared memory
-# (smem atomics) or in global memory (gmem atomics), zeroed by the block
-# before a __syncthreads. Here the partial histograms are zeroed before the
-# launch and every work item (same striding) adds into its block's partial
-# histogram in global memory: both variants run this same kernel.
-@inline function histogram_atomics(k, in, width::Int32, height::Int32, out, ::Val{AC}) where {AC}
+@inline function block_coords(k)
     g, t = divrem((k - 1) % Int32, Int32(GROUP_SIZE))
     by, bx = divrem(g, Int32(16))
     ty, tx = divrem(t, Int32(32))
-    x = bx * Int32(32) + tx
-    y = by * Int32(4) + ty
+    return g, t, bx * Int32(32) + tx, by * Int32(4) + ty
+end
+
+# Template for JACC.shared that reads no memory: the block only zeroes its bins, as CUDA does.
+struct ZeroTemplate{N} <: AbstractVector{UInt32} end
+Base.size(::ZeroTemplate{N}) where {N} = (N,)
+Base.@propagate_inbounds Base.getindex(::ZeroTemplate, i::Int) = UInt32(0)
+
+# First pass, histogram_smem_atomics: 16x16 blocks of 32x4 threads stride over
+# the image; each block bins into its shared histogram (channel c offset by c,
+# as CUDA pads it), then stores it to its slice of the partial histograms.
+@inline function histogram_smem_atomics(k, in, width::Int32, height::Int32, out, tmpl, ::Val{AC}) where {AC}
+    smem = JACC.shared(tmpl)  # zeroed per block, synchronised
+    g, t, x, y = block_coords(k)
+    nx = Int32(16 * 32)
+    ny = Int32(16 * 4)
+    col = x
+    while col < width
+        row = y
+        while row < height
+            @inbounds pixel = in[row * width + col + Int32(1)]
+            bins = decode(pixel, Val(AC))
+            Base.Cartesian.@nexprs 3 c -> if c <= AC
+                @inbounds JACC.@atomic :monotonic smem[Int32((NUM_BINS + 1) * (c - 1) + 1) + bins[c] % Int32] += UInt32(1)
+            end
+            row += ny
+        end
+        col += nx
+    end
+    JACC.sync_workgroup()
+    part = g * Int32(NUM_PARTS) + Int32(1)
+    i = t
+    while i < Int32(NUM_BINS)
+        Base.Cartesian.@nexprs 3 c -> if c <= AC
+            @inbounds out[part + i + Int32(NUM_BINS * (c - 1))] = smem[i + Int32((NUM_BINS + 1) * (c - 1) + 1)]
+        end
+        i += Int32(GROUP_SIZE)
+    end
+    return nothing
+end
+
+# First pass, histogram_gmem_atomics: as above, binning into the block's slice
+# of the partial histograms in global memory. CUDA zeroes the slice in the
+# kernel; here it is zeroed before the launch.
+@inline function histogram_gmem_atomics(k, in, width::Int32, height::Int32, out, ::Val{AC}) where {AC}
+    g, t, x, y = block_coords(k)
     nx = Int32(16 * 32)
     ny = Int32(16 * 4)
     part = g * Int32(NUM_PARTS) + Int32(1)
@@ -54,7 +92,7 @@ const GROUP_SIZE = 32 * 4    # block(32, 4)
             @inbounds pixel = in[row * width + col + Int32(1)]
             bins = decode(pixel, Val(AC))
             Base.Cartesian.@nexprs 3 c -> if c <= AC
-                JACC.@atomic :monotonic out[part + Int32(NUM_BINS * (c - 1)) + bins[c] % Int32] += UInt32(1)
+                @inbounds JACC.@atomic :monotonic out[part + Int32(NUM_BINS * (c - 1)) + bins[c] % Int32] += UInt32(1)
             end
             row += ny
         end
@@ -74,12 +112,19 @@ end
 end
 
 # run_smem_atomics / run_gmem_atomics: time of the two passes in ms
-function run_atomics(d_image, width, height, d_hist, d_part_hist, ::Val{AC}) where {AC}
+function run_atomics(d_image, width, height, d_hist, d_part_hist, ac::Val{AC}, smem::Bool) where {AC}
     t = elapsed_ns() do
-        fill!(d_part_hist, UInt32(0))
-        JACC.parallel_for(range = NUM_GROUPS * GROUP_SIZE, f = histogram_atomics,
-                          args = (d_image, Int32(width), Int32(height), d_part_hist, Val(AC)),
-                          sync = false, threads = GROUP_SIZE, shmem_size = 0)
+        if smem
+            tmpl = ZeroTemplate{AC * NUM_BINS + 3}()
+            JACC.parallel_for(range = NUM_GROUPS * GROUP_SIZE, f = histogram_smem_atomics,
+                              args = (d_image, Int32(width), Int32(height), d_part_hist, tmpl, ac),
+                              sync = false, threads = GROUP_SIZE, shmem_size = sizeof(UInt32) * length(tmpl))
+        else
+            fill!(d_part_hist, UInt32(0))
+            JACC.parallel_for(range = NUM_GROUPS * GROUP_SIZE, f = histogram_gmem_atomics,
+                              args = (d_image, Int32(width), Int32(height), d_part_hist, ac),
+                              sync = false, threads = GROUP_SIZE, shmem_size = 0)
+        end
         JACC.parallel_for(range = AC * NUM_BINS, f = histogram_accum,
                           args = (d_part_hist, Int32(NUM_GROUPS), d_hist),
                           sync = false, threads = 128, shmem_size = 0)
@@ -99,10 +144,10 @@ function HistogramGold(image, width, height, ::Val{AC}) where {AC}
 end
 
 function RunTest(timings, d_pixels, width, height, d_hist, d_part_hist, h_hist, timing_iterations,
-                 long_name, short_name, ac, verbose)
+                 long_name, short_name, ac, smem, verbose)
     @printf("%s ", long_name)
     # Run single test to verify (and code cache)
-    run_atomics(d_pixels, width, height, d_hist, d_part_hist, ac)
+    run_atomics(d_pixels, width, height, d_hist, d_part_hist, ac, smem)
     h_data = Array(d_hist)
     if verbose
         @printf("Reference:\n")
@@ -123,7 +168,7 @@ function RunTest(timings, d_pixels, width, height, d_hist, d_part_hist, h_hist, 
 
     elapsed_ms = 0.0
     for _ in 1:timing_iterations
-        elapsed_ms += run_atomics(d_pixels, width, height, d_hist, d_part_hist, ac)
+        elapsed_ms += run_atomics(d_pixels, width, height, d_hist, d_part_hist, ac, smem)
     end
     avg_us = (elapsed_ms / timing_iterations) * 1000
     push!(timings, (short_name, avg_us))
@@ -140,9 +185,9 @@ function TestMethods(h_pixels, height, width, timing_iterations, bandwidth_GBs, 
 
     timings = Tuple{String, Float64}[]
     RunTest(timings, d_pixels, width, height, d_hist, d_part_hist, h_hist, timing_iterations,
-            "Shared memory atomics", "smem atomics", ac, verbose)
+            "Shared memory atomics", "smem atomics", ac, true, verbose)
     RunTest(timings, d_pixels, width, height, d_hist, d_part_hist, h_hist, timing_iterations,
-            "Global memory atomics", "gmem atomics", ac, verbose)
+            "Global memory atomics", "gmem atomics", ac, false, verbose)
 
     sort!(timings, by = last)
     @printf("Timings (us):\n")
