@@ -2614,5 +2614,90 @@
       "100"
     ],
     "regex": "Total kernel time = ([0-9.e+-]+)"
+  },
+  "swiglu-oai": {
+    "args": [
+      "8192",
+      "1024",
+      "100",
+      "bf16",
+      "none",
+      "none"
+    ],
+    "regex": "Average execution time of SwiGLU \\(OAI\\) kernel: ([0-9.]+) \\(us\\)"
+  },
+  "wedford": {
+    "args": [
+      "512",
+      "512",
+      "8192",
+      "100"
+    ],
+    "regex": "Average kernel execution time ([0-9.]+) \\(ms\\)"
+  },
+  "simpleSpmv": {
+    "args": [
+      "16777216",
+      "10240",
+      "100"
+    ],
+    "regex": " ([0-9]+\\.[0-9]+)(?=(?: [0-9]+\\.[0-9]+)*\\nError rate)"
+  },
+  "bscan": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Average execution time: ([0-9.]+) \\(us\\)"
+  },
+  "streamCreateCopyDestroy": {
+    "args": [],
+    "regex": "iterations\\s+([0-9.e+-]+) \\(ms\\)"
+  },
+  "rmsnorm": {
+    "args": [
+      "1024",
+      "12288",
+      "1000"
+    ],
+    "regex": "time ([0-9.]+) ms"
+  },
+  "lfib4": {
+    "args": [
+      "2000000000"
+    ],
+    "regex": "device time = ([0-9.]+)"
+  },
+  "addBiasResidualLayerNorm": {
+    "args": [
+      "10000"
+    ],
+    "regex": "AddBiasResidualLayerNorm \\(\\d+ x \\d+\\): ([0-9.]+) \\(us\\)"
+  },
+  "simpleMultiDevice": {
+    "args": [
+      "1000"
+    ],
+    "regex": "(?:Average GPU Processing time: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "layernorm": {
+    "args": [
+      "8",
+      "1024",
+      "768",
+      "2000"
+    ],
+    "regex": "(?:\\| time )([0-9.+-e]+)(?: ms)"
+  },
+  "awbarrier": {
+    "args": [
+      "200000",
+      "25",
+      "100"
+    ],
+    "regex": "(?:: )([0-9.+-e]+)(?: ms)"
+  },
+  "quantAQLM": {
+    "args": [],
+    "regex": "(?:kernel execution time: )([0-9.+-e]+)(?: \\(us\\))"
   }
 }
