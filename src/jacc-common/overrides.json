@@ -1941,5 +1941,94 @@
       "100"
     ],
     "regex": "(?:Average kernel execution time )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "bitpermute": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average execution time of the kernel: ([0-9.]+)"
+  },
+  "atomicSystemWide": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Execution time of atomic kernels on host and device: ([0-9.]+)"
+  },
+  "convolution1D": {
+    "args": [
+      "134217728",
+      "10"
+    ],
+    "regex": "Average kernel execution time of conv1d\\S* kernel \\(block size \\d+\\): ([0-9.]+)"
+  },
+  "phmm": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Total execution time ([0-9.e+-]+) milliseconds"
+  },
+  "blockScan": {
+    "args": [
+      "2227104",
+      "100"
+    ],
+    "regex": "Average kernel time: ([0-9.]+) ms"
+  },
+  "morphology": {
+    "args": [
+      "32",
+      "32",
+      "8192",
+      "8192",
+      "100"
+    ],
+    "regex": "Average kernel execution time \\(\\w+\\): ([0-9.]+)"
+  },
+  "columnarSolver": {
+    "args": [
+      "../columnarSolver-cuda/data"
+    ],
+    "regex": "Kernel execution time ([0-9.]+) \\(s\\)"
+  },
+  "tbe": {
+    "args": [
+      "5",
+      "65536",
+      "1000000",
+      "192",
+      "55",
+      "100"
+    ],
+    "regex": "Average execution time of \\w+ kernel: ([0-9.]+)"
+  },
+  "vmc": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average execution time of kernels: ([0-9.e+-]+)"
+  },
+  "lud": {
+    "args": [
+      "-s",
+      "8192"
+    ],
+    "regex": "Total kernel execution time : ([0-9.e+-]+)"
+  },
+  "zoom": {
+    "args": [
+      "1",
+      "3",
+      "2160",
+      "4096",
+      "1000"
+    ],
+    "regex": "Average execution time of the zoom-\\w+ kernel: ([0-9.e+-]+)"
+  },
+  "urng": {
+    "args": [
+      "../data/urng/URNG_Input.bmp",
+      "1000"
+    ],
+    "regex": "Average kernel execution time: ([0-9.e+-]+)"
   }
 }
