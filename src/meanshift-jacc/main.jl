@@ -53,12 +53,66 @@ const U = 4  # N % U == 0
     return nothing
 end
 
-# The "opt" kernel of the original stages tiles of TILE_WIDTH points in
-# __shared__ memory with __syncthreads. JACC has no block-shared memory;
-# the tiled loop visits the same points in the same order (padding points
-# never pass the radius test), so the port runs the same kernel for both
-# and the tile reuse comes from the L1/L2 caches instead.
-const mean_shift_tiling = mean_shift
+# Stands in for the template JACC.shared copies into shared memory: every
+# entry is written before it is read, so a constant zero needs no global load.
+struct ZeroTemplate <: AbstractVector{Float32} end
+Base.size(::ZeroTemplate) = (TILE_WIDTH * D,)
+Base.@propagate_inbounds Base.getindex(::ZeroTemplate, i::Int) = 0.0f0
+const SHMEM = TILE_WIDTH * D * sizeof(Float32)
+
+# The "opt" kernel: each block stages tiles of TILE_WIDTH points in JACC.shared
+# (local_data) between JACC.sync_workgroup calls. valid_data is dropped: the
+# padding points of the last tile contribute exact zeros, so the loop stops at
+# the last real point (N % TILE_WIDTH is a multiple of U); same visit order.
+@inline function mean_shift_tiling(gi, data, data_next, tmpl)
+    sh = JACC.shared(tmpl)
+    @fastmath begin
+        tid = (gi - 1) % Int32
+        lid = tid % Int32(TILE_WIDTH)
+        row = tid * Int32(D)
+        local_row = lid * Int32(D)
+        x1 = x2 = x3 = 0.0f0
+        if tid < N  # the work items past N still reach every sync_workgroup
+            @inbounds x1, x2, x3 = data[row + 1], data[row + 2], data[row + 3]
+        end
+        p1 = p2 = p3 = 0.0f0
+        tot_weight = 0.0f0
+        for t in Int32(0):Int32(BLOCKS - 1)
+            tid_in_tile = t * Int32(TILE_WIDTH) + lid
+            if tid_in_tile < N
+                row_in_tile = tid_in_tile * Int32(D)
+                @inbounds sh[local_row + 1] = data[row_in_tile + 1]
+                @inbounds sh[local_row + 2] = data[row_in_tile + 2]
+                @inbounds sh[local_row + 3] = data[row_in_tile + 3]
+            end
+            JACC.sync_workgroup()
+            cnt = min(Int32(TILE_WIDTH), N - t * Int32(TILE_WIDTH))
+            for i0 in Int32(0):Int32(U):(cnt - Int32(1))
+                Base.Cartesian.@nexprs 4 u -> begin
+                    row_n_u = (i0 + Int32(u - 1)) * Int32(D)
+                    @inbounds y1_u, y2_u, y3_u = sh[row_n_u + 1], sh[row_n_u + 2], sh[row_n_u + 3]
+                end
+                Base.Cartesian.@nexprs 4 u -> begin
+                    sq_dist = muladd(x3 - y3_u, x3 - y3_u, muladd(x2 - y2_u, x2 - y2_u, (x1 - y1_u) * (x1 - y1_u)))
+                    if sq_dist <= RADIUS
+                        weight = exp(-sq_dist / DBL_SIGMA_SQ)
+                        p1 = muladd(weight, y1_u, p1)
+                        p2 = muladd(weight, y2_u, p2)
+                        p3 = muladd(weight, y3_u, p3)
+                        tot_weight += weight
+                    end
+                end
+            end
+            JACC.sync_workgroup()
+        end
+        if tid < N
+            @inbounds data_next[row + 1] = p1 / tot_weight
+            @inbounds data_next[row + 2] = p2 / tot_weight
+            @inbounds data_next[row + 3] = p3 / tot_weight
+        end
+    end
+    return nothing
+end
 
 function load_csv(path, n, d)
     @assert isfile(path)
@@ -108,14 +162,14 @@ function are_close_to_real(centroids, real, eps_to_real)
     return all(are_close)
 end
 
-function run(kernel, d_data, d_data_next, label)
+function run(kernel, d_data, d_data_next, label; range = Int(N), extra = (), shmem = 0)
     time = 0
     for it in 1:NUM_ITER
         # fresh locals for the closure (capturing the swapped variables would box them)
         src, dst = isodd(it) ? (d_data, d_data_next) : (d_data_next, d_data)
         time += elapsed_ns() do
-            JACC.parallel_for(range = Int(N), f = kernel, args = (src, dst),
-                              sync = false, threads = THREADS, shmem_size = 0)
+            JACC.parallel_for(range = range, f = kernel, args = (src, dst, extra...),
+                              sync = false, threads = THREADS, shmem_size = shmem)
         end
     end
     isodd(NUM_ITER) && (d_data = d_data_next)
@@ -149,7 +203,10 @@ function main(args)
     verify(run(mean_shift, d_data, d_data_next, "base"), real)
 
     d_data = JACC.array(data)  # reset device data
-    verify(run(mean_shift_tiling, d_data, d_data_next, "opt"), real)
+    JACC.parallel_for(range = BLOCKS * THREADS, f = mean_shift_tiling, args = (d_data, d_data_next, ZeroTemplate()),
+                      threads = THREADS, shmem_size = SHMEM)  # JIT warm-up
+    verify(run(mean_shift_tiling, d_data, d_data_next, "opt"; range = BLOCKS * THREADS,
+               extra = (ZeroTemplate(),), shmem = SHMEM), real)
 end
 
 main(ARGS)
