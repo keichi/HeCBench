@@ -144,7 +144,12 @@ another device's memory (p2p: waive as CUDA does on one GPU,
 
 ## Collaborative CPU-GPU benchmarks (Chai)
 
-Chai benchmarks (pad, sc, ...) chain blocks with spinning global flags,
-which is not portable. Run the host part serially in task order and the
-device part out of place (gather, or an ordered tile-mask scan) from the
-per-rep host-to-device copy; note it.
+Chai benchmarks (pad, sc, ...) that chain blocks with spinning global
+flags are not portable: run the host part serially in task order and the
+device part out of place (gather, or an ordered tile-mask scan) on the
+input copied to the device at the start of each repetition; note it.
+Other Chai patterns port as they are: coarse-grain data partitioning with
+no flags (ced: run device then host frames in the original's order) and
+host/device switching on frontier size with a persistent ticketed kernel
+(sssp: `JACC.shared` block queue). Their timer tables print Allocation,
+Copy, Kernel and Merge lines: match the Kernel lines only.

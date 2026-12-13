@@ -3,7 +3,9 @@
 Read for a tier B or C benchmark, or any kernel with `__shared__` memory,
 atomics, block reductions, cub block primitives, warp shuffles or votes, or
 spin-waits between work items. Numbers measured with JACC 1.5.1 on an
-RTX 3060.
+RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
+`__shared__` used only as a cache needs no block cooperation at all (3 of
+4 in some batches).
 
 - [Shared memory](#shared-memory)
 - [Transposes](#transposes)
@@ -176,6 +178,11 @@ RTX 3060.
   visit work items in bit-reversed order to match (dxtc2).
 ## Warp features
 
+- `__syncthreads_count`/`__syncthreads_or`: a per-round shared atomic
+  counter, double-buffered so it can be reset without an extra barrier
+  (gsplat4d). A `__syncthreads` inside a loop whose bound depends on the
+  thread (`for (i = 0; i + tid < n; ...)`, qtclustering) must become a
+  block-uniform loop with an `active` flag under `sync_workgroup`.
 - Lanes exchanging values through `__shared__` with no `__syncwarp`,
   relying on lockstep (fpdc's prefix sum), are tier C: replace with
   launches (fpdc: per-value counts as UInt8, then 4 UInt64 loads per lane).

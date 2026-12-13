@@ -186,6 +186,9 @@ If you were given a batch and told other agents work at the same time:
   - Copy integer and hex constants (LCG multipliers, masks) from the source
     text; do not convert them by hand (henry: a wrong multiplier was caught
     only by comparing CUDA's output).
+  - Int literals promote: `2 * x` with `x::UInt32` is Int64 in Julia
+    (C keeps unsigned); `0x0` is UInt8. Write `UInt32(2)`, `0x00000000`.
+    C's `time * 1e-3f` with an integer `time` is float, not double.
   - C's `float < int` is a float compare; Julia's `Float32 < Int32`
     promotes to Float64: convert the int to Float32 once
     (attentionMultiHead 2.4x).
@@ -396,6 +399,8 @@ If you were given a batch and told other agents work at the same time:
   identity with `===` against it; track ping-pong swaps with a flag.
 - `copyto!(dev, off, reinterpret(...), off, n)` falls back to scalar
   indexing; `collect` the reinterpreted host array first.
+- A name assigned inside a closure that also exists outside it (a `b` in
+  an `ntuple` do-block and an outer `b`) is shared and boxed too.
 - A variable captured by a closure and reassigned becomes a `Core.Box`:
   - inside a kernel (`ntuple(...) do`, comprehensions) it fails to compile
     ("unsupported dynamic function invocation", `reduce_empty`): use a

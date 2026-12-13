@@ -82,6 +82,9 @@ three experiments, then record the ratio and the suspected cause.
   `Int32` step range in a kernel (`for c in id:STRIDE:n`) computes its
   length with a division at each loop entry (word2vec: 196M vs 124M
   instructions): use a `while` loop.
+- `ntuple(f, Val(N))` closures (and `do` blocks) in kernels can spill to
+  local memory (gsplat4d preprocess 3.3x); `Base.Cartesian.@ntuple N k ->
+  expr` with literal indices gave 1.0x.
 - A run-time index into an `NTuple` (`t[k]`) puts the whole tuple in local
   memory (check the PTX for `.local`): select with an `ifelse` loop
   (deredundancy).
