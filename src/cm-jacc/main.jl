@@ -190,6 +190,7 @@ end
                                                setSize::Int32, nRandomGenerations::Int32)
     temp = 0.0f0
     idx = (i - 1) % Int32
+    idx < nRandomGenerations || return nothing
     col = idx
     while col < M
         @inbounds n = 1.0f0 - random[col+1]
