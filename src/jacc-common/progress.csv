@@ -54,7 +54,7 @@ binomial,B,yes,shared,omp,yes,verified,0.98,"no args (Makefile); no per-step sha
 bitcracker,C,no,hw,cuda,no,todo,,
 bitonic-sort,B,yes,shared,omp,yes,verified,0.61,shared-memory stage fusion becomes register fusion of up to 4 stages: 91 launches instead of 178
 bitpacking,B,yes,shared,cuda,yes,verified,0.51,"no args (overrides.json); shared min/max scan as register reductions + Int32 atomic min/max into 64 bins; 100M case 2x faster, small sizes launch-bound (2.5x)"
-bitpermute,B,no,shared,cuda,no,todo,,
+bitpermute,A,yes,shared,cuda,no,verified,1.37,"was B: CUDA's shared 32x32 tiles only keep both sides coalesced; one kernel for all sizes, in place: each work item owns a 2x2 block and swaps it with its image using 16-byte vector loads/stores (NTuple{2,VecElement{Int64}}), lanes paired (i0 xor 8) so warp stores fill whole 32-byte sectors (one swap per element was 8.7x); CUDA's separate 1024-element kernel folded in; exact check passes at all 5 sizes"
 black-scholes,A,yes,,omp,yes,verified,0.56,"no verdict; subset regex matches neither binary, overrides.json has the CUDA text; nsys kernel time equal to CUDA"
 blas-dot,D,yes,lib,cuda,no,verified,1.01,"FP64/FP32/FP16 via LinearAlgebra.dot (cuBLAS dot_kernel; Float16 -> cublasDotEx with FP32 compute as the original); BF16 has no stdlib type: UInt16 storage + mapreduce (GPUArrays generic kernel, not cuBLAS), rounded to BF16 RNE, summation order differs (tolerance check); dot returns a host scalar and syncs per call (CUDA: device pointer mode); one untimed JIT warm-up; other backends untested"
 blas-fp4gemm,D,yes,hw lib,cuda,no,not-expressible,-,"measures cuBLASLt FP4 (E2M1) block-scaled GEMM: no FP4 type or block-scaled matmul in JACC/LinearAlgebra, and FP4 needs sm_100 (this GPU is sm_86); not ported"
