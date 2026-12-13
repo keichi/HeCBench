@@ -85,7 +85,7 @@ end ([Reference files](#reference-files)).
 If you were given a batch and told other agents work at the same time:
 
 - Read the tier file for your batch's tier before starting: tiers B and
-  C, [tier-b.md](tier-b.md); tier D,
+  C, [shared-memory-atomics-warp.md](shared-memory-atomics-warp.md); tier D,
   [vendor-libraries.md](vendor-libraries.md). Tier A needs neither unless
   a benchmark turns out to use shared memory, atomics or a library.
 - Touch only `src/<name>-jacc/` for your benchmarks (plus data, see Data
@@ -408,7 +408,7 @@ All are in this directory. Read one when its situation arises:
   Measuring (noise, nsys, ncu, PTX), launch configuration, indexing,
   registers and inlining, memory access. Measured on JACC 1.5.1 and an
   RTX 3060.
-- [tier-b.md](tier-b.md): tiers B and C, or any kernel with `__shared__`
+- [shared-memory-atomics-warp.md](shared-memory-atomics-warp.md): tiers B and C, or any kernel with `__shared__`
   memory, atomics, block reductions, cub block primitives, warp shuffles
   or votes, or spin-waits between work items.
 - [vendor-libraries.md](vendor-libraries.md): tier D, or any call into
