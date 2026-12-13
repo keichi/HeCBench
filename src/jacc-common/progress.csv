@@ -572,4 +572,4 @@ xsbench,A,yes,,omp,no,verified,1.02,"checksum 50951281 (Valid) at run args; equa
 zerocopy,D,yes,,cuda,yes,not-expressible,-,"JACC cannot allocate mapped/pinned host memory (CUDA backend has no host storage option), so the port keeps the kernels and check but uses device memory: it does not measure what the original measures, no ratio"
 zeropoint,A,yes,,omp,yes,verified,1.00,mixed float/double kept; nearbyint as round (ties to even); MinStdRand0 inputs
 zmddft,B,no,shared,omp,no,todo,,
-zoom,B,no,shared,omp,no,todo,,
+zoom,A,yes,shared,omp,no,verified,1.16,was B: shared memory only caches the input tile; out-of-image pixels read as zero; reference shares pad_source with the kernel; the original's get_sm_size bug (always tries blocks[0]) kept; cudaMemset becomes fill!; regex sums zoom-in and zoom-out
