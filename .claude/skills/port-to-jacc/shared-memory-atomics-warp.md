@@ -21,7 +21,12 @@ RTX 3060.
   global memory and keep consecutive work items on consecutive addresses
   (coalescing). Avoid `JACC.shared`: it is not inlined in JACC 1.5.1 and was
   up to ~7x slower than the portable code even with `shmem_size` set; if
-  you use it, record the gap in the note. Private per-thread `__shared__`
+  you use it, record the gap in the note. Use it where shared memory is
+  what is measured (shmembench: same speed as CUDA). `JACC.shared(a)` copies
+  a global array per block (a per-block buffer CUDA fills in-kernel needs a
+  device template array); with `threads = blockDim`, a range that is a
+  multiple of it and `JACC.sync_workgroup()` it gives CUDA-style block
+  cooperation; the block-local id is `(i - 1) % threads`. Private per-thread `__shared__`
   scratch is not tier B: treat it as a per-thread C array (`@nexprs`
   scalars, bit-packed bins in a `UInt128`, or a global scratch array
   interleaved by work item). Keep them as 32-bit elements even for C `char`.
@@ -34,7 +39,11 @@ RTX 3060.
   callable struct op that returns `new` when `old == cmp`, else `old`).
   `@atomicreplace`/`@atomicswap` are not reachable through JACC. Atomic
   loads and stores: `JACC.@atomic :acquire a[i]` (load) and
-  `JACC.@atomic :release a[i] = v` (store). Atomics need a whole array
+  `JACC.@atomic :release a[i] = v` (store). Other orderings are spelled
+  `:acquire_release` and `:sequentially_consistent` (`:acq_rel` is
+  rejected). Put `@inbounds` before the atomic and build its index without
+  checked conversions (`reinterpret(Int64, x & mask) + 1`): the bounds and
+  InexactError checks cost randomAccess 3.76x -> 0.60x. Atomics need a whole array
   element (interleave struct fields into a flat array).
 - Native: `+ - & | xor` and integer `max`/`min` (Float32/Float16 add too).
   Everything else (Float32 max/min, custom ops, exchange) is a CAS loop.
@@ -42,8 +51,8 @@ RTX 3060.
   `parentmodule(JACC.var"@atomic").Internal.UnsafeAtomics` (`inc_wrap`,
   `dec_wrap`; Atomix's own dependency, no new package); a CAS loop under
   contention was ~1000x slower (atomicIntrinsics).
-- The 3-argument op must be a callable struct: a plain function failed to
-  compile ("unsupported dynamic function invocation"). Parenthesise an
+- The 3-argument op must be a Base operator (`+`, `max`) or a callable
+  struct: a plain user function failed to compile ("unsupported dynamic function invocation"). Parenthesise an
   infix right-hand side: `a[i] & x % T` parses as `(a[i] & x) % T`.
 - No packed half2/bfloat162 atomic: update the pair as a UInt32 with a
   packed-add callable-struct op (faster than two Float16 atomics). CUDA's
@@ -64,7 +73,9 @@ RTX 3060.
   one; Julia does not, so 32 consecutive work items adding to one address
   serialise. Arrange the work so consecutive work items add to different
   addresses (all-pairs-distance: 5x -> 0.83x), or reduce in registers first
-  and add once. Grid-split atomic kernels turned into one work item per output
+  and add once, unless the contention is what the benchmark measures
+  (rfs's one-address atomicAdd: summing first gave 0.02x; one atomic per
+  element matched CUDA, 1.03x). Grid-split atomic kernels turned into one work item per output
   are slow when there are few outputs with long sums (mnist 105 vs 17 us):
   sum chunks in registers and add atomically. With atomics instead of a
   fold, choose lanes per output from the output count: 128 lanes on 8192

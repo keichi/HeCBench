@@ -93,7 +93,8 @@ If you were given a batch and told other agents work at the same time:
   files in [special-cases.md](special-cases.md)). Do not edit `progress.csv`, `jacc-common/`, the skill, or
   anything else, and do not commit. If a shared helper is missing, write it
   locally in your `main.jl` and say so. Keep scratch files in your own
-  subdirectory of the scratch folder.
+  subdirectory of the scratch folder, by absolute path (a scratch script
+  run from `src/jacc-common` for `--project=.` writes relative paths there).
 - Before reporting, make sure none of your background commands is still
   running. Never leave a `tail -f` running. Take PIDs from the backgrounded
   command itself (`$!`), never from `pgrep -f '<pattern>'` (it matches its
@@ -170,7 +171,8 @@ If you were given a batch and told other agents work at the same time:
     promotes to Float64: convert the int to Float32 once
     (attentionMultiHead 2.4x).
   - Float32 literals are `1.0f-6`; `1e-6f0` parses as `1e-6 * f0` (and
-    hex `0x1.0p-24f0` as `0x1.0p-24 * f0`: write `Float32(0x1.0p-24)`). A C
+    hex `0x1.0p-24f0` as `0x1.0p-24 * f0`: write `Float32(0x1.0p-24)`;
+  `tid + 0b` with a variable `b` parses as a binary literal `0b`). A C
     float literal with many digits must round straight to Float32
     (`1.28e-01f` is `1.28f-1`), not through a Float64 constant. In Float32
     code write `1.0f0`, not `1.0`, and keep constants Float32 (a Float64
@@ -287,6 +289,7 @@ If you were given a batch and told other agents work at the same time:
     all 64K values identical).
   - A kernel whose check runs on a buffer an earlier kernel already filled
     (relu impl2, f16max): clear the buffer before it in a scratch run.
+    Fill with a large finite value, not NaN: NaN passes `abs(a - b) > tol`.
   - A check whose input is already the answer (amgmk's relax starts at its
     fixed point u = 1; sw4ck's printed error rounds to 0 %): run from
     another start, or compare the change the kernel makes with a patched
@@ -296,7 +299,8 @@ If you were given a batch and told other agents work at the same time:
   count). For undefined behaviour (e.g. reading past a buffer, or nqueen's
   host search reading `vertice[-1]` on its last iteration), pick a
   defined equivalent (zero padding), keep the check self-consistent, and say
-  so in the note. Exception: an overrun into another thread's live data
+  so in the note. A failure of the original on inputs other than the
+  benchmark's own (sptrsv's dense path) goes in the note only. Exception: an overrun into another thread's live data
   (stsg's per-pixel scratch) is a race, not padding: follow the races rule
   in [special-cases.md](special-cases.md) (reproduce the ordering CUDA gives inside a warp, here two launches),
   which stayed much closer to CUDA (0.1% vs 3.5% of pixels differing).
@@ -315,12 +319,14 @@ If you were given a batch and told other agents work at the same time:
   library linked) become plain JACC kernels, tier A, with no nsys vendor
   check. cuRAND device-API users stay D although the API is header-only.
   `__shared__` used only as a cache (a stencil tile, a staged lookup table:
-  stencil1d, quantBnB) or `__syncthreads` with no shared data (wyllie) is
+  stencil1d, quantBnB, a transpose staged then read in another order:
+  tensorT) or `__syncthreads` with no shared data (wyllie) is
   tier A: read global memory directly.
 - **Grid-stride loops** in the CUDA kernel become one work item per element
   (the port can then beat an oversized CUDA grid; that is fine), unless
-  per-thread state carries along the loop (kiss's RNG): then keep one work
-  item per CUDA thread.
+  per-thread state carries along the loop (kiss's RNG; a per-thread
+  max/argmax whose tie-breaking depends on the stride, hogbom): then keep
+  one work item per CUDA thread.
 
 ## Julia pitfalls
 

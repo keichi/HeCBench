@@ -33,7 +33,8 @@ Make them deterministic and say so in the note.
   `joinpath(@__DIR__, "..", "<name>-omp", file)`.
 - Missing data comes from `dvc pull <path>.dvc`, then extracting the
   tarball it fetched (`tar xf`) in the same directory; data may sit in a
-  sibling model's directory (e.g. `-sycl`).
+  sibling model's directory (e.g. `-sycl`). A tarball tracked in git
+  (`sptrsv-sycl/lp1.mtx.tgz`): extract it in place; never commit the result.
 - A Makefile `run` argument that is a bare filename in `-cuda` (henry,
   log2) or a subdirectory path (`data/x.raw`, affine) becomes
   `../<name>-cuda/<path>`, which resolves from both directories; report
@@ -76,11 +77,14 @@ Mapped/pinned host memory (zerocopy; also pinned buffers for timed
 copies), asynchronous copies (overlap), events, `__constant__` memory
 (cmembench), device attributes (clock rate, SM count, pitch alignment),
 peer access between GPUs (p2p), FP8/FP4/MX formats, TF32 math modes, tensor
-cores (WMMA, wgmma), NCCL, and the warp vote instructions themselves (vote).
+cores (WMMA, wgmma), NCCL, the warp vote instructions themselves (vote),
+and the device `clock()`/`clock64()` counters (clock).
 Port what is expressible, mark the benchmark `not-expressible` where the
 missing feature is what the benchmark measures, and say exactly what is
 missing in the note. A not-expressible port keeps the original's output
-labels so the regex matches, and says on stderr what it measures instead.
+labels so the regex matches, and says on stderr what it measures instead
+(clock: host-timed launch times `CLOCK_RATE_KHZ` for cycles, `nan` for a
+ratio of per-block counters).
 
 - An attribute that only sets a size or repetition count is not what is
   measured: fix it to this GPU's value, overridable by an environment

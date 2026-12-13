@@ -24,7 +24,9 @@ exception locations but rebuilds every package's precompile cache (~3 min
 the first time): run it in the background, unpiped. If the kernels spin on
 other work items (locks, flags, tickets), also run `tools/sanitize_jacc.py
 OUTDIR --tool memcheck <name>`: it must finish, which exposes wave-level
-deadlocks a plain NVIDIA run hides (bh).
+deadlocks a plain NVIDIA run hides (bh). It reads args only from
+`overrides.json`/`subset.json`; for a benchmark in neither, run
+`compute-sanitizer --tool memcheck` on the julia command by hand.
 
 ## The reference binary
 
