@@ -178,7 +178,7 @@ floydwarshall2,C,no,hw shared,cuda,no,todo,,
 fluidSim,A,yes,,omp,no,verified,1.03,"CMake defines -DVERIFY: reference and verify always on, ported as written (one-sided h - v > EPS, first W*H entries, inner-loop break); scratch full comparison max diff 3.6e-15; original's swapped grid/block dims kept (items walk along y, threads=256); omega Float64(1.2f0)"
 fma,B,no,shared,cuda,no,todo,,
 fpc,B,yes,atomic shared,omp,yes,verified,0.78,per-block shared atomic: each item sums 32 strided values then one :monotonic global atomic; x86 shift mask replicated for the UB shift
-fpdc,B,no,shared,omp,no,todo,,
+fpdc,C,yes,shared,omp,no,verified,0.70,"was B: the kernel relies on warp lockstep for a shared-memory prefix sum with no sync: two launches, per-value byte counts (UInt8) then one work item per CUDA thread summing its subchunk's 32 counts from 4 UInt64 loads; the original's never-reset code |= bcount reproduced; input generated in memory (input.bin not written), output.bin only with OUTPUT=yes (sizes computed otherwise), byte-identical to CUDA's for 3 argument sets; no verdict; padding branch unreached"
 fresnel,A,yes,,omp,no,verified,1.08,"FP64 only (-use_fast_math irrelevant); term[36] of the asymptotic series as @nexprs scalars summed backwards in the same order (recomputing terms was 1.8x); reference shares all helpers; vs a scratch CUDA build: samples bit-identical, 80M-point checksum equal to 1.7e-13; CUDA times its cold first launch, port warms up"
 frna,B,no,shared,omp,no,todo,,
 fsm,B,yes,atomic shared,cuda,yes,verified,0.60,"__syncthreads phases become one launch per phase per generation; per-thread 32 KB state in interleaved global scratch, blocks in batches of 128; block atomicMax as per-block serial reductions (same tie rule)"
