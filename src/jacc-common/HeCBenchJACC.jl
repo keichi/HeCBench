@@ -4,7 +4,8 @@ module HeCBenchJACC
 
 import JACC
 
-export CRand, srand!, crand, MT19937, MinStdRand0, uniform_float, uniform_int, NormalFloat, elapsed_ns
+export CRand, srand!, crand, MT19937, MinStdRand0, uniform_float, uniform_int, NormalFloat, elapsed_ns,
+       SharedZeros
 
 const RAND_MAX = Int32(2147483647)
 
@@ -183,5 +184,12 @@ function elapsed_ns(f)
     JACC.synchronize()
     return time_ns() - t
 end
+
+# Template for JACC.shared(tmpl) when the block's buffer is written before it
+# is read, or only zeroed: an isbits vector of N zeros that reads no memory
+# (a JACC.zeros device template costs a global load per element per block).
+struct SharedZeros{T,N} <: AbstractVector{T} end
+Base.size(::SharedZeros{T,N}) where {T,N} = (N,)
+Base.@propagate_inbounds Base.getindex(::SharedZeros{T}, i::Int) where {T} = zero(T)
 
 end # module
