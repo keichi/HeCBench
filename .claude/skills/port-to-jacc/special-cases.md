@@ -166,7 +166,14 @@ ratio of per-block counters).
 
 Pinned host memory with async copies on streams (overlap, base64e, qem):
 where overlap is what the benchmark measures, `not-expressible`; where it
-only feeds the kernel, `verified` with a note.
+only feeds the kernel, `verified` with a note. Kernels that read pinned
+host memory directly (`cudaHostGetDevicePointer`, hisparse) where the PCIe
+traffic dominates the timed number: `not-expressible`.
+
+Warp code that assumes lockstep and that CUDA itself breaks on sm_86 (egs
+MTGP): compare two CUDA runs first, then dump state per launch from a
+patched CUDA build; keep the intended lockstep behaviour and quantify
+against CUDA's own run-to-run spread.
 
 **MPI and multi-GPU benchmarks are deferred** (a GPU-count argument whose
 run value is 1 is fine, logan): do not port them in a

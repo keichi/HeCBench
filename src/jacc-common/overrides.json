@@ -3138,5 +3138,42 @@
   "segsort": {
     "args": [],
     "regex": "Kernel execution time: ([0-9.]+)"
+  },
+  "hisparse": {
+    "args": [
+      "32",
+      "1024",
+      "100"
+    ],
+    "regex": "Average execution time of kernels: ([0-9.]+)"
+  },
+  "egs": {
+    "args": [],
+    "regex": "(?:Simulation|Summing) kernel[ .]+([0-9.]+) ms"
+  },
+  "bmf": {
+    "args": [
+      "../../build/data/bmf/MNIST.in",
+      "-r",
+      "8",
+      "-l",
+      "112",
+      "-i",
+      "10000",
+      "--seed",
+      "123",
+      "--stuck",
+      "10000"
+    ],
+    "regex": "# elapsed time \\(GPUKERNELLOOP\\): ([0-9.]+)s"
+  },
+  "snicit": {
+    "args": [
+      "-k",
+      "A",
+      "-p",
+      "../snicit-cuda/dataset"
+    ],
+    "regex": "SNICIT info: accuracy [0-9.]+% runtime ([0-9.]+)ms"
   }
 }

@@ -105,7 +105,10 @@ for `overrides.json` (the lead adds it).
   with `--args` and give its ratio in the note). The checker sums
   `re.findall` matches: use non-capturing `(?:...)` for alternations, a
   second group breaks the sum. A benchmark with no arguments: a bare
-  `--args` at the end. `^` in a regex needs `(?m)` (CSV lines, wmma). The regex runs on the
+  `--args` at the end. Outputs written next to the dataset (bmf: timestamped files in
+  `build/data/<name>/`) need deleting too, not only those in src/. A
+  default data path that resolves only from a subdirectory of -cuda
+  (snicit's `bin/`) needs an explicit argument. `^` in a regex needs `(?m)` (CSV lines, wmma). The regex runs on the
   whole output, so it can span lines: `GPU.*\nExecution time` skips a CPU
   line with the same text (qem). A
   CUDA binary that needs `ulimit -s unlimited` (cc's recursive verify, set
