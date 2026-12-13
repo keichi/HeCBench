@@ -186,7 +186,7 @@ fwt,B,yes,shared,omp,yes,verified,0.98,"shared radix-4 steps run from global mem
 ga,A,yes,,omp,no,verified,1.32,"kernel guard tid > length lets item tid == length run where the 256-thread grid covers it, replicated; threads=256 (JACC default block put each 1024-item batch on one SM, 2.95x); reference shares ga_match with the kernel"
 gabor,A,yes,,omp,yes,verified,1.01,"FP64 1D kernel, Int32 divrem indexing"
 gamma-correction,A,yes,,omp,yes,verified,1.01,"block-size argument validated, not used"
-gaussian,A,yes,,omp,yes,verified,0.97,timed region includes alloc and copies; warm-up on a 32x32 system; muladd in fan2
+gaussian,A,yes,,omp,yes,verified,0.97,"timed region includes alloc and copies; warm-up on a 32x32 system; muladd in fan2; coefficients via glibc expf (float overload, as C++ picks)"
 gc,C,no,atomic hw,omp,no,todo,,
 gd,B,yes,atomic lib shared,omp,yes,verified,1.11,"was D; CUDA uses cub::BlockReduce for l2_norm, here float atomics (tolerance check). Data gisette_scale is not in the repo or dvc: download it from the URL in the README into src/gd-cuda/ (subset.json args then work)"
 ge-spmm,A,yes,shared,cuda,no,verified,1.04,"was B: the per-warp shared staging of column indices and values is only sharing, read from global (uniform per warp); work item per (row, column-block group, lane); tile_row only shapes CUDA's grid; Matrix Market reader ported; on a mismatch the original's goto restarts the method loop (infinite on persistent failure), the port moves to the next method; amazon0302 from sparse.tamu.edu in build/data/ge-spmm"

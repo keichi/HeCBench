@@ -15,7 +15,8 @@ function init_matrix(m, size)
     lamda = -0.01f0
     coe = Vector{Float32}(undef, 2 * size - 1)
     for i in 0:(size - 1)
-        coe_i = Float32(10 * exp(Float64(lamda) * i))  # 10*exp(lamda*i) in double
+        # 10*exp(lamda*i): float argument, so C++ picks the float overload (glibc expf)
+        coe_i = 10.0f0 * ccall((:expf, "libm.so.6"), Float32, (Float32,), lamda * Float32(i))
         coe[size - 1 + i + 1] = coe_i
         coe[size - 1 - i + 1] = coe_i
     end
