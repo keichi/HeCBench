@@ -232,6 +232,11 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
   shared loads (`NTuple{4,Float32}`): 1.47x -> 1.07x. A warp-uniform
   random draw lane 0 broadcasts each step can be advanced per lane from
   a register copy of the state (no barrier).
+- `view(sh, a:b)` of a shared buffer loses the shared address space
+  (generic loads, 3x): use `reinterpret(T, sh)` and offsets. float4
+  shared reads with lanes 128 B apart conflict on banks: pad the rows.
+  An accumulator tuple indexed at run time in a loop spills to local
+  memory: unroll with `@nexprs N h -> if h <= G ... end`.
 - Shared memory per block is capped at 48 KB (JACC does not opt in to
   the larger limit; 64 KB fails at launch): split bigger per-block
   buffers (segsort's long pairs bin: within-tile stages in shared,

@@ -3175,5 +3175,44 @@
       "../snicit-cuda/dataset"
     ],
     "regex": "SNICIT info: accuracy [0-9.]+% runtime ([0-9.]+)ms"
+  },
+  "attention-paged": {
+    "args": [
+      "8",
+      "32",
+      "128",
+      "4096",
+      "128",
+      "100"
+    ],
+    "regex": "Average execution time of the kernel: ([0-9.]+)"
+  },
+  "ssm2": {
+    "args": [
+      "100",
+      "8",
+      "2048",
+      "80",
+      "1",
+      "64",
+      "128"
+    ],
+    "regex": "(?m)^\\s+\\d+\\s+\\d+\\s+\\w+\\s+([0-9.]+)\\s+(?:PASS|FAIL|skipped)$"
+  },
+  "attentionMultiHeadKVCache": {
+    "args": [
+      "100"
+    ],
+    "regex": "Average execution time of SingleDecodeWithKVCache: ([0-9.]+)"
+  },
+  "bm3d": {
+    "args": [
+      "../bm3d-cuda/noised-bufferfly-20.png",
+      "denoised.png",
+      "20",
+      "color",
+      "../bm3d-cuda/bufferfly.png"
+    ],
+    "regex": "Average device execution time \\(s\\): ([0-9.e-]+)"
   }
 }

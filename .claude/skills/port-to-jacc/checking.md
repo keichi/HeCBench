@@ -48,7 +48,10 @@ values from the port (loopback: pinned to one expression in minutes).
   bzlib.h, boost::filesystem as std::filesystem, are fine): report the
   recipe; the lead times both by hand.
 - **Broken reference:** if the original crashes or fails on this toolchain
-  (mpc: persistent kernels sized `SMs*2` with `__launch_bounds__(1024,2)`
+  (bm3d: CImg built without PNG support, rebuild with `-Dcimg_use_png
+  -lpng`; attentionMultiHeadKVCache: a grid size divided by an SM-count
+  quantity is 0 on 28 SMs, SIGFPE, patch with `max(..., 1U)`;
+  mpc: persistent kernels sized `SMs*2` with `__launch_bounds__(1024,2)`
   deadlock on sm_86, 1536 threads per SM fit one 1024-thread block: size
   the grid with `cudaOccupancyMaxActiveBlocksPerMultiprocessor`;
   b+tree: `__restrict__` on per-block state one thread writes and others

@@ -24,7 +24,9 @@ three experiments, then record the ratio and the suspected cause.
   serialises kernels and stayed stable under contention:
   `ncu --metrics gpu__time_duration.sum -k regex:_parallel_for -c 3 <cmd>`
   (every JACC kernel is `_parallel_for_cuda`: select one with
-  `--launch-skip`/`--launch-count`, never by the original kernel's name);
+  `--launch-skip`/`--launch-count`, or by the Julia kernel function with
+  `--kernel-name-base demangled --kernel-name regex:<name>`; dram counters
+  are device-wide, so other processes pollute them);
   for per-kernel tables `nsys export -t sqlite` and query
   CUPTI_ACTIVITY_KIND_KERNEL by grid/block, since every JACC kernel is
   named `_parallel_for_cuda`), e.g.:
