@@ -320,7 +320,7 @@ memtest,B,yes,atomic,omp,no,verified,0.92,"atomics only for error records; grid-
 merge,B,yes,shared,omp,yes,verified,1.30,"plain merge path: each item binary-searches its diagonal in global memory, merges 4 elements; the original checks only the first half sorted (full output verified in a scratch run)"
 mergeVS,A,yes,,omp,no,verified,0.85,"exact check against reference.h ported separately (its non-causal path lacks the kernel's slash skipping, as the original); one item per (batch, head, row block), threads=64; untimed JIT launch before each timed loop; regex sums 20 lines"
 merkle,A,yes,,cuda,yes,verified,1.14,"was C; no verdict (asserts kept); intermediates bit-identical to a CUDA -DDEBUG build; ulong4 as NTuple, __umul64hi via UInt128; local uniform_int<uint64_t> clone; no args (overrides.json)"
-metropolis,C,no,atomic hw shared,omp,no,todo,,
+metropolis,B,yes,atomic hw shared,omp,no,verified,2.07,shared halo tile with white/black barriers; kernel_redenergy one work item per x-row with one atomic add (exact: integer terms at h=1); launch-bound (tens of thousands of 4-5 us kernels); reduced args (Makefile's -a 10 2 2000 10 takes ~30 min per binary); stdout identical to CUDA's; writes trials.dat
 mf-sgd,C,no,hw,cuda,no,todo,,
 michalewicz,B,yes,atomic,omp,no,verified,0.98,"ported from -cuda (-omp uses a reduction clause); float atomicMin CAS loop becomes a native Int32 atomic min on the order-preserving key, read first and skipped; original prints no PASS/FAIL (jacc=-); Global minima/Error lines match CUDA exactly for all 3 dims"
 miniDGS,C,no,hw shared,cuda,no,todo,,MPI benchmark: left todo by decision (MPI and multi-GPU benchmarks are deferred)
