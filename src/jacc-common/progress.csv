@@ -423,7 +423,7 @@ remap,D,yes,lib,cuda,no,verified,2.19,"no verdict; checksum 7250533 528441 equal
 reshapeKVCache,C,no,hw,cuda,no,todo,,
 resize,A,yes,,omp,no,verified,0.98,"no check in the original; grid-stride loops as one item per iteration; swapped (fy, fx) arguments kept; C integer promotion in bilinear; checked bit-identical against an independent CPU reference in a scratch script"
 resnet-kernels,B,no,shared,cuda,no,todo,,
-reverse,B,no,shared,omp,no,todo,,
+reverse,B,yes,shared,omp,no,verified,2.14,"shared-memory stage + __syncthreads becomes len/2 work items swapping d[t] and d[len-t-1] in place; the check compares the whole array; ~505k launches of a tiny kernel, so the time is JACC launch overhead"
 reverse2D,C,no,hw,cuda,no,todo,,
 rfs,B,no,atomic,omp,no,todo,,
 ring,A,yes,,cuda,no,verified,1.23,"one device: 1-member ring (self-copy, as CUDA on one GPU), device name prints the backend; CUDA's device-to-device cudaMemcpy returns before the copy ends, so its timer measures the enqueue: the port syncs before the clock but not after, as the original (63x with elapsed_ns); PASS check cannot fail on one device, as CUDA's"
