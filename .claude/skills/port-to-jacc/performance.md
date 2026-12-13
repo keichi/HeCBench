@@ -116,6 +116,10 @@ three experiments, then record the ratio and the suspected cause.
     counts 4x, extrema 1.4x); hmm's latency-bound row scan with 8 warps/SM
     needed nvcc's 16x: LLVM's 2x and a hand 8x stayed 1.5x, 16x `@nexprs`
     loads-first reached 1.0x (count the loads per iteration in the SASS);
+  - a run-time-bound loop (`#pragma unroll 4` in CUDA) in few long work
+    items: Julia leaves it rolled, each iteration waiting on its load; load
+    4 at a time through a `Base.@propagate_inbounds` helper, same
+    summation order (ccs 2.4x -> 1.4x; tsp, loads first);
   - a constant-trip loop of uniform loads with a carried value (pnpoly: 4x
     `@nexprs`, previous vertex kept in registers, `ifelse` instead of a
     branch, 1.5x).

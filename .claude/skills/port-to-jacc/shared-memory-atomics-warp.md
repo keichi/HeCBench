@@ -23,18 +23,26 @@ RTX 3060.
   the neighbour's value recomputed; deeper cones grow 2^k and were 6x
   slower). Read from
   global memory and keep consecutive work items on consecutive addresses
-  (coalescing). Avoid `JACC.shared`: it is not inlined in JACC 1.5.1 and was
-  up to ~7x slower than the portable code even with `shmem_size` set; if
-  you use it, record the gap in the note. Use it where shared memory is
-  what is measured (shmembench: same speed as CUDA) or where a block reuses
-  a tile many times per work item (tsp: 1.35x vs 1.8x from global memory;
-  sosfil). Every `JACC.shared` call returns memory at offset 0, so several
-  arrays alias: pack them into one and set `shmem_size` to its bytes. `JACC.shared(a)` copies
-  a global array per block (a per-block buffer CUDA fills in-kernel needs a
-  device template array); with `threads = blockDim`, a range that is a
-  multiple of it and `JACC.sync_workgroup()` it gives CUDA-style block
-  cooperation; the block-local id is `(i - 1) % threads`. Private per-thread `__shared__`
-  scratch is not tier B: treat it as a per-thread C array (`@nexprs`
+  (coalescing). Where a block cooperates heavily (in-block sorts,
+  wavefronts, tiles reused many times, shared atomics), use `JACC.shared`
+  with CUDA's structure instead: `threads = blockDim`, a range that is a
+  multiple of it, `JACC.sync_workgroup()` at each `__syncthreads`, block-local
+  id `(i - 1) % threads`. Measured: split 1.76x -> 1.20x, nw 1.0x (6.7x
+  without), tsp 1.35x (1.8x without), shmembench and sosfil at CUDA speed,
+  bincount's shared histogram with shared atomics. `JACC.shared(a)` copies
+  a template array into each block: for a buffer written before it is
+  read, or only zeroed, pass an isbits `AbstractVector` whose `getindex`
+  returns 0 (`ZeroTemplate` in `src/nw-jacc`; a `JACC.zeros` template made
+  bincount 2-7x slower); a per-block buffer CUDA fills with other values
+  needs a device template. Every `JACC.shared` call returns memory at
+  offset 0, so several arrays alias: pack them into one array and set
+  `shmem_size` to its bytes. The call is not inlined in JACC 1.5.1 (the
+  shared pointer is reloaded from local memory); early ports measured up
+  to ~7x slower with it, so record any gap in the note. Warp-synchronous code
+  inside (volatile shared, no `__syncwarp`) needs explicit barriers (split:
+  a two-level scan). Private per-thread `__shared__`
+  scratch (also all shared memory of 1-thread blocks, ccs) is not tier
+  B: treat it as a per-thread C array (`@nexprs`
   scalars, bit-packed bins in a `UInt128`, or a global scratch array
   interleaved by work item). Keep them as 32-bit elements even for C `char`.
 

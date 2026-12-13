@@ -111,7 +111,8 @@ If you were given a batch and told other agents work at the same time:
   to the background after a few minutes: for a long run start one
   backgrounded command with output redirected and wait for its
   notification, rather than piling up `tail --pid` waits.
-- Scratch checks: `include_string` main.jl without its `main(ARGS)` call,
+- Scratch checks: `include_string(Main, src, "/abs/path/main.jl")` (the
+  path keeps `@__DIR__` right) on main.jl without its `main(ARGS)` call,
   then call its functions; put loops in functions (a global-scope loop
   over 40M elements hung on untyped globals).
 - Timings on the shared GPU are noisy (see Measuring in
@@ -252,7 +253,8 @@ If you were given a batch and told other agents work at the same time:
   in `subset.json` matches. Keep printf formats (`@printf`); `std::cout` of a
   float prints like `%g`. Keep the original's verdict words (`SUCCESS`,
   `Success`/`Fail(ure)`, `All tests passed`; the checker reads them as
-  PASS/FAIL; lowercase `pass`/`fail` (crc64) and `Valid` show as `-`, say
+  PASS/FAIL; lowercase `pass`/`fail` (crc64), `Valid` and `matches`/`DOESN'T match`
+  (recursiveGaussian) show as `-`, say
   so in the note). Keep the original's output files (iso2dfd's snapshots)
   unless they are huge; where the original reads a huge output back for a
   printed value (fpdc's compression ratio), compute the value and write the
@@ -331,7 +333,9 @@ If you were given a batch and told other agents work at the same time:
   (stsg's per-pixel scratch) is a race, not padding: follow the races rule
   in [special-cases.md](special-cases.md) (reproduce the ordering CUDA gives inside a warp, here two launches),
   which stayed much closer to CUDA (0.1% vs 3.5% of pixels differing).
-- **Launch-shape arguments** (block size, work-group size) that JACC cannot
+- **Launch-shape arguments** (block size, work-group size; also an internal
+  loop over block sizes printing one timed line each, rmsnorm-quant: run
+  the same kernels, keep the labels, match all lines) that JACC cannot
   honour: keep the original's validation of them, otherwise ignore them, and
   say so in the note.
 - **Tier from keywords is often wrong**: read the CMake build too (ising's
@@ -378,6 +382,8 @@ If you were given a batch and told other agents work at the same time:
   - inside a kernel (`ntuple(...) do`, comprehensions) it fails to compile
     ("unsupported dynamic function invocation", `reduce_empty`): use a
     differently named local or a helper function;
+  - `ntuple(t -> a[j + t], Val(4))` inside a loop that reassigns `j`
+    fails the same way (ccs): pass `j` through a helper function;
   - in a timed closure (`a, b = b, a` inside `elapsed_ns() do`) every
     launch dispatches dynamically (~100 us, laplace3d): swap locals
     declared inside the closure;

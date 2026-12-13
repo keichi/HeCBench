@@ -87,14 +87,18 @@ for `overrides.json` (the lead adds it).
   O(n^2) ordered list at full size): check that mode at a small size and
   measure the others.
 - Wrong or missing arguments: use the CUDA Makefile's `run` arguments with
-  `--args ...` (`--args` alone means no arguments; it must come last, after
+  `--args ...` (`--args` alone means no arguments, which also lets a
+  benchmark without arguments take a `--regex`, langford; it must come last, after
   `--regex`; values may start with `-`). If `run` lists several runs,
   report the first and check that the others pass. If they take far too
   long (maxFlops 5000: ~45 min per binary), verify and time with smaller
   ones, or fewer repeats (convolution1D: 10 instead of 1000), and report
   the args. Where the original prints timed lines of different scope
   (kernel only, and with allocation and copies: lud), match the kernel-only
-  line.
+  line. If the CPU reference prints the same text, anchor the regex on
+  what follows the GPU line (mdh: `...\s+GPU Time`). A CUDA binary whose
+  serial CPU reference takes minutes (mdh, no `-fopenmp` in CMake) makes
+  every checker run slow; plan for it.
 - The checker sums all matches of the regex on each side, so a regex that
   matches several lines (block sizes, FP32 + FP64) compares totals; when
   the port prints fewer such lines than CUDA (a skipped section), narrow
