@@ -43,9 +43,13 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
   early return. `reinterpret(T, sh)` gives typed views of one shared
   buffer (float4 next to Int32 scratch, match). Every `JACC.shared` call returns memory at
   offset 0, so several arrays alias: pack them into one array and set
-  `shmem_size` to its bytes. The call is not inlined in JACC 1.5.1 (the
-  shared pointer is reloaded from local memory); early ports measured up
-  to ~7x slower with it, so record any gap in the note. Warp-synchronous code
+  `shmem_size` to its bytes. **Call `shared_inline(tmpl)` from
+  `HeCBenchJACC`, never `JACC.shared(tmpl)`**: the 1-argument form
+  forwards to `JACC.shared(backend, tmpl)` without inlining it, a real call
+  per work item that spills the 32-byte descriptor to local memory
+  (matrixT 3x -> 1.07x, softmax-fused 1.9x; ports written before this
+  measured up to ~7x and many of the costs below). Record any remaining
+  gap in the note. Warp-synchronous code
   inside (volatile shared, no `__syncwarp`) needs explicit barriers (split:
   a two-level scan). Each work item also writes the 32-byte shared-array
   descriptor to local memory, a cost per work item, not per use: for a
@@ -179,10 +183,15 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
   visit work items in bit-reversed order to match (dxtc2).
 ## Warp features
 
-- **`JACC.shared` costs a non-inlined call per work item** plus a local
-  descriptor: a kernel that only stores, syncs and reads back was 5x a
-  plain one with many 256-item blocks. For many small blocks prefer
-  launches with scratch; keep `JACC.shared` for heavy in-block reuse.
+- **Plain `JACC.shared` costs a non-inlined call per work item** plus a
+  local descriptor: a kernel that only stores, syncs and reads back was 5x
+  a plain one with many 256-item blocks, and several recipes below were
+  chosen to avoid it. Measure with `shared_inline` before preferring
+  launches with scratch. A global scratch array exchanged between
+  `sync_workgroup` calls is coherent too (b+tree, heartwall). Emulating each
+  `shfl_xor` step through two alternating shared buffers, one barrier per
+  step, is exact and beat the one-lane fold for many small warps
+  (softmax-fused 63 -> 56 us).
   Block reductions built from shuffles (hand-written cub-like code) are
   tier B (rmsnorm-quant precedent).
 - **Shuffle reductions, order-exact.** `cg::reduce` on a 32-tile and
@@ -236,6 +245,10 @@ Persistent-thread kernels, "wait until the producer is done", locks:
   ends only on the counter value; check with memcheck. SM count is not
   queryable: fix 28 with an `SM_COUNT` env override (`shortcut:` comment).
 
+- Dynamic ticket schedulers whose result does not depend on order (cc's
+  ballot + `__shfl_sync` of an atomic ticket): a static grid-stride
+  assignment. The original itself may not keep all blocks resident (gc:
+  56 of 84 blocks fit); compare ncu `launch__registers_per_thread`.
 - Take the work index from an atomic ticket
   counter in dependency order, so no dispatch order can deadlock.
 - A lane

@@ -231,6 +231,10 @@ If you were given a batch and told other agents work at the same time:
   - Shifts by a run-time count: Julia checks the range (C does not); mask
     the count as C hardware does (`x << (n & 0x1f)`, `& 63` for 64-bit) where
     the original's count is in range (log2: 1.27x -> 1.13x).
+  - bf16 `__hadd2`/`__hmul2` on sm_80+ are single-rounded
+    (`fma.rn.bf16x2`): Float32 then bf16 rounds twice for adds; use
+    TwoSum, round to odd into Float32, then nearest even (addBiasQKV).
+    Doing such emulation in Float64 is 1/64 rate on this GPU (12.5x).
   - bf16 (`nv_bfloat16`): store as `UInt16`, widen with
     `reinterpret(Float32, UInt32(x) << 16)`, narrow with round to nearest
     even (GEMMs: see BF16 in [vendor-libraries.md](vendor-libraries.md)).

@@ -5,7 +5,7 @@ module HeCBenchJACC
 import JACC
 
 export CRand, srand!, crand, MT19937, MinStdRand0, uniform_float, uniform_int, NormalFloat, elapsed_ns,
-       SharedZeros
+       SharedZeros, shared_inline
 
 const RAND_MAX = Int32(2147483647)
 
@@ -191,5 +191,10 @@ end
 struct SharedZeros{T,N} <: AbstractVector{T} end
 Base.size(::SharedZeros{T,N}) where {T,N} = (N,)
 Base.@propagate_inbounds Base.getindex(::SharedZeros{T}, i::Int) where {T} = zero(T)
+
+# JACC.shared(x) forwards to JACC.shared(backend, x) without inlining it: a real call per work
+# item that spills the 32-byte shared-array descriptor to local memory (matrixT 3x, softmax-fused
+# 1.9x). Calling the 2-argument form with a call-site @inline removes both.
+@inline shared_inline(tmpl) = @inline JACC.shared(JACC.default_backend_type(), tmpl)
 
 end # module

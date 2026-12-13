@@ -114,7 +114,7 @@ peer access between GPUs (p2p), FP8/FP4/MX math in hardware (as storage
 formats with software conversion they are expressible: f8cast,
 swiglu-oai), TF32 math modes, `__ldcs`/`__stcs` cache hints (layernorm
 ~1.3x), tensor
-cores (WMMA, wgmma), NCCL, the warp vote instructions themselves (vote),
+cores (WMMA, wgmma), NCCL, the warp vote or shuffle instructions themselves (vote, shuffle),
 the device `clock()`/`clock64()` counters (clock), and system-scope
 atomics on memory host and device share (atomicSystemWide: separate host
 and device copies updated concurrently, then merged per operation).

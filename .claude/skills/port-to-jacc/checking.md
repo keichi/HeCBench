@@ -100,7 +100,9 @@ for `overrides.json` (the lead adds it).
   with `--args` and give its ratio in the note). The checker sums
   `re.findall` matches: use non-capturing `(?:...)` for alternations, a
   second group breaks the sum. A benchmark with no arguments: a bare
-  `--args` at the end. A runtime feature with no JACC equivalent (graph
+  `--args` at the end. `^` in a regex needs `(?m)` (CSV lines, wmma). A
+  CUDA binary that needs `ulimit -s unlimited` (cc's recursive verify, set
+  in the Makefile run): run the checker in `(ulimit -s unlimited; ...)`. A runtime feature with no JACC equivalent (graph
   capture time): print 0 on that line and say why on stderr. If they take far too
   long (maxFlops 5000: ~45 min per binary), verify and time with smaller
   ones, or fewer repeats (convolution1D: 10 instead of 1000), and report

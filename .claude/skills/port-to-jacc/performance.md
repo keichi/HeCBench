@@ -53,6 +53,11 @@ three experiments, then record the ratio and the suspected cause.
 
 ## Launch configuration
 
+- `ntuple` with a count from a type parameter (`Val{WI}`) cannot use
+  `@nexprs`: put `@inline` first in each `ntuple(...) do` block or write
+  `ntuple(@inline(x -> ...), Val(N))` (otherwise a real call, 4x).
+- Checked Int32 `÷`/`%` matter even in 2-3 us kernels (reverse2D 2x):
+  `Core.Intrinsics.sdiv_int`/`srem_int` where operands are in range.
 - Few work items (~8192) under JACC's default block size can leave SMs
   idle (13 of 28, groupnorm): try `threads = 64`.
 - **Always pass `shmem_size = 0`** (unless the kernel uses `JACC.shared`).
