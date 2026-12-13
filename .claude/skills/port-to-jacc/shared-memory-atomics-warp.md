@@ -191,7 +191,13 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
   (addBiasResidualLayerNorm: faster than a serial 32-value fold by one
   lane) or, where barriers dominate (layernorm block 1024: 14 barriers
   2.24 ms), one barrier and one lane folding the 32 shared values in
-  butterfly order (1.54 ms). In registers, one work item per group:
+  butterfly order (1.54 ms; only for one value per warp and large blocks:
+  with 6 values per warp, gru2, it was 2x the per-step tree). Many small
+  memory-bound blocks (groupnorm, 1024 x 256): skip `JACC.shared`
+  (3.5x); one work item per (warp, k in 0..7) holding lanes k, k+8, k+16,
+  k+24 adds them as the tree's first two levels (exact, coalesced), a
+  second launch finishes each warp's tree (one work item per whole warp
+  thrashed L1, 2.7x). In registers, one work item per group:
   `shfl_tree(t) = shfl_tree(ntuple(k -> t[k] + t[k + N ÷ 2], Val(N ÷ 2)))`
   (wedford); a helper recursing over `Val(2K)` may fail to infer: unroll
   with nested `ntuple` steps.
@@ -223,6 +229,12 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
 ## Spin-waits between work items
 
 Persistent-thread kernels, "wait until the producer is done", locks:
+
+- Cooperative-launch grid barrier (`grid.sync()`, index-shuffle): launch
+  at most SM-count blocks (all resident), work item 0 of each block does
+  `JACC.@atomic :release c[1] += 1`, then an `:acquire` spin whose loop
+  ends only on the counter value; check with memcheck. SM count is not
+  queryable: fix 28 with an `SM_COUNT` env override (`shortcut:` comment).
 
 - Take the work index from an atomic ticket
   counter in dependency order, so no dispatch order can deadlock.

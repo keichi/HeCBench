@@ -53,6 +53,8 @@ three experiments, then record the ratio and the suspected cause.
 
 ## Launch configuration
 
+- Few work items (~8192) under JACC's default block size can leave SMs
+  idle (13 of 28, groupnorm): try `threads = 64`.
 - **Always pass `shmem_size = 0`** (unless the kernel uses `JACC.shared`).
   JACC 1.5.1's default (`shmem_size = -1`) launches every CUDA kernel with
   the maximum dynamic shared memory per block (48 KB here), which caps the

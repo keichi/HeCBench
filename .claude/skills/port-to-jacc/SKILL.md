@@ -324,7 +324,10 @@ If you were given a batch and told other agents work at the same time:
   changes only single-precision operations: leave FP64 code without it.
   Without it, fast intrinsics (`rsqrtf`, `__expf`) get `@fastmath` on that
   expression only. `@fastmath` pitfalls: see Same semantics. No
-  `-fopenmp` means host `#pragma omp` loops run serially (winograd).
+  `-fopenmp` means host `#pragma omp` loops run serially (winograd); the
+  CUDA binary's own reference can then take far too long under the
+  checker (streamPriority: ~30 min at the Makefile args): pick smaller
+  args and say so.
 - **No stronger verdict than the original.** If the original prints no
   PASS/FAIL (only asserts, or a "max error" line), the port prints none
   either: abort with `exit(1)` where the original asserts. The checker then
@@ -436,7 +439,14 @@ If you were given a batch and told other agents work at the same time:
     body into a function taking the offsets.
 - A helper closure defined inside a kernel body may not be inlined
   (tonemapping: a real call, 2.3x): make it a top-level `@inline`
-  function.
+  function. `ntuple(m -> f(...), Val(4))` closures calling a helper can
+  stay real calls too, passing their struct through local memory (score:
+  2x, 65 calls): check the PTX for `call.uni`, unroll by hand.
+- Accumulators and loop variables reassigned in a loop (`dT = ntuple(t ->
+  dT[t] + ...)`, `j += bs` read inside an `ntuple` closure) are boxed:
+  "unsupported dynamic function invocation" or "allocation of an object
+  with references" in kernels, minutes-long host references (gru2): pass
+  them to a helper function as arguments.
 - `@eval` loops that generate a kernel per constant must interpolate every
   use of the loop variable (a bare name is a non-const global:
   InvalidIRError).

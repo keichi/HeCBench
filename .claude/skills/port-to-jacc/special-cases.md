@@ -118,7 +118,9 @@ cores (WMMA, wgmma), NCCL, the warp vote instructions themselves (vote),
 the device `clock()`/`clock64()` counters (clock), and system-scope
 atomics on memory host and device share (atomicSystemWide: separate host
 and device copies updated concurrently, then merged per operation).
-Device-side async copies (`cp.async`, `cuda::memcpy_async` with split
+A benchmark whose only tier C feature is a runtime one (graphs, stream
+priorities, memory pools, multi-GPU streams) gets the tier of its
+kernels (simpleMultiDevice, graphExecution). Device-side async copies (`cp.async`, `cuda::memcpy_async` with split
 `arrive`/`wait`, awbarrier) are not expressible either: a register-prefetch
 double buffer with block barriers keeps the results; record it
 `verified` and say the pipelining the benchmark measures is not CUDA's.

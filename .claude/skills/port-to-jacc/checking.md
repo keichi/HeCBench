@@ -95,7 +95,13 @@ for `overrides.json` (the lead adds it).
   `--args ...` (`--args` alone means no arguments, which also lets a
   benchmark without arguments take a `--regex`, langford; it must come last, after
   `--regex`; values may start with `-`). If `run` lists several runs,
-  report the first and check that the others pass. If they take far too
+  report the first and check that the others pass (a second implementation
+  selected by an argument, index-shuffle's `split`: check and measure it
+  with `--args` and give its ratio in the note). The checker sums
+  `re.findall` matches: use non-capturing `(?:...)` for alternations, a
+  second group breaks the sum. A benchmark with no arguments: a bare
+  `--args` at the end. A runtime feature with no JACC equivalent (graph
+  capture time): print 0 on that line and say why on stderr. If they take far too
   long (maxFlops 5000: ~45 min per binary), verify and time with smaller
   ones, or fewer repeats (convolution1D: 10 instead of 1000), and report
   the args. A `run` target that is a test script (grep's `runtests.sh`):
