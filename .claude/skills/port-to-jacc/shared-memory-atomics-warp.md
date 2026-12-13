@@ -40,7 +40,11 @@ RTX 3060.
   shared pointer is reloaded from local memory); early ports measured up
   to ~7x slower with it, so record any gap in the note. Warp-synchronous code
   inside (volatile shared, no `__syncwarp`) needs explicit barriers (split:
-  a two-level scan). Private per-thread `__shared__`
+  a two-level scan). A benchmark that times a shared-memory variant next to a
+  global one (tiled vs untiled, smem vs gmem atomics) needs the shared
+  variant ported with `JACC.shared`, never the global kernel run in its
+  place (histogram 1.61x -> 1.04x; aidw 1.44x -> 1.31x with a 4x unroll;
+  meanshift 1.39x, tiled slower than global here but faithful). Private per-thread `__shared__`
   scratch (also all shared memory of 1-thread blocks, ccs) is not tier
   B: treat it as a per-thread C array (`@nexprs`
   scalars, bit-packed bins in a `UInt128`, or a global scratch array
