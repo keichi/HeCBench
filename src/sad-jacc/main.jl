@@ -51,16 +51,25 @@ end
     row, col = divrem(idx, out_width)
     sad_result = Int32(0)
     @inbounds for kr in Int32(0):(kernel_height - Int32(1))
-        for kc in Int32(0):(kernel_width - Int32(1))
-            image_addr = ((row + kr) * image_width + (col + kc)) * Int32(3)
-            kernel_addr = (kr * kernel_width + kc) * Int32(3)
-            m_r = Int32(image[image_addr + Int32(1)])
-            m_g = Int32(image[image_addr + Int32(2)])
-            m_b = Int32(image[image_addr + Int32(3)])
-            t_r = Int32(kernel[kernel_addr + Int32(1)])
-            t_g = Int32(kernel[kernel_addr + Int32(2)])
-            t_b = Int32(kernel[kernel_addr + Int32(3)])
-            sad_result += abs(m_r - t_r) + abs(m_g - t_g) + abs(m_b - t_b)
+        rowi = ((row + kr) * image_width + col) * Int32(3)
+        rowk = kr * kernel_width * Int32(3)
+        kc = Int32(0)
+        while kc + Int32(4) <= kernel_width
+            Base.Cartesian.@nexprs 4 u -> begin
+                ia_u = rowi + (kc + Int32(u - 1)) * Int32(3)
+                ka_u = rowk + (kc + Int32(u - 1)) * Int32(3)
+                mr_u = Int32(image[ia_u + Int32(1)]); mg_u = Int32(image[ia_u + Int32(2)]); mb_u = Int32(image[ia_u + Int32(3)])
+                tr_u = Int32(kernel[ka_u + Int32(1)]); tg_u = Int32(kernel[ka_u + Int32(2)]); tb_u = Int32(kernel[ka_u + Int32(3)])
+            end
+            Base.Cartesian.@nexprs 4 u -> (sad_result += abs(mr_u - tr_u) + abs(mg_u - tg_u) + abs(mb_u - tb_u))
+            kc += Int32(4)
+        end
+        while kc < kernel_width
+            ia = rowi + kc * Int32(3); ka = rowk + kc * Int32(3)
+            sad_result += abs(Int32(image[ia + Int32(1)]) - Int32(kernel[ka + Int32(1)])) +
+                          abs(Int32(image[ia + Int32(2)]) - Int32(kernel[ka + Int32(2)])) +
+                          abs(Int32(image[ia + Int32(3)]) - Int32(kernel[ka + Int32(3)]))
+            kc += Int32(1)
         end
     end
     @inbounds sad_array[idx + Int32(1)] = unsafe_trunc(Int32, Float32(sad_result) / Float32(kernel_size))
