@@ -38,7 +38,9 @@ values from the port (loopback: pinned to one expression in minutes).
 ## The reference binary
 
 - No CMake target for `-cuda` (logic-resim): build it with the Makefile's
-  flags into `build/cuda-sm80/bin/cuda/<name>` and report it. nvc++
+  flags into `build/cuda-sm80/bin/cuda/<name>` and report it (a name
+  missing from HECBENCH_POC_BENCHMARKS, mf-sgd, is not in build.ninja: a
+  rebuild never restores it, so say so in the note). nvc++
   OpenMP-offload "-cuda" codes (saxpy-ompt) build with
   `/opt/nvidia/hpc_sdk/Linux_x86_64/24.7` and `-mp=gpu -gpu=cc86`. A
   benchmark with no CMake target at all (hpl, gerbil) gets a scratch build

@@ -366,6 +366,8 @@ If you were given a batch and told other agents work at the same time:
   - A kernel whose check runs on a buffer an earlier kernel already filled
     (relu impl2, f16max): clear the buffer before it in a scratch run.
     Fill with a large finite value, not NaN: NaN passes `abs(a - b) > tol`.
+  - Only a statistical quality metric (mf-sgd's hogwild test RMSE):
+    compare it with CUDA's own run-to-run spread, two runs each.
   - A check whose input is already the answer (amgmk's relax starts at its
     fixed point u = 1; sw4ck's printed error rounds to 0 %): run from
     another start, or compare the change the kernel makes with a patched

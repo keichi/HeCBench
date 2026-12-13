@@ -227,6 +227,11 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
   latency the original hid: stage those loads in shared memory first.
   When every lane needs the reduced value, the per-step tree beat one
   barrier plus a per-lane fold at block 1024 (rmsnorm-rope).
+- Every lane needs a 32-value shuffle-tree result (mf-sgd): one barrier,
+  then each lane folds the partials in `__shfl_down` order with 16-byte
+  shared loads (`NTuple{4,Float32}`): 1.47x -> 1.07x. A warp-uniform
+  random draw lane 0 broadcasts each step can be advanced per lane from
+  a register copy of the state (no barrier).
 - Many shuffles/ballots per warp (btree insert): a ring of 4 shared slots,
   lane 0 clearing slot n+2, gives one barrier per primitive; the slot
   counter can be a non-escaping `Ref` in the kernel (no allocation).
