@@ -242,7 +242,7 @@ function main(args)
             diff > maxdiff && (maxdiff = diff)
         end
     end
-    @printf("Largest difference was %.3f%%.\n\n", 100 * maxdiff)
+    @printf("Largest difference was %.3g%%.\n\n", 100 * maxdiff)  # setprecision(3) without fixed
 end
 
 main(ARGS)
