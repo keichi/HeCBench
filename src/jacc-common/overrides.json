@@ -1860,5 +1860,86 @@
       "2000"
     ],
     "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(us\\))"
+  },
+  "scan": {
+    "args": [
+      "268435456",
+      "100"
+    ],
+    "regex": "scan \\(w/o? bank conflicts\\): ([\\d.]+) \\(us\\)"
+  },
+  "sad": {
+    "args": [
+      "../sad-cuda/coins.bmp",
+      "../sad-cuda/coin.bmp",
+      "100"
+    ],
+    "regex": "Kernel time in msec: ([\\d.e+]+)"
+  },
+  "matern": {
+    "args": [
+      "300",
+      "100"
+    ],
+    "regex": "Average kernel execution time: ([\\d.]+) \\(us\\)"
+  },
+  "split": {
+    "args": [
+      "33554432",
+      "1000"
+    ],
+    "regex": "Average kernel execution time: ([0-9.+-e]+) \\(us\\)"
+  },
+  "rng-wallace": {
+    "args": [
+      "1000"
+    ],
+    "regex": "Average kernel execution time: ([0-9.+-e]+) \\(us\\)"
+  },
+  "gis": {
+    "args": [
+      "3",
+      "288841",
+      "96",
+      "339700",
+      "100",
+      "8"
+    ],
+    "regex": "Average execution time of GIS (?:forward|backward): ([0-9.+-e]+) \\(us\\)"
+  },
+  "divergence": {
+    "args": [
+      "../divergence-cuda/input.txt",
+      "10000"
+    ],
+    "regex": "Total GPU Time: ([0-9.+-e]+) \\(ms\\)"
+  },
+  "stencil3d": {
+    "args": [
+      "256",
+      "100"
+    ],
+    "regex": "(?:Average kernel execution time: )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "nms": {
+    "args": [
+      "../nms-cuda/detections.txt",
+      "output.txt",
+      "1000"
+    ],
+    "regex": "(?:Average kernel execution time \\((?:generate|reduce)_nms_bitmap\\): )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "sosfil": {
+    "args": [
+      "100"
+    ],
+    "regex": "(?:Average kernel execution time )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "loopback": {
+    "args": [
+      "0",
+      "100"
+    ],
+    "regex": "(?:Average kernel execution time )([0-9.+-e]+)(?: \\(s\\))"
   }
 }
