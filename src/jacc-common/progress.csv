@@ -264,7 +264,7 @@ kurtosis,D,yes,lib,cuda,no,verified,1.02,"thrust::transform_reduce -> JACC kerne
 laghos-force,B,no,shared,cuda,no,todo,,
 lanczos,B,no,shared,omp,no,todo,,
 langevin,A,yes,,omp,no,verified,1.01,ported from -cuda; no verdict (error statistics only); @fastmath on k0/k1 (-use_fast_math); k1 statistic 10.964654 vs CUDA 10.953762 since nvcc's fast tanhf uses the approximate tanh instruction; k0/k2 match exactly; outputs zeroed (original leaves an n%256 tail unwritten)
-langford,B,no,atomic shared,omp,no,todo,,
+langford,B,yes,atomic shared,omp,no,verified,0.92,"atomic counter keeps it B; the __shared__ arrays are per-thread scratch, global arrays interleaved by work item, stack push packed into one Int32; threads=4 as the original; untimed warm-up is a full search with the counter reset; results buffer (1.6 GB) allocated once for n=15; verdict 'MATCHES previously published result' shows as -; all 5 n match"
 laplace,B,yes,lib,omp,yes,verified,1.12,was D; CUDA uses cub::DeviceReduce::Sum: 4096 strided partials summed on the host; writes temperature.dat like the original; the CUDA binary serial reference takes minutes
 laplace3d,B,yes,shared,omp,yes,verified,0.52,"shared 3-plane tile replaced by z-marching in registers, 8 planes per item, in-plane neighbours from global memory"
 lavaMD,B,yes,shared,omp,yes,verified,-,"no verdict; CUDA time includes context creation, so the ratio is not meaningful; neighbour particles from global memory; OUTPUT=yes writes result.txt"
