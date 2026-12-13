@@ -2298,5 +2298,116 @@
       "../d2q9-bgk-cuda/Obstacles/obstacles_256x256.dat"
     ],
     "regex": "average kernel execution time over \\d+ iterations:\\s+([0-9.+-e]+) \\(us\\)"
+  },
+  "hungarian": {
+    "args": [
+      "output.txt"
+    ],
+    "regex": "Total kernel time for all test cases ([0-9.]+)"
+  },
+  "ldpc": {
+    "args": [],
+    "regex": "Total kernel execution time: ([0-9.]+) \\(s\\)"
+  },
+  "match": {
+    "args": [
+      "100"
+    ],
+    "regex": "MatchGPU\\d+:\\s+([0-9.e+-]+) ms"
+  },
+  "word2vec": {
+    "args": [
+      "-train",
+      "../../build/data/word2vec/text8",
+      "-output",
+      "vectors.bin",
+      "-cbow",
+      "1",
+      "-size",
+      "200",
+      "-window",
+      "8",
+      "-negative",
+      "25",
+      "-hs",
+      "0",
+      "-sample",
+      "1e-4",
+      "-threads",
+      "20",
+      "-binary",
+      "1",
+      "-iter",
+      "15"
+    ],
+    "regex": "(?s)Words/thread/sec: ([0-9.]+)k(?!.*Words/thread/sec)",
+    "higher_is_better": true
+  },
+  "radixsort": {
+    "args": [
+      "1000"
+    ],
+    "regex": "(?:Average execution time of radixsort: )([0-9.+-e]+)(?: \\(s\\))"
+  },
+  "srad": {
+    "args": [
+      "1000",
+      "0.5",
+      "502",
+      "458"
+    ],
+    "regex": "([0-9.]+)(?: s, +[0-9.]+ % : COMPUTE)"
+  },
+  "sph": {
+    "args": [],
+    "regex": "(?:Average execution time of sph kernels: )([0-9.+-e]+)(?: \\(ms\\))"
+  },
+  "deredundancy": {
+    "args": [
+      "i",
+      "../deredundancy-sycl/testData.fasta"
+    ],
+    "regex": "(?:Device offload time )([0-9.+-e]+)(?: secs)"
+  },
+  "moe-combine": {
+    "args": [
+      "--tokens",
+      "128",
+      "--hidden",
+      "1024",
+      "--iters",
+      "100",
+      "--warmup",
+      "100"
+    ],
+    "regex": "kernel: ([0-9.]+) ms"
+  },
+  "lanczos": {
+    "args": [
+      "-g",
+      "../lanczos-cuda/data/social-large-800k.txt",
+      "-n",
+      "800000",
+      "-k",
+      "3",
+      "-d",
+      "float"
+    ],
+    "regex": "GPU Lanczos time: ([0-9.e+-]+) sec"
+  },
+  "hbc": {
+    "args": [
+      "-i",
+      "../hbc-cuda/graphs/breast_coexpress.txt",
+      "-v",
+      "--printscores=output.txt"
+    ],
+    "regex": "Kernel execution time ([0-9.e+-]+) \\(s\\)"
+  },
+  "permutate": {
+    "args": [
+      "../permutate-cuda/test_data/truerand_1bit.bin"
+    ],
+    "regex": "processed in the GPU : ([0-9.]+) sec"
   }
 }
