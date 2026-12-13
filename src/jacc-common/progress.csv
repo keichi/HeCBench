@@ -528,7 +528,7 @@ sw4ck,A,yes,,omp,no,verified,0.99,"kernel bodies generated from ../sw4ck-cuda/ke
 swiglu-oai,C,no,hw,omp,no,todo,,
 tbe,B,no,atomic,omp,no,todo,,
 tensorAccessor,A,yes,,cuda,no,verified,0.89,"from -cuda; packed accessor as a NamedTuple (data, Int64 sizes, strides), raw kernel with Int64 index math; 256-thread blocks; original warm-up kept; 1e-3 check against a CPU reference"
-tensorT,B,no,shared,omp,no,todo,,
+tensorT,A,yes,shared,omp,no,verified,0.87,"was B: shared memory only stages a tile; one work item per element reads global memory, keeping the float-reciprocal division; built-in verify checks 76 elements, whole output matched permutedims in a scratch run"
 testSNAP,B,no,atomic,omp,no,todo,,
 tgvnn,D,yes,hw lib,cuda,no,verified,0.92,"cufftPlanMany -> plan_fft/plan_fft!/plan_bfft over dims (1,2) of a (rows, cols, ndyn) reshape (inembed=NULL makes cuFFT ignore istride/idist); Icamax -> findmax of |re|+|im|; Snrm2 -> norm (generic); cusolverDnCgesvd -> LAPACK.gesvd!('S','S', A) (svd! would use gesvdj); Cdgmm -> broadcast, Cgemm -> mul!; nsys: cuFFT, cuSOLVER, cuBLAS cgemm; both SER lines equal CUDA's (20.53, 32.74 dB), output .ra within ~3e-6 relative; getopt -m fall-through into -o replicated, -G/-B printed but ignored; clock after a 1-iteration warm-up (CUDA's includes handle creation); no PASS/FAIL as the original; default ../data/pincat.ra missing, args point to ../tgvnn-cuda/data"
 thomas,A,yes,,omp,no,verified,1.00,"no verdict; max error equals CUDA (7.721336e-85, decayed after 100 in-place solves); with 1 and 3 repetitions also equal (1.1e-16, 5.2e-18); previous U/RHS in registers, muladd as nvcc, threads=BlockSize, warm-up on scratch copies"
