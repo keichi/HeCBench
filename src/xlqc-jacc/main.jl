@@ -42,7 +42,6 @@ binomial_c(a, b) = fact(a) ÷ (fact(b) * fact(a - b))
 end
 @inline dbinomial(a::Int32, b::Int32) = dfact(a) ÷ (dfact(b) * dfact(a - b))
 @inline dij2intindex(i::Int32, j::Int32) = i < j ? j * (j + Int32(1)) ÷ Int32(2) + i : i * (i + Int32(1)) ÷ Int32(2) + j
-@inline tset(G::NTuple{N,T}, v, idx) where {N,T} = ntuple(q -> q == idx ? T(v) : G[q], Val(N))
 @inline gidx(a, b) = Int32(a) * Int32(7) + Int32(b) + Int32(1)   # G[a][b], MAXROOTS = 7
 
 @inline function droots(norder::Int32, X::T) where {T}
@@ -59,30 +58,31 @@ end
 
 @inline function int1d(i::Int32, j::Int32, k::Int32, l::Int32, xi::T, xj::T, xk::T, xl::T,
                        alpha_ij_A::T, alpha_kl_B::T, sqrt_AB::T, A::T, B::T, Px::T, Qx::T,
-                       inv_t1::T, B00::T, B1::T, B1p::T) where {T}
+                       inv_t1::T, B00::T, B1::T, B1p::T, Gp::Ptr{T}) where {T}
     n = i + j
     m = k + l
     xij = xi - xj
     xkl = xk - xl
     C = (Px - xi) * inv_t1 + (B * (Qx - xi) + A * (Px - xi)) * B00 * T(2)
     Cp = (Qx - xk) * inv_t1 + (B * (Qx - xk) + A * (Px - xk)) * B00 * T(2)
-    G = ntuple(_ -> zero(T), Val(49))
+    G(a, b) = unsafe_load(Gp, gidx(a, b))
+    setG(v, a, b) = unsafe_store!(Gp, T(v), gidx(a, b))
     g00 = T(3.14159265358979323846) * exp(-alpha_ij_A * xij * xij - alpha_kl_B * xkl * xkl) / sqrt_AB
-    G = tset(G, g00, gidx(0, 0))
-    n > 0 && (G = tset(G, C * G[gidx(0, 0)], gidx(1, 0)))
-    m > 0 && (G = tset(G, Cp * G[gidx(0, 0)], gidx(0, 1)))
+    setG(g00, 0, 0)
+    n > 0 && setG(C * G(0, 0), 1, 0)
+    m > 0 && setG(Cp * G(0, 0), 0, 1)
     for a in Int32(2):n
-        G = tset(G, B1 * (a - Int32(1)) * G[gidx(a - 2, 0)] + C * G[gidx(a - 1, 0)], gidx(a, 0))
+        setG(B1 * (a - Int32(1)) * G(a - 2, 0) + C * G(a - 1, 0), a, 0)
     end
     for b in Int32(2):m
-        G = tset(G, B1p * (b - Int32(1)) * G[gidx(0, b - 2)] + Cp * G[gidx(0, b - 1)], gidx(0, b))
+        setG(B1p * (b - Int32(1)) * G(0, b - 2) + Cp * G(0, b - 1), 0, b)
     end
     if m > 0 && n > 0
         for a in Int32(1):n
-            G = tset(G, a * B00 * G[gidx(a - 1, 0)] + Cp * G[gidx(a, 0)], gidx(a, 1))
+            # explicit fma where LLVM contracted the previous (tuple) version, keeping its sp results
+            setG(fma(a * B00, G(a - 1, 0), Cp * G(a, 0)), a, 1)
             for b in Int32(2):m
-                G = tset(G, B1p * (b - Int32(1)) * G[gidx(a, b - 2)] + a * B00 * G[gidx(a - 1, b - 1)] +
-                            Cp * G[gidx(a, b - 1)], gidx(a, b))
+                setG(fma(a * B00, G(a - 1, b - 1), B1p * (b - Int32(1)) * G(a, b - 2)) + Cp * G(a, b - 1), a, b)
             end
         end
     end
@@ -90,7 +90,7 @@ end
     for mm in Int32(0):l
         ijm0 = zero(T)
         for nn in Int32(0):j
-            ijm0 += dbinomial(j, nn) * xij^T(j - nn) * G[gidx(nn + i, mm + k)]
+            ijm0 += dbinomial(j, nn) * xij^T(j - nn) * G(nn + i, mm + k)
         end
         ijkl += dbinomial(l, mm) * xkl^T(l - mm) * ijm0
     end
@@ -128,16 +128,18 @@ end
     alpha_cd_B = alphac * alphad / B
     sqrt_AB = sqrt(A * B)
     roots, weights = droots(norder, X)
+    Gr = Ref{NTuple{49,T}}()   # per-thread G[7][7], stack (local memory) like the original's array
     s = zero(T)
-    for q in Int32(1):norder
+    GC.@preserve Gr for q in Int32(1):norder
+        Gp = Ptr{T}(pointer_from_objref(Gr))
         t = roots[q]
         inv_t1 = one(T) / (one(T) + t)
         B00 = T(0.5) * t / (A + B) * inv_t1
         B1 = T(0.5) / A * inv_t1 + B00
         B1p = T(0.5) / B * inv_t1 + B00
-        Ix = int1d(la, lb, lc, ld, xa, xb, xc, xd, alpha_ab_A, alpha_cd_B, sqrt_AB, A, B, xp, xq, inv_t1, B00, B1, B1p)
-        Iy = int1d(ma, mb, mc, md, ya, yb, yc, yd, alpha_ab_A, alpha_cd_B, sqrt_AB, A, B, yp, yq, inv_t1, B00, B1, B1p)
-        Iz = int1d(na, nb, nc, nd, za, zb, zc, zd, alpha_ab_A, alpha_cd_B, sqrt_AB, A, B, zp, zq, inv_t1, B00, B1, B1p)
+        Ix = int1d(la, lb, lc, ld, xa, xb, xc, xd, alpha_ab_A, alpha_cd_B, sqrt_AB, A, B, xp, xq, inv_t1, B00, B1, B1p, Gp)
+        Iy = int1d(ma, mb, mc, md, ya, yb, yc, yd, alpha_ab_A, alpha_cd_B, sqrt_AB, A, B, yp, yq, inv_t1, B00, B1, B1p, Gp)
+        Iz = int1d(na, nb, nc, nd, za, zb, zc, zd, alpha_ab_A, alpha_cd_B, sqrt_AB, A, B, zp, zq, inv_t1, B00, B1, B1p, Gp)
         s = s + Ix * Iy * Iz * weights[q]
     end
     return (T === Float32 ? 1.12837916709551255856f0 : 1.12837916709551255856) * sqrt(rho) * norma * normb * normc * normd * s
