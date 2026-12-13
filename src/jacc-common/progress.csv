@@ -302,7 +302,7 @@ mandelbrot,A,yes,,omp,yes,verified,1.18,row-major work items; prints Failure and
 marchingCubes,C,no,atomic hw shared,cuda,no,todo,,
 mask,A,yes,,omp,yes,verified,1.06,sdiv_int/srem_int for C division (checked Int32 div cost 1.35x); dead B<0 branches not ported
 match,B,no,shared,omp,no,todo,,
-matern,B,no,shared,omp,no,todo,,
+matern,A,yes,shared,omp,no,verified,0.23,"was B: __shared__ is only a cache and thread ty==0 sums the 50 source terms serially, so one work item per target sums in the same order; ported from -cuda (-omp is a different two-kernel design); CUDA is slow here (1024-thread blocks with 50 of 64 rows active)"
 matrix-rotate,A,yes,,omp,yes,verified,1.02,"n/2 long work items: threads=256 + shmem_size=0 (default shmem 1.75x, default block 3.4x). Warm-up on a scratch copy"
 matrixT,C,no,hw shared,cuda,no,todo,,
 maxFlops,A,yes,,omp,no,verified,0.99,"timing only, no check; Makefile arg 5000 takes ~45 min per binary, so verified and timed at 50; 16 kernels generated with @eval/@nexprs, fully unrolled as nvcc; muladd for MAdd/MulMAdd; JACC.zeros buffer (only warm-ups read it); small-size GPU vs CPU sanity check; per-kernel times match CUDA"
