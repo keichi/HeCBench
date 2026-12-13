@@ -19,7 +19,12 @@ three experiments, then record the ratio and the suspected cause.
   with several porters on it the checker's ratio swings 2-3x, sometimes far
   more (bfs: 17x); short-kernel wall times reflect switching between
   processes (check `nvidia-smi --query-compute-apps`). Before calling a
-  port slow, rerun the checker, or compare kernel times only:
+  port slow, rerun the checker, or compare kernel times only (ncu
+  serialises kernels and stayed stable under contention:
+  `ncu --metrics gpu__time_duration.sum -k regex:_parallel_for -c 3 <cmd>`;
+  for per-kernel tables `nsys export -t sqlite` and query
+  CUPTI_ACTIVITY_KIND_KERNEL by grid/block, since every JACC kernel is
+  named `_parallel_for_cuda`), e.g.:
   `nsys profile --trace=cuda --force-overwrite=true -o <scratch>/x <cmd>`
   then `nsys stats -r cuda_gpu_kern_sum --force-export=true
   <scratch>/x.nsys-rep` for both binaries (`--force-export` belongs to
@@ -179,6 +184,16 @@ three experiments, then record the ratio and the suspected cause.
 
 ## Memory access
 
+- `__constant__` arrays (filter taps): pass them as an `NTuple` argument
+  and unroll with `@nexprs`, not a global array (convolutionSeparable
+  rows 3.87 -> 3.08 ms); a column stencil wants 2D tiles (32x8,
+  `threads = 256`) so vertical neighbours reuse L1 (cols 5.39 -> 2.59 ms).
+- Bounds checks in hot loops: wrap whole kernel bodies in `@inbounds`
+  (lzss match kernel 4.74 -> 2.60 ms).
+- Each work item reading a contiguous run (32 partials, 128 B apart
+  between items): vector loads through `reinterpret(NTuple{4,VecElement
+  {Float32}}, a)` (f16sp 5.55 -> 1.70 ms). `#pragma unroll 4` in CUDA:
+  unroll with `@nexprs`, loads first (sad 26.5 -> 23.1 ms).
 - nvcc keeps values read through `__restrict__` pointers in registers across
   loop iterations; Julia cannot rule out aliasing. Load into locals once and
   store at the end (adam: 1.61x -> 1.02x; hexciton's in-place

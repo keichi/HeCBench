@@ -179,6 +179,28 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
   visit work items in bit-reversed order to match (dxtc2).
 ## Warp features
 
+- **`JACC.shared` costs a non-inlined call per work item** plus a local
+  descriptor: a kernel that only stores, syncs and reads back was 5x a
+  plain one with many 256-item blocks. For many small blocks prefer
+  launches with scratch; keep `JACC.shared` for heavy in-block reuse.
+  Block reductions built from shuffles (hand-written cub-like code) are
+  tier B (rmsnorm-quant precedent).
+- **Shuffle reductions, order-exact.** `cg::reduce` on a 32-tile and
+  `shfl_xor 16..1` give every lane lane 0's `shfl_down` tree. Either a
+  shared tree with strides 16..1 and `sync_workgroup` per step
+  (addBiasResidualLayerNorm: faster than a serial 32-value fold by one
+  lane) or, where barriers dominate (layernorm block 1024: 14 barriers
+  2.24 ms), one barrier and one lane folding the 32 shared values in
+  butterfly order (1.54 ms). In registers, one work item per group:
+  `shfl_tree(t) = shfl_tree(ntuple(k -> t[k] + t[k + N ÷ 2], Val(N ÷ 2)))`
+  (wedford); a helper recursing over `Val(2K)` may fail to infer: unroll
+  with nested `ntuple` steps.
+- **Ballot + popc / warp scan** (bscan): one launch per block writes each
+  warp's ballot word and the exclusive scan of warp totals packed as
+  `(prefix << 32) | ballot`, a second gives each output
+  `popc(ballot & lanemask_lt) + prefix` (JACC.shared version 3.3x).
+- A block where only one warp computes (`if (tid < 32)`, lfib4): shrink
+  the block to that warp (the 256-item version was 2.2x).
 - `__syncthreads_count`/`__syncthreads_or`: a per-round shared atomic
   counter, double-buffered so it can be reset without an extra barrier
   (gsplat4d). A `__syncthreads` inside a loop whose bound depends on the

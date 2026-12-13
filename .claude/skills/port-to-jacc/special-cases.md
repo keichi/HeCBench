@@ -110,11 +110,18 @@ A benchmark that exists only as a PyTorch extension (braycurtis, dwconv1d:
 Mapped/pinned host memory (zerocopy; also pinned buffers for timed
 copies), asynchronous copies (overlap), events, `__constant__` memory
 (cmembench), device attributes (clock rate, SM count, pitch alignment),
-peer access between GPUs (p2p), FP8/FP4/MX formats, TF32 math modes, tensor
+peer access between GPUs (p2p), FP8/FP4/MX math in hardware (as storage
+formats with software conversion they are expressible: f8cast,
+swiglu-oai), TF32 math modes, `__ldcs`/`__stcs` cache hints (layernorm
+~1.3x), tensor
 cores (WMMA, wgmma), NCCL, the warp vote instructions themselves (vote),
 the device `clock()`/`clock64()` counters (clock), and system-scope
 atomics on memory host and device share (atomicSystemWide: separate host
 and device copies updated concurrently, then merged per operation).
+Device-side async copies (`cp.async`, `cuda::memcpy_async` with split
+`arrive`/`wait`, awbarrier) are not expressible either: a register-prefetch
+double buffer with block barriers keeps the results; record it
+`verified` and say the pipelining the benchmark measures is not CUDA's.
 Port what is expressible, mark the benchmark `not-expressible` where the
 missing feature is what the benchmark measures, and say exactly what is
 missing in the note. A not-expressible port keeps the original's output
@@ -137,6 +144,10 @@ ratio of per-block counters).
 - `JACC.create_stream()`, `stream = s` in launches,
   `JACC.synchronize(stream = s)`. A cross-stream event dependency becomes a
   host synchronize.
+- A `copyto!` on the default stream is not ordered before a launch on a
+  `JACC.create_stream()` stream (CUDA's created streams wait for the
+  legacy default stream; CUDA.jl's do not): `JACC.synchronize()` after
+  the copy (lfib4: intermittent FAIL). `finalize(s)` destroys a stream.
 - `copyto!` ignores JACC streams (default stream, synchronous):
   synchronize the stream that wrote a buffer before copying it.
 - `elapsed_ns`/`JACC.synchronize()` wait for the default stream only: a
@@ -148,6 +159,11 @@ ratio of per-block counters).
   `JACC.array(view(...))` is slow (1.48x).
 
 ## Multiple GPUs
+
+`JACC.Async` (per-device `zeros`, `parallel_for`, `synchronize`) runs
+per-GPU slices; its `parallel_for` takes no `threads`/`shmem_size`. H2D
+copies are pageable only, about 2x a pinned timed copy (simpleMultiDevice:
+kernel 1.00x in nsys, wall 2.2x): record both.
 
 An MPI benchmark (moe-combine) is ported as the single-rank run the CUDA
 binary does without `mpirun`; drop the peer rendezvous, say so, and

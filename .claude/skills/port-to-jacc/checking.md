@@ -75,7 +75,8 @@ values from the port (loopback: pinned to one expression in minutes).
   as a Python/PyTorch extension (braycurtis): stop and report it as todo; do
   not install libraries or packages. (stsg: GDAL 3.4 is installed but has
   no CMake config, so CMake still skips it: built by hand with `-lgdal`.)
-- On the shared GPU, out-of-memory errors (a crash, or `cuda=FAIL`) and
+- On the shared GPU, out-of-memory errors (a crash, or `cuda=FAIL`, with a
+  garbage time when the CUDA binary has no error checks: wedford) and
   intermittent CUDA-binary crashes (thrust's `cudaErrorInvalidDevice`) are
   usually other agents: wait a minute and retry before changing anything.
 

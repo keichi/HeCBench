@@ -458,6 +458,8 @@ dominate); say so in the note.
 - Fill every input of a warm-up launch with real data: an `undef` host
   array copied to the device gives garbage indices that write out of
   bounds only sometimes (tqs).
+- Huge host arrays: `GC.gc()` before the timed region, or a collection
+  freeing a previous 8 GB array lands in it (lfib4 +0.5 s a call).
 - `JACC.zeros` adds a memset that `cudaMalloc` does not: inside a timed
   region with allocation, use `similar`/uninitialised arrays where the
   original does not zero them.
