@@ -22,7 +22,9 @@ three experiments, then record the ratio and the suspected cause.
   port slow, rerun the checker, or compare kernel times only (nsys kernel
   times also swung 2x under contention, gemv; ncu
   serialises kernels and stayed stable under contention:
-  `ncu --metrics gpu__time_duration.sum -k regex:_parallel_for -c 3 <cmd>`;
+  `ncu --metrics gpu__time_duration.sum -k regex:_parallel_for -c 3 <cmd>`
+  (every JACC kernel is `_parallel_for_cuda`: select one with
+  `--launch-skip`/`--launch-count`, never by the original kernel's name);
   for per-kernel tables `nsys export -t sqlite` and query
   CUPTI_ACTIVITY_KIND_KERNEL by grid/block, since every JACC kernel is
   named `_parallel_for_cuda`), e.g.:
@@ -62,7 +64,14 @@ three experiments, then record the ratio and the suspected cause.
 - Variable-count 64-bit shifts in hot loops are costly: work on the
   32-bit half that holds the bit (mpc bit transpose 14 -> 8 ms).
 - 1024-item blocks fail to launch past 64 registers ("Block register
-  count exceeds device limit"); JACC has no maxregs: unroll less.
+  count exceeds device limit"); JACC has no maxregs: unroll less, or, when
+  the kernel strides by the block size, launch smaller blocks (stiff-ode
+  512 -> 256 for 254 registers).
+- Warp-per-task kernels in 32-item blocks are capped at 16 blocks per SM
+  (33% occupancy on sm_86); with ~2x instructions per emulated shuffle or
+  ballot that made btree's insert 2x. Read-only traversals that a warp
+  does cooperatively (B-tree search) can be one work item per query:
+  exact and 0.4x there.
 - Few work items (~8192) under JACC's default block size can leave SMs
   idle (13 of 28, groupnorm): try `threads = 64`.
 - **Always pass `shmem_size = 0`** (unless the kernel uses `JACC.shared`).
@@ -95,7 +104,8 @@ three experiments, then record the ratio and the suspected cause.
 
 - Use a 1D `range` and compute indices with `Int32`
   (`divrem((i - 1) % Int32, W)`). `Int` (64-bit) division and JACC's N-D
-  ranges (`range = (W, H)`) cost ~1.4-2x on index-heavy kernels. An
+  ranges (`range = (W, H)`) cost ~1.4-2x on index-heavy kernels. Where
+  CUDA divides unsigned, `UInt32` `÷`/`%` beat `Int32` (dpid 1.8x -> 1.0x). An
   `Int32` step range in a kernel (`for c in id:STRIDE:n`) computes its
   length with a division at each loop entry (word2vec: 196M vs 124M
   instructions): use a `while` loop.

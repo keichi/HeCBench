@@ -227,6 +227,12 @@ RTX 3060. First check the tier A rule in SKILL.md (Tier from keywords):
   latency the original hid: stage those loads in shared memory first.
   When every lane needs the reduced value, the per-step tree beat one
   barrier plus a per-lane fold at block 1024 (rmsnorm-rope).
+- Many shuffles/ballots per warp (btree insert): a ring of 4 shared slots,
+  lane 0 clearing slot n+2, gives one barrier per primitive; the slot
+  counter can be a non-escaping `Ref` in the kernel (no allocation).
+- Warp-cooperative hash insert (`atomicCAS` on a key field +
+  `__match_any_sync` + `__syncwarp(mask)`, local-ht): CAS on one word that
+  identifies the key and zero the values at table reset, not at claim.
 - Ballot inside a shared-memory block (mpc): each lane stores a flag
   byte, one lane packs 8 bytes per load with
   `(w * 0x0102040810204080) >> 56`, ranks from popcounts of the bitmaps.

@@ -157,7 +157,8 @@ If you were given a batch and told other agents work at the same time:
   `cpp_shuffle!` in `src/segment-reduce2-jacc` (both libstdc++ paths: two
   swaps per draw when n*n fits the engine's range, n <= 65535 for mt19937,
   else one `uniform_int(g, 0, i)` per swap; present-jacc's copy has only
-  the first); `uniform_real_distribution<double>` (two draws) is
+  the first); `std::partial_sort` is `cpp_partial_sort!` in
+  `src/graphB+-jacc`; `uniform_real_distribution<double>` (two draws) is
   `uniform_double` in `src/lci-jacc` (for `minstd_rand0`, also two
   draws: `src/phmm-jacc`); `mt19937_64`: `src/logic-rewrite-jacc/verify.jl`
   (`uniform_real_distribution<double>` takes one 64-bit draw there);
@@ -455,6 +456,10 @@ If you were given a batch and told other agents work at the same time:
 - `@inbounds begin ... end` does not reach into closures inside it
   (`ntuple(...) do`, `j -> ...`): put `@inbounds` in the closure body
   (rmsnorm-rope kept 30+ bounds-check branches).
+- An `ntuple` closure that selects between NTuple values or calls a helper
+  with barriers also stays a real call (`call.uni`, `__local_depot` in the
+  PTX, hadamard): unroll with `Base.Cartesian.@nexprs`/`@ntuple` and a
+  literal count instead.
 - A helper closure defined inside a kernel body may not be inlined
   (tonemapping: a real call, 2.3x): make it a top-level `@inline`
   function. `ntuple(m -> f(...), Val(4))` closures calling a helper can

@@ -59,7 +59,8 @@ Make them deterministic and say so in the note.
   Data downloaded from a URL goes under `build/data/<name>/` (argument
   `../../build/data/<name>/<file>` resolves from both `-jacc` and `-cuda`)
   and is reported (dwt2d's rgb.bmp came from the HPC-FAIR rodinia_3.1
-  mirror); ask before anything over ~1 GB downloaded (stsg's 1.8 GB of GeoTIFFs;
+  mirror; a dead URL often survives as a Wayback `id_` snapshot,
+  `web.archive.org/web/<date>id_/<url>`, tpacf); ask before anything over ~1 GB downloaded (stsg's 1.8 GB of GeoTIFFs;
   report the extracted size too, cm: 794 MB zip, 2.5 GB); do
   not write into other models' dirs. A fixed cwd-relative path that
   escapes `src/` (daphne's `../../data`) gets an untracked repo-root
@@ -134,7 +135,8 @@ ratio of per-block counters).
 - An attribute that only sets a size or repetition count is not what is
   measured: fix it to this GPU's value, overridable by an environment
   variable (`SM_COUNT`, pointerchase; `CLOCK_RATE_KHZ`, concurrentKernels;
-  pitch fixed at the 512 bytes `cudaMallocPitch` returns here), with a
+  pitch fixed at the 512 bytes `cudaMallocPitch` returns here; free
+  memory from `cudaMemGetInfo`, `GPU_FREE_MB`, local-ht), with a
   `shortcut:` comment.
 - A benchmark that times allocation (mallocFree) measures CUDA.jl's memory
   pool, not `cudaMalloc`/`cudaFree`. A benchmark that measures launch
@@ -166,7 +168,8 @@ Pinned host memory with async copies on streams (overlap, base64e, qem):
 where overlap is what the benchmark measures, `not-expressible`; where it
 only feeds the kernel, `verified` with a note.
 
-**MPI and multi-GPU benchmarks are deferred**: do not port them in a
+**MPI and multi-GPU benchmarks are deferred** (a GPU-count argument whose
+run value is 1 is fine, logan): do not port them in a
 batch; leave them `todo` with the note "MPI benchmark" or "multi-GPU
 benchmark: left todo by decision". MPI that is only behind an `#ifdef`
 the default build leaves off (mcmd, miniFE, xsbench) does not count. The
