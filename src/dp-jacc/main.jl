@@ -134,11 +134,11 @@ function dot(::Type{T}, iNumElements::Int, iNumIterations::Int) where {T}
     vA = view(d_srcA, 1:iNumElements)
     vB = view(d_srcB, 1:iNumElements)
     for _ in 1:100  # warmup
-        dst = JACC.parallel_reduce(iNumElements, prod_kernel, vA, vB)
+        dst = JACC.parallel_reduce(iNumElements, prod_kernel, vA, vB; init = zero(T))
     end
     t0 = time_ns()
     for _ in 1:iNumIterations
-        dst = JACC.parallel_reduce(iNumElements, prod_kernel, vA, vB)
+        dst = JACC.parallel_reduce(iNumElements, prod_kernel, vA, vB; init = zero(T))
     end
     t = time_ns() - t0
     @printf("Average std::transform_reduce execution time %f (ms)\n", Float32(t * 1.0f-6) / iNumIterations)
