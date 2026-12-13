@@ -106,7 +106,7 @@ cmp,A,yes,,omp,yes,verified,0.79,no verdict; regex captures throughput (higher_i
 cobahh,A,yes,,omp,yes,verified,0.96,"no verdict (RSME line only), like the original; element 0 never initialised in the original, zeros here"
 collision,C,no,hw,cuda,no,todo,,
 colorwheel,A,yes,,omp,no,verified,0.03,"colour-wheel table as const tuple; CUDA likely keeps per-thread cw[55][3] in local memory (37 vs 1.1 ms), not profiled; reference shares compute_color and the CW table with the kernel"
-columnarSolver,B,no,shared,omp,no,todo,,
+columnarSolver,A,yes,shared,omp,no,verified,0.44,"was B: __shared__ is only a cached score table; per-thread local arrays in global scratch interleaved by work item; LCG_random_float can return 1.0f and index key[30] out of bounds (UB, 13 times): key gets a zero-initialised padding slot; the CMake CUDA binary is miscompiled (about half the rows take element 0 from the last climb, not the best): a scratch -Xptxas -O0 build matches the port in all 1024 rows, as does a CPU emulation; data from dvc pull in columnarSolver-cuda"
 complex,A,yes,,omp,yes,verified,0.94,regex sums the reference timings; all four kernels share the helpers
 compute-score,B,yes,shared,omp,yes,verified,0.36,"per-block shared partials become per-thread partials + a reduction kernel; integer sums, output identical"
 concat,A,yes,,omp,yes,verified,1.07,bitwise compare in place of memcmp
